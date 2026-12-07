@@ -1,7 +1,7 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
 import { ROKY, efemerida, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
-import { denVecera, hodiny, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
+import { denVecera, hodiny, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
@@ -22,6 +22,7 @@ const PORADI = [...TELESA.slice(1), 'sun'];
 
 const KOMET_V_SEZNAMU = 20;
 const STARE_DRAHY = 30;   // dní
+const NOVY_ZACATEK = 2 * 3600 * 1000;   // ms
 const POHLEDY = ['kompas', 'noc'];
 
 let misto = ulozeneMisto();
@@ -30,7 +31,7 @@ let cas = ted(), zive = true;     // zive = čas běží podle hodin
 let vybrane = null;
 let udajeHtml = '';
 let vpredu = 'azimut';            // která část ciferníku leží nahoře
-let objekty = [];                 // hvězdy a objekty pro triedr
+let objekty = [];                 // hvězdy, deep-sky objekty a souhvězdí
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
 let telesoObjektu = null;         // totéž pro výpočet polohy
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
@@ -189,7 +190,7 @@ function kresliCas() {
   if (objekt) polohy[objekt.klic] = efem.poloha(noc.misto, telesoObjektu, cas);
   vybrane ??= vychoziTeleso(polohy);
 
-  const h = hodiny(cas, misto.tz);
+  const h = naHodinach(cas, misto.tz);
   $('cas').textContent = h;
   $('ted').disabled = zive;
   $('ukazatel').style.transform = `translateX(${(cas - noc.od) / (noc.do - noc.od) * $('pas').clientWidth}px)`;
@@ -246,10 +247,10 @@ function posunCas(novy) {
   kresliCas();
 }
 
-function naTed() {
+function naTed(jineMisto = false) {
   zive = true;
   const t = ted(), datum = denVecera(t, misto.tz);
-  if (noc && stejnyDen(datum, noc.datum)) { cas = t; kresliCas(); } else nastavDen(datum, t);
+  if (noc && !jineMisto && stejnyDen(datum, noc.datum)) { cas = t; kresliCas(); } else nastavDen(datum, t);
 }
 
 /** Jiný den ve stejnou dobu večera. */
@@ -288,7 +289,7 @@ function nastavMisto(m) {
   misto = m;
   ulozMisto(m);
   $('misto-nazev').textContent = m.name;
-  if (zive) { noc = null; naTed(); } else nastavDen(denVecera(cas, m.tz), cas);
+  if (zive) naTed(true); else nastavDen(denVecera(cas, m.tz), cas);
 }
 
 /** Pohled podle adresy (#noc), aby fungovalo tlačítko Zpět. */
@@ -326,9 +327,10 @@ function ovladani() {
   });
   $('telesa').addEventListener('click', (e) => {
     const k = e.target.closest('[data-teleso]')?.dataset.teleso;
-    if (k) vyber(k);
+    if (!k) return;
+    vyber(k);
+    if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas';
   });
-  $('telesa').addEventListener('click', () => { if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas'; });
   addEventListener('hashchange', pohled);
   vyberMista($('misto'), () => misto, nastavMisto);
   hledac($('hledat-objekt'), () => ({
@@ -339,13 +341,18 @@ function ovladani() {
       ...seznamKomet(),
     ],
     komety: stavKomet(),
-  }), vyber, async () => { komety = await stahniKomety(); });
+  }), vyber, async () => {
+    komety = await stahniKomety();
+    // vybraná kometa má hned novou dráhu
+    const nova = objekt?.draha && seznamKomet().find((o) => o.klic === objekt.klic);
+    if (nova) { objekt = nova; spoctiObjekt(); kresliPas(); kresliCas(); }
+  });
   $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());
   $('napoveda-zavrit').addEventListener('click', () => $('napoveda').close());
 
   $('predchozi').addEventListener('click', () => naDen(noc && posunDen(noc.datum, -1)));
   $('dalsi').addEventListener('click', () => naDen(noc && posunDen(noc.datum, 1)));
-  $('ted').addEventListener('click', naTed);
+  $('ted').addEventListener('click', () => naTed());
   vyberData();
 
   const p = $('pas');
@@ -376,9 +383,18 @@ function ovladani() {
     sirka = nova;
     requestAnimationFrame(() => { kresliNoc(); kresliCas(); });
   }).observe($('dnes'));
-  const tik = () => { if (zive && !document.hidden) naTed(); };
-  setInterval(tik, 20000);
-  document.addEventListener('visibilitychange', tik);
+  // překreslit s každou novou minutou
+  const minuta = () => {
+    if (zive && !document.hidden) naTed();
+    setTimeout(minuta, 60050 - Date.now() % 60000);
+  };
+  setTimeout(minuta, 60050 - Date.now() % 60000);
+  // aplikace na ploše telefonu zůstává otevřená: po delší době začít zase od teď, ne u včerejšího večera
+  let skryta = null;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) skryta = Date.now();
+    else if (zive || (skryta !== null && Date.now() - skryta > NOVY_ZACATEK)) naTed();
+  });
 }
 
 export async function spust() {

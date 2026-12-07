@@ -28,8 +28,7 @@ function jednou(klic, nacti) {
 export const efemerida = (rok) => jednou(rok, async () => new Efemerida(await json(`polohy-${rok}.json`)));
 export const pravidla = () => json('pravidla.json');
 
-
-/** Hvězdy a objekty pro triedr. */
+/** Hvězdy, deep-sky objekty a souhvězdí. */
 export const nebeskeObjekty = () => jednou('objekty', async () => objekty(await json('objekty.json')));
 
 export const ceskeObce = () => jednou('cr', async () => obceCr(await json('mista-cr.json')));

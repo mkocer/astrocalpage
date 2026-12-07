@@ -220,7 +220,8 @@ dialog {
 }
 dialog::backdrop { background: var(--zaves, rgb(0 0 0 / .75)); }
 dialog p { margin-top: .6rem; }
-.hlava { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+/* hlavička okna zůstává při rolování nahoře, ať je Zavřít vždy po ruce */
+.hlava { position: sticky; top: -.5rem; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 -1rem; padding: 0 1rem; background: var(--noc); transform: translate3d(0, 0, 0); }
 .hlava h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
 .hlava button { min-height: 44px; padding: 0 .25rem; color: var(--popis); background: none; border: 0; text-decoration: underline; }
 .siroke-tlacitko { width: 100%; min-height: 44px; margin: .5rem 0; background: var(--radek); border: 1px solid var(--astronomicky); border-radius: .5rem; }

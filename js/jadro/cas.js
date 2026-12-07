@@ -54,6 +54,9 @@ export function hodiny(cas, tz) {
   return `${m.h}:${String(m.min).padStart(2, '0')}`;
 }
 
+/** Kolik je hodin: jako na hodinách telefonu, bez zaokrouhlení nahoru. */
+export const naHodinach = (cas, tz) => hodiny(Math.floor(cas / 60) * 60, tz);
+
 /** Posun pásma proti UTC v minutách. */
 export function posunPasma(cas, tz) {
   const m = mistni(cas, tz);

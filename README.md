@@ -1,14 +1,23 @@
 # astrocalpage
 
-Webová podoba astronomického kalendáře **astrocal**: soumraky, noci, Měsíc, planety a jevy na obloze.
-Web je statický (HTML, CSS, JavaScript) a běží na GitHub Pages.
+Webová aplikace pro pozorování oblohy: kde je právě planeta, hvězda, hvězdokupa nebo kometa, jak je vysoko a jak
+dlouho bude tma. Vychází z astronomického kalendáře **astrocal** a běží na <https://mkocer.github.io/astrocalpage/>.
+
+- **Kompas:** kolo azimutu a půlkruh výšky, fáze Měsíce, hvězdný čas a večerní pás, na kterém se posouvá čas.
+- **Noc:** soumraky, shrnutí noci, východy a západy.
+- **Co hledat:** planety, hvězdy, souhvězdí, deep-sky objekty a komety.
+- Místo v Česku i v Evropě podle názvu, GPS nebo souřadnic, noční červený režim, provoz bez připojení.
+
+Web je statický (HTML, CSS, JavaScript) bez sestavování a cizích knihoven. Nic neposílá, jen na klepnutí stáhne dráhy
+komet z Minor Planet Center.
 
 ## Rozdělení práce
 
-- **astrocal** je hlavní projekt. Určuje výpočty, pravidla, formát dat a to, co se zobrazuje.
-- **astrocalpage** (toto repo) řeší vzhled a ovládání webu.
+- **astrocal** je hlavní projekt. Připravuje polohy těles, pravidla viditelnosti, objekty, místa a kontrolní výsledky.
+- **astrocalpage** (toto repo) z nich v prohlížeči počítá výšky, azimuty a časy pro zvolené místo a řeší vzhled
+  a ovládání.
 
-Výpočty se tady neupravují. Změna pravidel nebo dat se udělá v projektu astrocal a sem se přenese.
+Data a pravidla se tady neupravují. Jejich změna se udělá v projektu astrocal a sem se přenese.
 
 ## Spuštění na počítači
 
@@ -24,7 +33,8 @@ Stránka je pak na adrese <http://localhost:8000>.
 node --test tests/*.test.js
 ```
 
-Testy porovnávají výpočet na webu s výsledky Skyfieldu z projektu astrocal (9 míst v Evropě, roky 2026 a 2027).
+Testy porovnávají výpočet na webu s výsledky Skyfieldu z projektu astrocal (9 míst v Evropě, roky 2026 a 2027,
+hvězdy a objekty, vymyšlené komety).
 Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 
 ## Struktura
@@ -32,16 +42,21 @@ Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 | Složka | Obsah |
 |---|---|
 | `js/jadro` | výpočet poloh, průchodů a průběhu noci, místní čas, slovní shrnutí; bez závislosti na prohlížeči |
-| `js/kresba` | kruhy, večerní pás a symboly jako SVG |
+| `js/kresba` | ciferník, Měsíc, večerní pás a symboly jako SVG |
 | `js/ui` | obrazovky a ovládání |
-| `js/data.js` | načítání dat |
+| `js/data.js` | načítání dat, úložiště v zařízení a stažení komet |
 | `data` | data z projektu astrocal, ručně se neupravují |
+| `ikony` | ikona aplikace a favicona, vlastní kresba |
+| `zkousky` | zkušební stránka tisku plakátu, aplikace ji nepoužívá |
 | `tests` | testy a kontrolní výsledky |
 
 ## Vydání
 
 Web funguje i bez připojení, soubory drží service worker `sw.js`. Při každé změně je potřeba zvýšit číslo verze
 v `sw.js` i ve `version.js` a nový soubor zapsat do seznamu v `sw.js`. Úplnost seznamu a shodu čísel hlídají testy.
+
+Data jsou připravená pro roky 2026 a 2027. Další rok se vytvoří v projektu astrocal (`make web`), zkopíruje do `data`
+a doplní do `ROKY` v `js/data.js` a do seznamu v `sw.js`.
 
 ## Inspirace
 

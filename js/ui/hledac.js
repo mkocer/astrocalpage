@@ -1,4 +1,4 @@
-// Okno „Co hledat“: Slunce, Měsíc a planety, hvězdy, objekty pro triedr a komety podle toho, jestli jsou právě nad obzorem.
+// Okno „Co hledat“: Slunce, Měsíc a planety, hvězdy, souhvězdí, deep-sky objekty a komety podle toho, jestli jsou právě nad obzorem.
 
 import { naObzoru } from '../jadro/vecer.js';
 import { najdi } from '../jadro/objekty.js';

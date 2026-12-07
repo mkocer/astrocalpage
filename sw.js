@@ -1,11 +1,11 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '0.75';
+const VERZE = '0.75.1';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
-  'ikony/ikona-180.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png',
+  'ikony/favicon.svg', 'ikony/favicon-48.png', 'ikony/ikona-180.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png',
   'js/main.js', 'js/data.js',
   'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/komety.js', 'js/jadro/mista.js', 'js/jadro/objekty.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
   'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',

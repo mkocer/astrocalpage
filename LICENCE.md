@@ -16,8 +16,9 @@ astrocal z těchto zdrojů:
   Samotná efemerida ani knihovna tu nejsou.
 - **Meteorické roje**: údaje o aktivitě, frekvenci a radiantech z kalendáře
   [IMO](https://www.imo.net/) (Working List of Visual Meteor Showers).
-- **Hvězdy a objekty pro triedr** (`data/objekty.json`): polohy z [Wikidat](https://www.wikidata.org/) (CC0), výpočet a texty
-  astrocal. Výběr objektů je inspirovaný programy Binocular Messier a Deep Sky Binocular
+- **Hvězdy, deep-sky objekty a souhvězdí** (`data/objekty.json`): polohy hvězd a objektů z
+  [Wikidat](https://www.wikidata.org/) (CC0), středy a plochy souhvězdí vypočítané z hranic IAU v knihovně Skyfield,
+  texty astrocal. Výběr objektů je inspirovaný programy Binocular Messier a Deep Sky Binocular
   ([Astronomical League](https://www.astroleague.org/)), texty ani tabulky z nich převzaté nejsou.
 - **Dráhy komet** nejsou součástí webu ani tohoto repozitáře. Na pokyn uživatele je jeho zařízení stáhne přímo
   z [Minor Planet Center](https://www.minorplanetcenter.net/iau/Ephemerides/Soft00.html), které je dává k osobnímu použití

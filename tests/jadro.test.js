@@ -4,11 +4,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
-import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doIso, zIso } from '../js/jadro/cas.js';
+import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doIso, zIso, naHodinach } from '../js/jadro/cas.js';
 import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
+import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
@@ -467,4 +468,30 @@ test('souhvězdí', () => {
   const efem = new Efemerida(cti('data/polohy-2026.json')), noc = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
   const b = bod(orion, 2026), p = prubeh(efem, pravidla, noc, b);
   assert.ok(Math.abs(p.kulminace.alt - (90 - CB.lat + b.dec)) < 0.01);
+});
+
+test('hodiny jdou stejně jako telefon', () => {
+  const t = iso('2026-12-20T21:30:50Z');
+  assert.equal(naHodinach(t, CB.tz), '22:30');
+  assert.equal(hodiny(t, CB.tz), '22:31');   // časy jevů se zaokrouhlují jako v kalendáři
+  // zobrazený čas plus zbývající doba dá zobrazený konec
+  assert.deepEqual(zbyva({ tma: true, zmena: iso('2026-12-21T06:15:51Z') }, t, CB.tz), ['do rána zbývá', '8 h 46 min', '7:16']);
+});
+
+test('náhodná místa a noci: žádný nesmysl v textu ani v kresbě', () => {
+  const seznam = objekty(cti('data/objekty.json'));
+  const efem = { 2026: new Efemerida(cti('data/polohy-2026.json')), 2027: new Efemerida(cti('data/polohy-2027.json')) };
+  let s = 7;
+  const nahoda = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) {
+    const misto = { lat: [90, -90, 66.56][i] ?? 28 + nahoda() * 54, lon: -30 + nahoda() * 70, elevation_m: 200, tz: ['Europe/Prague', 'Atlantic/Azores', 'Europe/Istanbul'][i % 3] };
+    const rok = 2026 + i % 2, e = efem[rok], o = seznam[Math.floor(nahoda() * seznam.length)];
+    const v = vecer(e, pravidla, misto, i % 6 ? posunDen({ rok, mesic: 1, den: 1 }, Math.floor(nahoda() * 365)) : { rok, mesic: 12, den: 31 });
+    const t = v.od + nahoda() * (v.do - v.od), q = prubeh(e, pravidla, v, bod(o, rok)), polohy = { [o.klic]: e.poloha(v.misto, bod(o, rok), t) };
+    for (const k of TELESA) polohy[k] = e.poloha(v.misto, k, t);
+    const vse = [...shrnuti(v, pravidla.names, misto.tz), ...zbyva(pozorovani(v, t), t, misto.tz), obzorText(naObzoru(e, pravidla, v.misto, bod(o, rok), t), misto.tz),
+      pas(v, misto.tz, 358, { viditelna: q.viditelna, barva: 'red' }),
+      cifernik({ polohy, vybrane: o.klic, druhy: { [o.klic]: o.druh }, mesic: { osvetleni: 0.5, natoceni: 10, popis: '' }, udaje: [['', ''], ['', '']], sirka: 390 })].join('|');
+    assert.ok(!/NaN|undefined|null|Infinity/.test(vse), `${misto.lat} ${misto.lon} ${JSON.stringify(v.datum)}`);
+  }
 });

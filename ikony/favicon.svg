@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="nebe" cx=".3" cy=".22" r=".95"><stop offset="0" stop-color="#3D4A8C"/><stop offset=".55" stop-color="#1D2550"/><stop offset="1" stop-color="#0C1029"/></radialGradient>
+    <radialGradient id="planeta" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#FFE9B0"/><stop offset=".45" stop-color="#E9B85A"/><stop offset="1" stop-color="#9A5A1E"/></radialGradient>
+    <linearGradient id="prstenec" x1="0" x2="1"><stop offset="0" stop-color="#FFF3D2"/><stop offset=".5" stop-color="#E3C88E"/><stop offset="1" stop-color="#B98F55"/></linearGradient>
+    <clipPath id="kotouc"><circle r="112"/></clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#nebe)"/>
+  <g fill="#FFF7E0">
+    <path d="M118 88q4 26 30 30q-26 4-30 30q-4-26-30-30q26-4 30-30z"/>
+    <path d="M396 366q3 19 22 22q-19 3-22 22q-3-19-22-22q19-3 22-22z"/>
+    <circle cx="372" cy="104" r="7"/><circle cx="132" cy="388" r="6"/><circle cx="246" cy="66" r="4.5"/><circle cx="292" cy="436" r="4.5"/>
+  </g>
+  <g transform="translate(256 256) rotate(-24) scale(1.14)">
+    <path d="M-212 0A212 64 0 1 1 212 0A212 64 0 1 1-212 0ZM-150 0A150 38 0 1 0 150 0A150 38 0 1 0-150 0Z" fill="url(#prstenec)"/>
+    <ellipse rx="180" ry="50" fill="none" stroke="#7A5628" stroke-width="5" opacity=".7"/>
+    <circle r="112" fill="url(#planeta)"/>
+    <g clip-path="url(#kotouc)" fill="none" stroke="#8A4F1C" opacity=".32">
+      <path d="M-120-46Q0-14 120-46" stroke-width="13"/><path d="M-120-84Q0-58 120-84" stroke-width="9"/>
+      <path d="M-120 26Q0 84 120 26" stroke-width="26" stroke="#3A1E0A"/>
+    </g>
+    <path d="M-212 0A212 64 0 0 0 212 0H150A150 38 0 0 1 -150 0Z" fill="url(#prstenec)"/>
+    <path d="M-180 0A180 50 0 0 0 180 0" fill="none" stroke="#7A5628" stroke-width="5" opacity=".7"/>
+  </g>
+</svg>
