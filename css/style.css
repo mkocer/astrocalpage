@@ -1,0 +1,28 @@
+/* Barvy jsou stejné jako na tištěném plakátu. */
+:root {
+  --den: #FBF5E9;
+  --obcansky: #F7DADA;
+  --nauticky: #A9AFD4;
+  --astronomicky: #56639C;
+  --noc: #1D2550;
+  --mesicnoc: #4A4F70;
+  --zlato: #D29B2E;
+  --inkoust: #262B42;
+  --svetly: #EEF0FA;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--noc);
+  color: var(--svetly);
+  font: 1.1rem/1.5 "Fira Sans", system-ui, sans-serif;
+}
+
+main { flex: 1; width: 100%; max-width: 60rem; margin: 0 auto; padding: 3rem 1.25rem; }
+h1 { margin: 0 0 1rem; font-weight: 300; font-size: clamp(2rem, 8vw, 3.5rem); color: var(--zlato); }
+footer { padding: 1rem 1.25rem; text-align: center; font-size: .85rem; color: var(--nauticky); }
