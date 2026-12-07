@@ -24,6 +24,8 @@ export function hodinovyUhel(h) {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
 export const deklinace = (d) => `${cislo(d, 1) === '0,0' ? '' : d < 0 ? '−' : '+'}${cislo(d, 1)}°`;
+/** Vzdálenost Slunce v milionech km; v au by se rozdíl přísluní a odsluní skoro ztratil. */
+export const vzdalenostSlunce = (km) => `${cislo(km / 1e6, 1)} mil. km`;
 /** Vzdálenost v astronomických jednotkách, u Měsíce v tisících kilometrů. */
 export const vzdalenost = (km) => (km < 1e6 ? `${Math.round(km / 1000)} tis. km` : `${cislo(km / AU, 2)} au`);
 

@@ -6,7 +6,7 @@ import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma } from '../js/jadro/cas.js';
 import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
-import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
+import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText } from '../js/jadro/objekty.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
@@ -364,4 +364,14 @@ test('půlkruh výšky jde dát před kolo', () => {
   assert.equal(posledni(kresba('azimut')), 'azimut');
   assert.equal(posledni(kresba('vyska')), 'vyska');
   assert.ok(!/NaN|undefined/.test(kresba('azimut') + kresba('vyska')));
+});
+
+test('vzdálenost Slunce v přísluní a odsluní', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const text = cti('data/jevy-2026.json').apsides.map((a) => {
+    const km = Math.hypot(...efem.geocentricky('sun', iso(a.time)));
+    assert.ok(Math.abs(km - a.distance_km) < 2000, `${a.event} ${km}`);
+    return vzdalenostSlunce(km);
+  });
+  assert.deepEqual(text, ['147,1 mil. km', '152,1 mil. km']);
 });

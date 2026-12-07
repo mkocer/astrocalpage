@@ -6,7 +6,7 @@ import { vecer, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText } from '../jadro/objekty.js';
 import { normalizuj } from '../jadro/mista.js';
-import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../jadro/popis.js';
+import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
@@ -157,7 +157,7 @@ function kresliCas() {
   }
 
   const p = polohy[vybrane], mag = p.km === null ? objekt.mag : efem.jasnost(vybrane, cas);
-  const druhyUdaj = p.km === null ? velikostText(objekt.velikost) : vzdalenost(p.km);
+  const druhyUdaj = p.km === null ? velikostText(objekt.velikost) : (vybrane === 'sun' ? vzdalenostSlunce : vzdalenost)(p.km);
   $('d-nazev').textContent = nazev(vybrane);
   for (const c of ['vyska', 'azimut']) $(`dopredu-${c}`).setAttribute('aria-pressed', c === vpredu);
   $('hledat-objekt').classList.toggle('dlouhy', nazev(vybrane).length > 12);
@@ -182,7 +182,8 @@ function kresliCas() {
     },
     udaje: [
       [`α ${hodinovyUhel(p.ra)}`, `δ ${deklinace(p.dec)}`],
-      [mag === null ? '' : magnituda(mag), druhyUdaj],
+      // Slunce a Měsíc jasnost nemají, číslo a jednotka vzdálenosti se vejdou pod sebe
+      mag === null ? [druhyUdaj.split(' ')[0], druhyUdaj.split(' ').slice(1).join(' ')] : [magnituda(mag), druhyUdaj],
     ],
   });
 }
