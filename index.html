@@ -2,16 +2,61 @@
 <html lang="cs">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>astrocal – soumraky a noci</title>
-  <meta name="description" content="Astronomický kalendář: soumraky, noci, Měsíc a planety.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1D2550">
+  <title>astrocal – dnes večer</title>
+  <meta name="description" content="Kde jsou dnes večer Měsíc a planety, kdy bude tma a co je vidět.">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/main.js"></script>
 </head>
 <body>
+  <header>
+    <div>
+      <h1 id="misto">Dnes večer</h1>
+      <p id="datum"></p>
+    </div>
+    <p id="cas"></p>
+  </header>
   <main>
-    <h1>Soumraky a noci</h1>
-    <p>Webová podoba astronomického kalendáře astrocal. Stránka se připravuje.</p>
+    <p id="hlaseni" role="alert" hidden></p>
+    <noscript><p>Stránka počítá polohy těles v prohlížeči a potřebuje zapnutý JavaScript.</p></noscript>
+    <div id="dnes" hidden>
+      <section class="obloha" aria-label="Poloha těles">
+        <div id="kruhy"></div>
+        <div id="detail">
+          <h2 id="d-nazev"></h2>
+          <p><span id="d-vyska"></span> <span id="d-azimut"></span> <span id="d-jas"></span></p>
+        </div>
+      </section>
+      <section class="noc" aria-label="Průběh noci">
+        <div id="pas" role="slider" tabindex="0" aria-label="Čas" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0">
+          <div id="pas-kresba"></div>
+          <div id="ukazatel"></div>
+        </div>
+        <div class="tlacitka">
+          <button type="button" id="predchozi">Předchozí den</button>
+          <button type="button" id="ted">Teď</button>
+          <button type="button" id="dalsi">Další den</button>
+        </div>
+        <div id="shrnuti"></div>
+      </section>
+      <section class="prehled" aria-label="Tělesa">
+        <table>
+          <thead><tr><th scope="col">těleso</th><th scope="col">výška</th><th scope="col">azimut</th><th scope="col" id="mez"></th></tr></thead>
+          <tbody id="telesa"></tbody>
+        </table>
+        <details>
+          <summary>Jak číst kruhy a pás</summary>
+          <ul id="symboly"></ul>
+          <p><strong>Kruh výšky:</strong> vodorovná čára je obzor, nahoře je zenit (90°), dole nadir (−90°). Vlevo je východní polovina oblohy, vpravo západní. Tělesa pod obzorem jsou ztlumená.</p>
+          <p><strong>Kruh azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo, jak je vidíte čelem k jihu. Azimut se počítá od severu přes východ.</p>
+          <p>Čárka na kruhu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol nebo na řádek tabulky.</p>
+          <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Tahem po pásu měníte čas.</p>
+          <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
+        </details>
+      </section>
+    </div>
   </main>
-  <footer>© Michal Kočer 2026</footer>
+  <footer>© Michal Kočer 2026 · výpočet astrocal, efemerida JPL DE440s</footer>
 </body>
 </html>

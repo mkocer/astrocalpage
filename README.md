@@ -18,6 +18,26 @@ python3 -m http.server 8000
 
 Stránka je pak na adrese <http://localhost:8000>.
 
+## Testy
+
+```
+node --test tests/*.test.js
+```
+
+Testy porovnávají výpočet na webu s výsledky Skyfieldu z projektu astrocal (9 míst v Evropě, roky 2026 a 2027).
+Potřebují Node.js 20 nebo novější, nic se neinstaluje.
+
+## Struktura
+
+| Složka | Obsah |
+|---|---|
+| `js/jadro` | výpočet poloh, průchodů a průběhu noci, místní čas, slovní shrnutí; bez závislosti na prohlížeči |
+| `js/kresba` | kruhy, večerní pás a symboly jako SVG |
+| `js/ui` | obrazovky a ovládání |
+| `js/data.js` | načítání dat |
+| `data` | data z projektu astrocal, ručně se neupravují |
+| `tests` | testy a kontrolní výsledky |
+
 ## Licence
 
 Kód je pod licencí [MIT](LICENSE), texty, grafika a data kalendáře pod

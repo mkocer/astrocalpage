@@ -1,0 +1,153 @@
+// Výpočet na webu proti výsledkům Skyfieldu z astrocalu. Spuštění: node --test tests/*.test.js
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { Efemerida, RAD, pozorovatel } from '../js/jadro/efemerida.js';
+import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
+import { mistni, poledne, posunDen, denVecera, hodiny, popisDne } from '../js/jadro/cas.js';
+import { nadMezi, obzorMesice, vecer, TELESA } from '../js/jadro/vecer.js';
+import { shrnuti, stupne, azimut, magnituda } from '../js/jadro/popis.js';
+import { rozmisti } from '../js/kresba/kruhy.js';
+
+const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
+const pravidla = cti('data/pravidla.json');
+const CB = { lat: 48.97891, lon: 14.47779, elevation_m: 387, tz: 'Europe/Prague' };
+const iso = (s) => Date.parse(s) / 1000;
+
+for (const rok of [2026, 2027]) {
+  const efem = new Efemerida(cti(`data/polohy-${rok}.json`));
+  const kontrola = cti(`tests/data/kontrola-${rok}.json`);
+
+  test(`${rok}: výšky a azimuty do 0,6″`, () => {
+    let n = 0;
+    for (const p of kontrola.places) {
+      const m = pozorovatel(p.lat, p.lon, p.elevation_m);
+      for (const k of TELESA) p.times.forEach((t, i) => {
+        const [alt, az] = p.altaz[k][i], q = efem.poloha(m, k, t);
+        const dAz = ((q.az - az + 540) % 360 - 180) * Math.cos(alt * RAD) * 3600;
+        assert.ok(Math.abs(q.alt - alt) * 3600 < 0.6 && Math.abs(dAz) < 0.6, `${p.name} ${k} ${t}`);
+        n++;
+      });
+    }
+    assert.equal(n, 9 * 7 * 40);
+  });
+
+  test(`${rok}: průchody mezními výškami do 0,5 s a všechny`, () => {
+    let n = 0;
+    for (const p of kontrola.places) {
+      const m = pozorovatel(p.lat, p.lon, p.elevation_m);
+      for (const noc of p.nights) for (const [druh, vzor] of Object.entries(noc.crossings)) {
+        const [k, mez] = druh === 'moonrise_moonset' ? ['moon', obzorMesice(pravidla)]
+          : druh === 'sunrise_sunset' ? ['sun', pravidla.sun.rise_set]
+          : druh in pravidla.sun ? ['sun', pravidla.sun[druh]]
+          : [druh, pravidla.planets.min_altitude];
+        const v = pruchody(nadMezi(efem, m, k, mez), noc.from, noc.from + noc.hours * 3600);
+        const kde = `${p.name} ${druh} ${new Date(noc.from * 1000).toISOString()}`;
+        assert.deepEqual(v.map((q) => Number(q.vzhuru)), vzor.map((q) => q[1]), kde);
+        v.forEach((q, i) => assert.ok(Math.abs(q.cas - vzor[i][0]) < 0.5, kde));
+        n += v.length;
+      }
+    }
+    assert.ok(n > 1500, `jen ${n} průchodů`);
+  });
+
+  test(`${rok}: osvětlení Měsíce odpovídá fázím`, () => {
+    for (const f of cti(`data/jevy-${rok}.json`).moon_phases) {
+      const t = iso(f.time), o = efem.mesic(t).osvetleni;
+      const cil = { new: 0, first_quarter: 0.5, full: 1, last_quarter: 0.5 }[f.phase];
+      assert.ok(Math.abs(o - cil) < 0.01, `${f.time} ${f.phase} ${o}`);
+      const pred = efem.mesic(t - 3600).dorusta, po = efem.mesic(t + 3600).dorusta;
+      const vzor = { new: [false, true], first_quarter: [true, true], full: [true, false], last_quarter: [false, false] };
+      assert.deepEqual([pred, po], vzor[f.phase], f.time);
+    }
+  });
+}
+
+test('mimo tabulku se nepočítá', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  assert.throws(() => efem.poloha(pozorovatel(50, 15), 'sun', iso('2027-06-01T00:00Z')), RangeError);
+  assert.throws(() => new Efemerida({ format: 99 }));
+});
+
+test('krátké překročení uvnitř kroku se neztratí', () => {
+  const f = (t) => 1 - ((t - 1300) / 60) ** 2;   // kladná jen dvě minuty
+  const v = useky(f, 0, 3600);
+  assert.equal(v.length, 1);
+  assert.ok(Math.abs(v[0][0] - 1240) < 0.01 && Math.abs(v[0][1] - 1360) < 0.01);
+  assert.deepEqual(prunik([[0, 10], [20, 30]], [[5, 25]]), [[5, 10], [20, 25]]);
+});
+
+test('místní čas a změna času', () => {
+  const tz = 'Europe/Prague', d = (rok, mesic, den) => ({ rok, mesic, den });
+  assert.equal(poledne(d(2026, 12, 20), tz), iso('2026-12-20T11:00Z'));
+  assert.equal(poledne(d(2026, 7, 1), tz), iso('2026-07-01T10:00Z'));
+  assert.equal(poledne(d(2026, 3, 29), tz) - poledne(d(2026, 3, 28), tz), 23 * 3600);
+  assert.equal(poledne(d(2026, 10, 25), tz) - poledne(d(2026, 10, 24), tz), 25 * 3600);
+  assert.deepEqual(posunDen(d(2026, 12, 31), 1), d(2027, 1, 1));
+  assert.deepEqual(denVecera(iso('2027-01-01T02:00Z'), tz), d(2026, 12, 31));
+  assert.deepEqual(denVecera(iso('2027-01-01T11:00Z'), tz), d(2027, 1, 1));
+  assert.equal(hodiny(iso('2026-12-20T23:04:40Z'), tz), '0:05');
+  assert.equal(mistni(iso('2026-12-20T12:00Z'), 'Atlantic/Reykjavik').h, 12);
+  assert.equal(popisDne(d(2026, 12, 20)), 'neděle 20. 12. 2026');
+});
+
+test('večer 20. 12. 2026 v Českých Budějovicích', () => {
+  const v = vecer(new Efemerida(cti('data/polohy-2026.json')), pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
+  // hodnoty z tištěného kalendáře (astrocal 2026/27)
+  const sedi = (cas, vzor) => assert.ok(Math.abs(cas - iso(`2026-12-${vzor}+01:00`)) <= 1, vzor);
+  sedi(v.slunce.podObzorem[0][0], '20T16:06:31');
+  sedi(v.slunce.podObzorem[0][1], '21T07:53:17');
+  sedi(v.slunce.noc[0][0], '20T18:03:10');
+  sedi(v.slunce.noc[0][1], '21T05:56:37');
+  sedi(v.mesic.nadObzorem[0][0], '20T12:52:07');
+  sedi(v.mesic.nadObzorem[0][1], '21T04:52:45');
+  sedi(v.telesa.jupiter.nad[0], '20T22:01:46');
+  sedi(v.telesa.jupiter.nad[1], '21T10:00:20');
+  sedi(v.telesa.saturn.nad[1], '20T23:40:13');
+  sedi(v.telesa.venus.nad[0], '21T04:58:30');
+  assert.deepEqual(v.telesa.mercury.viditelna, []);
+  assert.ok(Math.abs(v.mesic.osvetleni - 0.862) < 0.002);
+  assert.ok(v.mesic.dorusta && v.mesic.osvetleni > 0.5);
+});
+
+test('polární den a noc', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const tromso = { lat: 69.65, lon: 18.96, elevation_m: 10, tz: 'Europe/Oslo' };
+  const leto = vecer(efem, pravidla, tromso, { rok: 2026, mesic: 6, den: 21 });
+  assert.deepEqual(leto.slunce.podObzorem, []);
+  assert.ok(Object.values(leto.telesa).every((t) => t.viditelna.length === 0));
+  const zima = vecer(efem, pravidla, tromso, { rok: 2026, mesic: 12, den: 21 });
+  assert.deepEqual(zima.slunce.podObzorem, [[zima.od, zima.do]]);
+  assert.equal(zima.slunce.noc.length, 1);
+});
+
+test('všechny večery roku projdou, i na krajích tabulky', () => {
+  for (const rok of [2026, 2027]) {
+    const efem = new Efemerida(cti(`data/polohy-${rok}.json`));
+    for (let i = 0; i < 365; i += 7) vecer(efem, pravidla, CB, posunDen({ rok, mesic: 1, den: 1 }, i));
+    vecer(efem, pravidla, CB, { rok, mesic: 12, den: 31 });
+  }
+});
+
+test('slovní shrnutí', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const vety = (misto, mesic, den) => shrnuti(vecer(efem, pravidla, misto, { rok: 2026, mesic, den }), pravidla.names, misto.tz)
+    .join(' ').replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
+  assert.equal(vety(CB, 12, 20), 'Tma 18:03–5:57. Slunce je pod obzorem 16:07–7:53. '
+    + 'Měsíc svítí do 4:53, osvětlení 86 %, dorůstá. '
+    + 'Planety: Saturn do 23:40, Jupiter od 22:02, Mars od 22:56, Venuše od 4:59.');
+  assert.match(vety(CB, 6, 21), /^Úplná tma nenastane, nejtemněji je v 1:0\d \(Slunce 17,6° pod obzorem\)/);
+  const tromso = { lat: 69.65, lon: 18.96, elevation_m: 10, tz: 'Europe/Oslo' };
+  assert.equal(vety(tromso, 6, 21), 'Slunce nezapadá.');
+  assert.match(vety(tromso, 12, 21), /Slunce nevychází\./);
+});
+
+test('zápis čísel a rozestup symbolů', () => {
+  assert.equal(stupne(-0.4), '0°');
+  assert.equal(stupne(-48.2), '−48°');
+  assert.equal(azimut(359.7), '0°');
+  assert.equal(magnituda(-2.34), '−2,3 mag');
+  assert.equal(magnituda(0.04), '0,0 mag');
+  const v = rozmisti([359, 1, 2, 180], 15).map((u) => (u + 360) % 360).sort((a, b) => a - b);
+  v.forEach((u, i) => assert.ok(((v[(i + 1) % 4] - u + 360) % 360) > 14.9));
+});

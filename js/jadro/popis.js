@@ -1,0 +1,74 @@
+// Slovní shrnutí noci. Bez DOM.
+
+import { hodiny } from './cas.js';
+import { prunik } from './pruchody.js';
+import { PLANETY } from './vecer.js';
+
+const TESNE = 60;   // kraje bližší než minuta jsou tentýž okamžik
+const SMERY = ['S', 'SV', 'V', 'JV', 'J', 'JZ', 'Z', 'SZ'];
+
+export const smer = (az) => SMERY[Math.round(az / 45) % 8];
+export const stupne = (x) => `${Math.round(x) < 0 ? '−' : ''}${Math.abs(Math.round(x))}°`;
+/** Azimut na celé stupně, 360 se píše jako 0. */
+export const azimut = (x) => `${Math.round(x) % 360}°`;
+export const magnituda = (m) => {
+  const s = Math.abs(m).toFixed(1);
+  return `${s === '0.0' ? '' : m < 0 ? '−' : '+'}${s.replace('.', ',')} mag`;
+};
+
+/** „do 4:31“, „od 22:02“, „18:10–23:40“ nebo „celou noc“ vzhledem k rozmezí noci. */
+function kdy([a, b], [od, do_], tz) {
+  const odZacatku = a - od < TESNE, doKonce = do_ - b < TESNE;
+  if (odZacatku && doKonce) return 'celou noc';
+  if (odZacatku) return `do ${hodiny(b, tz)}`;
+  if (doKonce) return `od ${hodiny(a, tz)}`;
+  return `${hodiny(a, tz)}–${hodiny(b, tz)}`;
+}
+
+const rozsah = (u) => [u[0][0], u[u.length - 1][1]];
+const seznam = (useky, noc, tz) => useky.map((u) => kdy(u, noc, tz)).join(' a ');
+
+function slunce(v, tz) {
+  const { podObzorem, noc } = v.slunce;
+  const useky = (s) => s.map(([a, b]) => `${hodiny(a, tz)}–${hodiny(b, tz)}`).join(' a ');
+  if (!podObzorem.length) return 'Slunce nezapadá.';
+  const celyDen = podObzorem[0][0] === v.od && podObzorem[0][1] === v.do;
+  const obzor = celyDen ? 'Slunce nevychází.' : `Slunce je pod obzorem ${useky(podObzorem)}.`;
+  if (noc.length) return `Tma ${useky(noc)}. ${obzor}`;
+  return `Úplná tma nenastane, nejtemněji je v ${hodiny(v.nejhloub.cas, tz)} (Slunce ${(-v.nejhloub.alt).toFixed(1).replace('.', ',')}° pod obzorem). ${obzor}`;
+}
+
+function mesic(v, tz) {
+  const doba = v.slunce.noc.length ? v.slunce.noc : v.tma;
+  if (!doba.length) return null;
+  const sviti = prunik(doba, v.mesic.nadObzorem);
+  if (!sviti.length) return 'Měsíc neruší, za tmy je pod obzorem.';
+  const p = Math.round(v.mesic.osvetleni * 100);
+  return `Měsíc svítí ${seznam(sviti, rozsah(doba), tz)}, osvětlení ${p} %, ${v.mesic.dorusta ? 'dorůstá' : 'ubývá'}.`;
+}
+
+function planety(v, jmena, tz) {
+  if (!v.tma.length) return null;
+  const vety = PLANETY.map((k) => [k, prunik(v.telesa[k].viditelna, [[v.od, v.do]])])
+    .filter(([, u]) => u.length)
+    .sort((a, b) => a[1][0][0] - b[1][0][0] || a[1][0][1] - b[1][0][1])
+    .map(([k, u]) => `${jmena[k]} ${seznam(u, rozsah(v.tma), tz)}`);
+  return vety.length ? `Planety: ${vety.join(', ')}.` : 'Žádná jasná planeta není dost vysoko.';
+}
+
+/** Časy a čísla s jednotkou se nesmí zalomit uprostřed. */
+const nezalamuj = (s) => s.replace(/ %/g, '\u00a0%').replace(/ (od|do|v) (?=\d)/g, ' $1\u00a0').replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060');
+
+/** Věty o noci: tma, Měsíc, planety. */
+export const shrnuti = (v, jmena, tz) =>
+  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz)].filter(Boolean).map(nezalamuj);
+
+/** Doba nad mezní výškou do tabulky. */
+export function dobaNad(nad, tz) {
+  if (!nad) return 'nevystoupí';
+  const [a, b] = nad;
+  if (a === null && b === null) return 'stále';
+  if (a === null) return `do ${hodiny(b, tz)}`;
+  if (b === null) return `od ${hodiny(a, tz)}`;
+  return `${hodiny(a, tz)}–${hodiny(b, tz)}`;
+}
