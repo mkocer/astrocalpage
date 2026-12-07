@@ -1,7 +1,7 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '0.4';
+const VERZE = '0.5';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
@@ -9,7 +9,7 @@ const SOUBORY = [
   'js/main.js', 'js/data.js',
   'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/komety.js', 'js/jadro/mista.js', 'js/jadro/objekty.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
   'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',
-  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js',
+  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js', 'js/ui/rezim.js',
   'data/pravidla.json', 'data/objekty.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/mista-cr.json',
 ];
 // velký soubor se uloží až při prvním použití a pak se přenáší i do dalších verzí

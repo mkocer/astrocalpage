@@ -37,6 +37,7 @@ export function hledac(tlacitko, stav, zvoleno, stahni) {
       $(`${id}-cast`).hidden = !seznam.length;
     }
     $('hledat-nic').hidden = radky.length > 0 || komety;
+    $('deep-sky').hidden = Boolean(text) || skupina !== 'triedr';
     $('komety').hidden = !komety;
     $('komety-stav').textContent = nyni.komety ?? '';
     $('komety-uvod').hidden = Boolean(nyni.komety);

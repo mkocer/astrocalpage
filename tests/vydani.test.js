@@ -24,7 +24,7 @@ test('seznam souborů je úplný a všechny existují', () => {
 
 test('každý prvek, který obrazovky hledají, na stránce je', () => {
   const html = cti('index.html');
-  for (const f of ['dnes', 'misto', 'hledac', 'aktualizace']) {
+  for (const f of ['dnes', 'misto', 'hledac', 'rezim', 'aktualizace']) {
     for (const [, id] of cti(`js/ui/${f}.js`).matchAll(/(?:\$|getElementById)\('([^']+)'\)/g)) {
       assert.ok(html.includes(`id="${id}"`), `${f}.js hledá #${id}`);
     }
@@ -82,4 +82,27 @@ test('service worker: instalace, práce bez sítě a výměna verze', async () =
   assert.equal(preskoceno, 2, 'nová verze nesmí čekat na zavření stránek');
   assert.deepEqual([...uloziste.keys()], ['astrocal-x']);
   assert.ok(uloziste.get('astrocal-x').has(`${scope}data/mista-evropa.json`));
+});
+
+test('noční režim přebarví všechno a nesvítí modře', () => {
+  const css = cti('css/style.css'), blok = (zacatek) => css.slice(css.indexOf(zacatek), css.indexOf('\n}', css.indexOf(zacatek)));
+  const barvy = (b) => new Map([...b.matchAll(/(--[\w-]+): (#[0-9A-F]{6}|rgb\([^)]+\));/g)].map((m) => [m[1], m[2]]));
+  const bezne = barvy(blok(':root {')), cervene = barvy(blok(':root[data-rezim="cervena"] {'));
+  assert.ok(bezne.size > 25);
+  assert.deepEqual([...cervene.keys()].sort(), [...bezne.keys()].sort());
+  const slozky = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  for (const [k, v] of cervene) if (v[0] === '#') {
+    const [r, g, b] = slozky(v);
+    assert.ok(b === 0 && g <= 0x30 && g <= r / 5 + 1, `${k} ${v}`);
+  }
+  // mimo oba bloky barev nesmí být barva napsaná přímo
+  const zbytek = css.replace(blok(':root {'), '').replace(blok(':root[data-rezim="cervena"] {'), '').replace(/var\(--zaves, [^;]+;/, '');
+  assert.deepEqual(zbytek.match(/#[0-9A-Fa-f]{6}\b|rgb\(/g), null);
+  for (const f of ['symboly', 'cifernik', 'pas', 'mesic']) assert.equal(cti(`js/kresba/${f}.js`).match(/#[0-9A-Fa-f]{6}\b/), null, f);
+  // čitelnost textu v obou režimech
+  const jas = (h) => { const [r, g, b] = slozky(h).map((x) => ((x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const kontrast = (a, b) => { const [x, y] = [jas(a), jas(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  for (const p of [bezne, cervene]) for (const t of ['--svetly', '--popis', '--zlato']) for (const z of ['--noc', '--hlubina']) {
+    assert.ok(kontrast(p.get(t), p.get(z)) >= 4.5, `${t} na ${z}: ${kontrast(p.get(t), p.get(z)).toFixed(2)}`);
+  }
 });

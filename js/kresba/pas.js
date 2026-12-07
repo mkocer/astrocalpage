@@ -25,7 +25,7 @@ export function pas(v, tz, sirka, navic = null) {
     const py = y + (navic ? 7.5 + i * 11 : 9 + i * 13);
     for (const [a, b] of prunik(viditelna, [[v.od, v.do]])) {
       const d = `M${(x(a) + 2).toFixed(1)} ${py}H${(x(b) - 2).toFixed(1)}`;
-      o += `<path d="${d}" class="lem"/><path d="${d}" stroke="${barva}" class="cara"/>`;
+      o += `<path d="${d}" class="lem"/><path d="${d}" style="stroke:${barva}" class="cara"/>`;
     }
   });
 

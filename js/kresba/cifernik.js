@@ -59,7 +59,7 @@ function telesa(s, r, { polohy, vybrane, den, druhy }, uhel, meze) {
     return `<g data-teleso="${k}" class="teleso${polohy[k].alt < 0 || (den && k !== 'sun') ? ' tlumene' : ''}">`
       + `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${VYBER}" class="${k === vybrane ? 'vyber' : 'dotyk'}"/>`
       + `<path d="M${xy(bod(s, r + 4, uhly[i]))}L${xy(bod(s, r - 5, uhly[i]))}L${xy(bod(s, r - DOVNITR + 9, misto[i]))}"`
-      + ` fill="none" stroke="${BARVY[druh]}" stroke-width="2"/>${symbol(druh, c[0], c[1], 0.8)}</g>`;
+      + ` style="fill:none;stroke:${BARVY[druh]}" stroke-width="2"/>${symbol(druh, c[0], c[1], 0.8)}</g>`;
   }).join('');
 }
 

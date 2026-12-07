@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1D2550">
+  <meta name="color-scheme" content="dark">
+  <script>try { if (localStorage.getItem('astrocal-cervena') === '1') document.documentElement.dataset.rezim = 'cervena'; } catch (e) { /* bez úložiště běžné barvy */ }</script>
   <title>astrocal – obloha dnes večer</title>
   <meta name="description" content="Kde jsou dnes večer Měsíc a planety, kdy bude tma a co je vidět.">
   <link rel="manifest" href="manifest.webmanifest">
@@ -17,6 +19,7 @@
   <header>
     <div class="radek">
       <h1><button type="button" id="misto" aria-haspopup="dialog"><span id="misto-nazev">Místo</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></h1>
+      <button type="button" id="rezim" aria-label="Noční červený režim" aria-pressed="false"><svg viewBox="0 0 22 22" width="24" height="24" aria-hidden="true"><circle cx="11" cy="11" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 2.5a8.5 8.5 0 0 1 0 17z" fill="currentColor"/></svg></button>
       <p id="cas"></p>
     </div>
     <div class="radek">
@@ -104,12 +107,13 @@
       <label for="hledat-text">Název, označení nebo souhvězdí</label>
       <input id="hledat-text" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Plejády, M31, Orion">
     </form>
-    <div id="hledat-skupiny" role="group" aria-label="Skupiny"><button type="button" data-skupina="planety">Planety</button><button type="button" data-skupina="hvezdy">Hvězdy</button><button type="button" data-skupina="triedr">Triedr</button><button type="button" data-skupina="komety">Komety</button></div>
+    <div id="hledat-skupiny" role="group" aria-label="Skupiny"><button type="button" data-skupina="planety">Planety</button><button type="button" data-skupina="hvezdy">Hvězdy</button><button type="button" data-skupina="triedr">Deep-sky</button><button type="button" data-skupina="komety">Komety</button></div>
     <div id="komety" hidden>
       <p id="komety-uvod">Dráhy komet stáhne vaše zařízení přímo z <a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> (asi 170 kB). Pak fungují i bez připojení. Vaše poloha se neposílá, server uvidí jen IP adresu jako při každém stažení.</p>
       <p id="komety-stav" role="status"></p>
       <button type="button" id="komety-stahnout" class="siroke-tlacitko">Stáhnout komety</button>
     </div>
+    <p id="deep-sky" hidden>Objekty vzdáleného vesmíru: hvězdokupy, mlhoviny a galaxie, které jsou vidět i triedrem.</p>
     <p id="hledat-nic" hidden>Nic takového v seznamu není.</p>
     <section id="hledat-nad-cast"><h3>Nad obzorem</h3><ul id="hledat-nad" class="seznam"></ul></section>
     <section id="hledat-pod-cast"><h3>Pod obzorem</h3><ul id="hledat-pod" class="seznam"></ul></section>
@@ -126,6 +130,8 @@
     <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
     <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Poslední čára patří vybrané hvězdě nebo objektu. Tahem po pásu měníte čas. Odpočet pod pásem ukazuje, kolik z nastaveného času zbývá do konce nebo začátku pozorování. Pozorovat se dá, když je Slunce víc než 6° pod obzorem, tedy od konce občanského soumraku večer do jeho začátku ráno. Pod odpočtem jsou časy vybraného tělesa, u Slunce i soumraky.</p>
     <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
+    <p><strong>Deep-sky</strong> jsou objekty vzdáleného vesmíru, tedy hvězdokupy, mlhoviny a galaxie. V seznamu jsou ty, které jdou pozorovat i triedrem.</p>
+    <p><strong>Noční režim</strong> zapnete půleným kolečkem vedle času. Obrazovka pak svítí jen červeně, aby si oči udržely přivyknutí na tmu. Jas telefonu si k tomu stáhněte co nejníž. Klávesnici a kalendář kreslí telefon, ty červené nebudou.</p>
     <h2>O aplikaci</h2>
     <p>Aplikace je inspirovaná programem <a href="https://www.aho.ch/pilotplanets/">Planetarium pro PalmOS</a>, jehož autorem je Andreas Hofer. Z něj pochází nápad ukázat směr na kole azimutu a výšku na půlkruhu. Kresba, výpočty i program jsou vlastní.</p>
     <p>Za data a nástroje děkujeme:</p>

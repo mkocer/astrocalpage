@@ -1,11 +1,9 @@
 // Astronomické symboly jako vlastní tahy v poli 20 × 20 se středem v nule.
 
-export const BARVY = {
-  sun: '#F2C14E', moon: '#D6D2C4', mercury: '#B8BFCB', venus: '#F4E8C6',
-  mars: '#E8836A', jupiter: '#EDB27C', saturn: '#D6CB8E',
-  star: '#DCE6FF', open_cluster: '#8FD6CB', globular_cluster: '#8FD6CB', nebula: '#8FD6CB', galaxy: '#8FD6CB',
-  star_cloud: '#8FD6CB', asterism: '#8FD6CB', comet: '#C5E59A',
-};
+// barvy jsou v css/style.css, aby je mohl přepnout noční režim; hvězdokupy, mlhoviny a galaxie mají společnou
+const DRUHY = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'star', 'comet'];
+const TRIEDR = ['open_cluster', 'globular_cluster', 'nebula', 'galaxy', 'star_cloud', 'asterism'];
+export const BARVY = Object.fromEntries([...DRUHY.map((k) => [k, `var(--t-${k})`]), ...TRIEDR.map((k) => [k, 'var(--t-triedr)'])]);
 
 const tecka = (x, y) => `M${x} ${y}h.01`;
 const TAHY = {
@@ -29,7 +27,7 @@ const TAHY = {
 
 export function symbol(k, x = 0, y = 0, meritko = 0.85) {
   return `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${meritko})" d="${TAHY[k]}"`
-    + ` fill="${k === 'moon' ? BARVY.moon : 'none'}" stroke="${BARVY[k]}" stroke-width="${((k === 'open_cluster' ? 2.6 : 1.9) / meritko).toFixed(2)}"`
+    + ` style="fill:${k === 'moon' ? BARVY.moon : 'none'};stroke:${BARVY[k]}" stroke-width="${((k === 'open_cluster' ? 2.6 : 1.9) / meritko).toFixed(2)}"`
     + ' stroke-linecap="round" stroke-linejoin="round"/>';
 }
 

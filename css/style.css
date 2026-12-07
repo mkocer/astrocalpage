@@ -21,10 +21,64 @@
   --pas-astronomicky: #2C3770;
   --pas-noc: #0C1029;
   --pas-mesicnoc: #2A2C42;
+  --mesic-svetlo: #B5B1A4;
+  --mesic-stin: #2A3055;
+  --zaves: rgb(8 11 28 / .7);
+  /* tělesa a objekty */
+  --t-sun: #F2C14E;
+  --t-moon: #D6D2C4;
+  --t-mercury: #B8BFCB;
+  --t-venus: #F4E8C6;
+  --t-mars: #E8836A;
+  --t-jupiter: #EDB27C;
+  --t-saturn: #D6CB8E;
+  --t-star: #DCE6FF;
+  --t-comet: #C5E59A;
+  --t-triedr: #8FD6CB;
   --okraj: 1rem;
+  color-scheme: dark;
 }
 
-* { box-sizing: border-box; }
+/* Noční červený režim: černé pozadí a jen červené světlo, které nejméně ruší přivyknutí očí na tmu.
+   Musí přepsat každou barvu z bloku výše, bez modré a skoro bez zelené (hlídá test). */
+:root[data-rezim="cervena"] {
+  --den: #5A0600;
+  --obcansky: #460400;
+  --nauticky: #B01000;
+  --astronomicky: #6A0800;
+  --noc: #000000;
+  --mesicnoc: #240200;
+  --zlato: #FF3000;
+  --inkoust: #000000;
+  --svetly: #FF2400;
+  --hlubina: #0A0000;
+  --zem: #220200;
+  --radek: #300300;
+  --popis: #EC1A00;
+  --pas-den: #5A0600;
+  --pas-obcansky: #460400;
+  --pas-nauticky: #340300;
+  --pas-astronomicky: #220200;
+  --pas-noc: #060000;
+  --pas-mesicnoc: #160100;
+  --mesic-svetlo: #8C0C00;
+  --mesic-stin: #1C0100;
+  --zaves: rgb(0 0 0 / .8);
+  --t-sun: #FF3000;
+  --t-moon: #E02000;
+  --t-mercury: #C01800;
+  --t-venus: #FF2C00;
+  --t-mars: #C81400;
+  --t-jupiter: #F02400;
+  --t-saturn: #D81C00;
+  --t-star: #FF2C00;
+  --t-comet: #F02400;
+  --t-triedr: #F02400;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { background: var(--noc); scrollbar-color: var(--astronomicky) var(--noc); }
+::selection { color: var(--hlubina); background: var(--zlato); }
 [hidden] { display: none !important; }
 
 body {
@@ -48,6 +102,8 @@ h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.25rem; font-weight: 600; lin
 #misto { max-width: 100%; min-height: 44px; padding: 0; display: flex; align-items: center; gap: .5rem; text-align: left; font-weight: 600; background: none; border: 0; }
 #misto-nazev { min-width: 0; overflow-wrap: anywhere; }
 #misto svg { flex: none; color: var(--zlato); }
+#rezim { flex: none; width: 44px; min-height: 44px; padding: 0; display: grid; place-items: center; color: var(--popis); background: none; border: 0; }
+#rezim[aria-pressed="true"] { color: var(--zlato); }
 #cas { font-size: 2.25rem; font-weight: 300; line-height: 1; color: var(--zlato); font-variant-numeric: tabular-nums; }
 .sipka, #ted { min-width: 44px; min-height: 40px; padding: 0 .5rem; background: var(--radek); border: 1px solid var(--astronomicky); border-radius: .5rem; }
 .sipka svg { margin: auto; }
@@ -89,8 +145,8 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 .teleso.tlumene { opacity: .62; }
 .dotyk { fill: transparent; }
 .vyber { fill: var(--noc); stroke: var(--zlato); stroke-width: 1.8; }
-.mesic-stin { fill: #2A3055; }
-.mesic-svetlo { fill: #B5B1A4; }
+.mesic-stin { fill: var(--mesic-stin); }
+.mesic-svetlo { fill: var(--mesic-svetlo); }
 .mesic-okraj { fill: none; stroke: var(--nauticky); stroke-width: .8; }
 
 #detail { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .25rem var(--okraj) .5rem; }
@@ -156,7 +212,7 @@ dialog {
   width: min(34rem, calc(100% - 1rem)); max-height: calc(100% - 1rem); margin: .5rem auto; padding: .5rem 1rem 1rem; overflow-y: auto;
   color: var(--svetly); background: var(--noc); border: 1px solid var(--astronomicky); border-radius: .75rem;
 }
-dialog::backdrop { background: rgb(8 11 28 / .7); }
+dialog::backdrop { background: var(--zaves, rgb(0 0 0 / .75)); }
 dialog p { margin-top: .6rem; }
 .hlava { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .hlava h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
@@ -167,6 +223,9 @@ a.siroke-tlacitko { display: grid; place-items: center; text-decoration: none; }
 label { display: block; margin-top: .5rem; color: var(--popis); }
 /* písmo pod 16 px by na iPhonu při psaní přiblížilo stránku */
 input { display: block; width: 100%; min-width: 0; min-height: 44px; margin-top: .25rem; padding: 0 .75rem; font: inherit; font-size: 1rem; color: var(--svetly); background: var(--hlubina); border: 1px solid var(--nauticky); border-radius: .5rem; }
+input { caret-color: var(--zlato); }
+/* křížek pro smazání kreslí systém vlastní barvou */
+[data-rezim="cervena"] input::-webkit-search-cancel-button { display: none; }
 input::placeholder { color: var(--nauticky); opacity: 1; }
 #stav-mista:empty { display: none; }
 #nalezene { margin: .5rem 0 0; padding: 0; list-style: none; }
@@ -180,8 +239,8 @@ input::placeholder { color: var(--nauticky); opacity: 1; }
 .seznam .kdy { text-align: right; color: var(--popis); font-size: .9rem; white-space: nowrap; }
 .seznam .kde { text-align: right; white-space: nowrap; }
 #komety-stav:empty { display: none; }
-#hledat-skupiny { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
-#hledat-skupiny button { flex: 1 1 auto; min-height: 44px; padding: 0 .35rem; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
+#hledat-skupiny { display: grid; grid-template-columns: repeat(4, auto); gap: .3rem; margin-top: .6rem; }
+#hledat-skupiny button { min-height: 44px; padding: 0 .2rem; font-size: .95rem; white-space: nowrap; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
 #hledat-skupiny button[aria-pressed="true"] { color: var(--svetly); font-weight: 600; background: var(--radek); border-color: var(--zlato); }
 #okno-hledat h3 { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 400; color: var(--popis); }
 #souradnice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .5rem; }
@@ -198,6 +257,7 @@ summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointe
   th, td { padding: 0 .2rem; }
   tbody button { gap: .3rem; padding: 0 .1rem; }
   table { font-size: .9375rem; }
+  #hledat-skupiny { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 59.99rem) {
