@@ -91,6 +91,12 @@ export function soumraky(v, tz) {
   });
 }
 
+/** Kdy těleso vyjde nebo zapadne, pro seznam objektů. */
+export function obzorText({ nad, zmena }, tz) {
+  if (zmena === null) return nad ? 'nezapadá' : 'nevychází';
+  return `${nad ? 'zapadá' : 'vychází'} ${hodiny(zmena, tz)}`;
+}
+
 /** Doba nad mezní výškou do tabulky. */
 export function dobaNad(nad, tz) {
   if (!nad) return 'nevystoupí';

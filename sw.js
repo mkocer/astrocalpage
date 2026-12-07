@@ -1,7 +1,7 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '0.1';
+const VERZE = '0.2';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
@@ -9,7 +9,7 @@ const SOUBORY = [
   'js/main.js', 'js/data.js',
   'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/mista.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
   'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',
-  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/misto.js',
+  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js',
   'data/pravidla.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/mista-cr.json',
 ];
 // velký soubor se uloží až při prvním použití a pak se přenáší i do dalších verzí
@@ -23,6 +23,8 @@ self.addEventListener('install', (e) => {
     for (const s of NA_VYZADANI) if (await caches.match(adresa(s))) seznam.push(s);
     const cache = await caches.open(CACHE);
     await cache.addAll(seznam.map((s) => new Request(adresa(s), { cache: 'reload' })));
+    // nečekat na zavření stránek: otevřená stránka má všechny skripty načtené a další otevření bude celé nové
+    await self.skipWaiting();
   })());
 });
 
@@ -31,10 +33,6 @@ self.addEventListener('activate', (e) => {
     for (const k of await caches.keys()) if (k.startsWith('astrocal-') && k !== CACHE) await caches.delete(k);
     await self.clients.claim();
   })());
-});
-
-self.addEventListener('message', (e) => {
-  if (e.data === 'aktualizuj') self.skipWaiting();
 });
 
 self.addEventListener('fetch', (e) => {

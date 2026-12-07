@@ -9,6 +9,7 @@ import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
 import { vyberMista } from './misto.js';
+import { hledac } from './hledac.js';
 import { VERZE } from '../../version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,13 +75,13 @@ function kresliNoc() {
   $('soumraky').innerHTML = soumraky(noc, misto.tz).map(([nazev, vecerni, ranni]) =>
     `<tr><th scope="row">${nazev}</th><td>${vecerni ?? '–'}</td><td>${ranni ?? '–'}</td></tr>`).join('');
   for (const k of TELESA) {
-    const u = prubeh(k);
+    const u = casyTelesa(k);
     for (const x of ['vychod', 'vrchol', 'zapad', 'nad']) $(`${x}-${k}`).textContent = u[x];
   }
 }
 
 /** Časy východu, nejvyšší polohy a západu tělesa této noci. */
-function prubeh(k) {
+function casyTelesa(k) {
   const { nadObzorem: o, kulminace: n, nad } = noc.telesa[k], h = (t) => (t ? hodiny(t, misto.tz) : '–');
   return {
     vychod: o ? h(o[0]) : '–',
@@ -92,7 +93,7 @@ function prubeh(k) {
 
 /** Údaje vybraného tělesa pod pásem; u Slunce i soumraky. */
 function kresliUdaje() {
-  const u = prubeh(vybrane), slunce = vybrane === 'sun';
+  const u = casyTelesa(vybrane), slunce = vybrane === 'sun';
   const polozky = [['východ', u.vychod], ['nejvýš', u.vrchol], ['západ', u.zapad]];
   if (!slunce) polozky.push([`nad ${pravidla.planets.min_altitude}°`, u.nad]);
   let o = `<dl>${polozky.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
@@ -130,7 +131,7 @@ function kresliCas() {
 
   const p = polohy[vybrane], mag = efem.jasnost(vybrane, cas);
   $('d-nazev').textContent = pravidla.names[vybrane];
-  $('d-nazev').style.color = BARVY[vybrane];
+  $('hledat-objekt').style.color = BARVY[vybrane];
   $('d-vyska').textContent = stupne(p.alt);
   $('d-azimut').textContent = `${azimut(p.az)} ${smer(p.az)}`;
   $('hvezdny').textContent = hodinovyUhel(efem.mistniHvezdnyCas(noc.misto, cas));
@@ -221,6 +222,10 @@ function ovladani() {
   $('telesa').addEventListener('click', () => { if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas'; });
   addEventListener('hashchange', pohled);
   vyberMista($('misto'), nastavMisto);
+  hledac($('hledat-objekt'), () => ({
+    efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,
+    objekty: PORADI.map((k) => ({ klic: k, nazev: pravidla.names[k], teleso: k })),
+  }), vyber);
   $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());
   $('napoveda-zavrit').addEventListener('click', () => $('napoveda').close());
 

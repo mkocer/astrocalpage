@@ -24,7 +24,7 @@ test('seznam souborů je úplný a všechny existují', () => {
 
 test('každý prvek, který obrazovky hledají, na stránce je', () => {
   const html = cti('index.html');
-  for (const f of ['dnes', 'misto', 'aktualizace']) {
+  for (const f of ['dnes', 'misto', 'hledac', 'aktualizace']) {
     for (const [, id] of cti(`js/ui/${f}.js`).matchAll(/(?:\$|getElementById)\('([^']+)'\)/g)) {
       assert.ok(html.includes(`id="${id}"`), `${f}.js hledá #${id}`);
     }
@@ -35,7 +35,7 @@ test('service worker: instalace, práce bez sítě a výměna verze', async () =
   const vm = await import('node:vm');
   const scope = 'https://example.org/astrocalpage/';
   const uloziste = new Map();
-  let sit = true, stazeno = [];
+  let sit = true, stazeno = [], preskoceno = 0;
   const stahni = async (r) => {
     const u = r.url ?? r;
     stazeno.push([u, r.cache]);
@@ -55,7 +55,7 @@ test('service worker: instalace, práce bez sítě a výměna verze', async () =
   };
   const spust = (kod) => {
     const posluchaci = {};
-    const self = { registration: { scope }, clients: { claim: async () => {} }, addEventListener: (j, f) => { posluchaci[j] = f; } };
+    const self = { registration: { scope }, clients: { claim: async () => {} }, skipWaiting: async () => { preskoceno++; }, addEventListener: (j, f) => { posluchaci[j] = f; } };
     vm.runInNewContext(kod, { self, caches, URL, Request, fetch: stahni });
     return async (j, d = {}) => {
       let p;
@@ -79,6 +79,7 @@ test('service worker: instalace, práce bez sítě a výměna verze', async () =
   const druha = spust(sw.replace(/const VERZE = '[^']+'/, "const VERZE = 'x'"));
   await druha('install');
   await druha('activate');
+  assert.equal(preskoceno, 2, 'nová verze nesmí čekat na zavření stránek');
   assert.deepEqual([...uloziste.keys()], ['astrocal-x']);
   assert.ok(uloziste.get('astrocal-x').has(`${scope}data/mista-evropa.json`));
 });

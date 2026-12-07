@@ -41,6 +41,37 @@ function kulminace(vyska, [a, b], stred) {
   return { cas: t, alt: vyska(t) };
 }
 
+/** Výška středu tělesa, při které vychází a zapadá; planety, hvězdy a objekty jsou body. */
+function obzor(pravidla, teleso) {
+  if (teleso === 'sun') return pravidla.sun.rise_set;
+  return teleso === 'moon' ? obzorMesice(pravidla) : -pravidla.moon.refraction;
+}
+
+/** Průběh noci pro těleso nebo pevný bod {ra, dec}: nad obzorem, nejvýš, nad mezní výškou a kdy je vidět. */
+export function prubeh(efem, pravidla, noc, teleso, jasna = true) {
+  const a = noc.od - DEN / 2, b = noc.do + DEN / 2, stred = noc.nejhloub.cas;
+  const vyska = (mez) => nadMezi(efem, noc.misto, teleso, mez);
+  const nad = useky(vyska(pravidla.planets.min_altitude), a, b);
+  const kraje = (useku) => {
+    const u = keNoci(useku, stred - DEN / 4, stred + DEN / 4);
+    // kraj null = začátek nebo konec neleží v prohledaných dvou dnech
+    return { u, meze: u && [u[0] === a ? null : u[0], u[1] === b ? null : u[1]] };
+  };
+  const pruchod = kraje(useky(vyska(obzor(pravidla, teleso)), a, b));
+  return {
+    nadObzorem: pruchod.meze,
+    kulminace: pruchod.u && kulminace(vyska(0), pruchod.u, stred),
+    nad: kraje(nad).meze,
+    viditelna: jasna ? prunik(nad, noc.tma).filter(([p, q]) => q - p >= NEJKRATSI) : [],
+  };
+}
+
+/** Je těleso nad obzorem a kdy příště vyjde nebo zapadne (null = nejméně den ne). */
+export function naObzoru(efem, pravidla, misto, teleso, cas) {
+  const f = nadMezi(efem, misto, teleso, obzor(pravidla, teleso));
+  return { nad: f(cas) >= 0, zmena: pruchody(f, cas, cas + DEN)[0]?.cas ?? null };
+}
+
 export function vecer(efem, pravidla, mistoZem, datum) {
   const misto = pozorovatel(mistoZem.lat, mistoZem.lon, mistoZem.elevation_m);
   const od = poledne(datum, mistoZem.tz), do_ = poledne(posunDen(datum, 1), mistoZem.tz);
@@ -65,25 +96,11 @@ export function vecer(efem, pravidla, mistoZem, datum) {
   const mesic = { nadObzorem: useky(vyska('moon', obzorMesice(pravidla)), od, do_), ...efem.mesic(stred) };
 
   const tma = P.sun_below === S.civil ? slunce.obcansky : podMezi(P.sun_below);
-  const obzor = { sun: S.rise_set, moon: obzorMesice(pravidla) };
   const telesa = {};
   for (const k of TELESA) {
-    const f = vyska(k, P.min_altitude), a = od - DEN / 2, b = do_ + DEN / 2;
-    const nad = useky(f, a, b);
-    const kraje = (useku) => {
-      const u = keNoci(useku, stred - DEN / 4, stred + DEN / 4);
-      // kraj null = začátek nebo konec neleží v prohledaných dvou dnech
-      return { u, meze: u && [u[0] === a ? null : u[0], u[1] === b ? null : u[1]] };
-    };
-    const pruchod = kraje(useky(vyska(k, obzor[k] ?? -pravidla.moon.refraction), a, b));
     const mag = efem.jasnost(k, stred);
     const jasna = mag !== null && (P.always.includes(k) || mag <= P.mag_limit);
-    telesa[k] = {
-      nadObzorem: pruchod.meze,
-      kulminace: pruchod.u && kulminace(vyska(k, 0), pruchod.u, stred),
-      nad: kraje(nad).meze,
-      viditelna: jasna ? prunik(nad, tma).filter(([p, q]) => q - p >= NEJKRATSI) : [],
-    };
+    telesa[k] = prubeh(efem, pravidla, { misto, od, do: do_, nejhloub, tma }, k, jasna);
   }
   // začátky a konce doby vhodné k pozorování, i následující večer kvůli odpočtu dopoledne
   const zmeny = pruchody(vyska('sun', P.sun_below), od, do_ + DEN).map((p) => ({ cas: p.cas, konec: p.vzhuru }));

@@ -88,12 +88,14 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 .mesic-svetlo { fill: #FFF3C8; }
 .mesic-okraj { fill: none; stroke: var(--nauticky); stroke-width: .8; }
 
-#detail { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; padding: .25rem var(--okraj) .5rem; }
+#detail { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .25rem var(--okraj) .5rem; }
 #detail p { flex: 1 1 0; }
 #detail p:last-child { text-align: right; }
 #detail p span { display: block; color: var(--popis); font-size: .9rem; line-height: 1.2; }
 #detail strong { font-size: 1.5rem; font-weight: 400; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
-#detail h2 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+#detail h2 { margin: 0; font-size: 1.5rem; line-height: 1.2; }
+#hledat-objekt { display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .25rem; font-weight: 600; background: none; border: 0; }
+#hledat-objekt svg { flex: none; }
 .hvezdny { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; padding: .3rem var(--okraj) .5rem; color: var(--popis); }
 .hvezdny strong { color: var(--svetly); font-weight: 400; font-variant-numeric: tabular-nums; }
 
@@ -163,6 +165,12 @@ input::placeholder { color: var(--nauticky); opacity: 1; }
 #nalezene { margin: .5rem 0 0; padding: 0; list-style: none; }
 #nalezene button { width: 100%; min-height: 44px; padding: .35rem .25rem; text-align: left; background: none; border: 0; border-top: 1px solid var(--radek); }
 #nalezene span { color: var(--popis); margin-left: .35rem; }
+.seznam { margin: 0; padding: 0; list-style: none; }
+.seznam button { display: grid; grid-template-columns: 22px 1fr auto 7.2rem; align-items: center; gap: .5rem; width: 100%; min-height: 44px; padding: 0 .25rem; text-align: left; background: none; border: 0; border-top: 1px solid var(--radek); font-variant-numeric: tabular-nums; }
+.seznam button[aria-current] { background: var(--radek); }
+.seznam .kdy { text-align: right; color: var(--popis); white-space: nowrap; }
+.seznam .kde { text-align: right; white-space: nowrap; }
+#okno-hledat h3 { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 400; color: var(--popis); }
 #souradnice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .5rem; }
 #souradnice button { grid-column: 1 / -1; }
 summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointer; color: var(--popis); }
@@ -177,6 +185,8 @@ summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointe
   th, td { padding: 0 .2rem; }
   tbody button { gap: .3rem; padding: 0 .1rem; }
   table { font-size: .9375rem; }
+  .seznam button { grid-template-columns: 22px 1fr auto; gap: 0 .5rem; padding: .3rem .25rem; }
+  .seznam .kdy { grid-column: 2 / -1; }
 }
 
 @media (max-width: 59.99rem) {

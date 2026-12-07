@@ -60,21 +60,29 @@ export class Efemerida {
     return ((h % 24) + 24) % 24;
   }
 
+  /** Vektor od pozorovatele: těleso z tabulky v km, nebo pevný bod oblohy {ra, dec} k ekvinokciu data (bez vzdálenosti). */
+  vektor(misto, teleso, cas, c, s) {
+    if (typeof teleso === 'object') {
+      const a = teleso.ra * 15 * RAD, d = teleso.dec * RAD;
+      return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+    }
+    const [x, y, z] = this.geocentricky(teleso, cas);
+    return [x - misto.odOsy * c, y - misto.odOsy * s, z - misto.odRovniku];
+  }
+
   /** Výška a azimut (od severu přes východ) středu tělesa bez refrakce, vzdálenost v km,
    *  rektascenze v hodinách a deklinace (z místa pozorovatele, k ekvinokciu data). */
   poloha(misto, teleso, cas) {
-    const [gx, gy, gz] = this.geocentricky(teleso, cas);
     const l = this.hvezdnyCas(cas) * 15 * RAD + misto.lon, c = Math.cos(l), s = Math.sin(l);
-    const x = gx - misto.odOsy * c, y = gy - misto.odOsy * s, z = gz - misto.odRovniku;
-    const km = Math.hypot(x, y, z);
+    const [x, y, z] = this.vektor(misto, teleso, cas, c, s), delka = Math.hypot(x, y, z);
     const h = x * c + y * s, v = y * c - x * s;
     const sf = Math.sin(misto.lat), cf = Math.cos(misto.lat);
     return {
-      alt: Math.asin((cf * h + sf * z) / km) / RAD,
+      alt: Math.asin((cf * h + sf * z) / delka) / RAD,
       az: (Math.atan2(v, cf * z - sf * h) / RAD + 360) % 360,
-      km,
+      km: typeof teleso === 'object' ? null : delka,
       ra: (Math.atan2(y, x) / RAD / 15 + 24) % 24,
-      dec: Math.asin(z / km) / RAD,
+      dec: Math.asin(z / delka) / RAD,
     };
   }
 

@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma } from '../js/jadro/cas.js';
-import { nadMezi, obzorMesice, vecer, pozorovani, TELESA } from '../js/jadro/vecer.js';
-import { shrnuti, soumraky, zbyva, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
+import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
+import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto } from '../js/jadro/mista.js';
 import { rozmisti } from '../js/kresba/cifernik.js';
 
@@ -274,4 +274,32 @@ test('kolik zbývá do rána a do večera', () => {
   const sever = { lat: 85, lon: 15, elevation_m: 0, tz: 'Europe/Oslo' };
   const zima = vecer(efem, pravidla, sever, { rok: 2026, mesic: 12, den: 21 });
   assert.equal(text(sever, zima, '2026-12-21T15:00+01:00')[0], 'Pozorovat se dá celý den.');
+});
+
+test('pevný bod na obloze: Polárka, Sirius a jižní hvězda', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const v = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
+  const t = iso('2026-12-20T22:30+01:00');
+  // Polárka je do 0,7° od pólu, jehož výška se rovná zeměpisné šířce
+  const polarka = { ra: 3.08, dec: 89.37 }, p = efem.poloha(v.misto, polarka, t);
+  assert.ok(Math.abs(p.alt - CB.lat) < 0.7 && Math.abs((p.az + 180) % 360 - 180) < 1.1);
+  assert.equal(p.km, null);
+  assert.deepEqual(naObzoru(efem, pravidla, v.misto, polarka, t), { nad: true, zmena: null });
+  assert.deepEqual(prubeh(efem, pravidla, v, polarka).nadObzorem, [null, null]);
+  // nejvyšší poloha je 90° − šířka + deklinace, na jihu a v hvězdném čase rovném rektascenzi
+  const sirius = { ra: 6.773, dec: -16.75 }, s = prubeh(efem, pravidla, v, sirius);
+  assert.ok(Math.abs(s.kulminace.alt - (90 - CB.lat + sirius.dec)) < 0.01);
+  assert.ok(Math.abs(efem.mistniHvezdnyCas(v.misto, s.kulminace.cas) - sirius.ra) < 0.02);
+  assert.ok(s.nadObzorem[0] < s.kulminace.cas && s.kulminace.cas < s.nadObzorem[1] && s.viditelna.length === 1);
+  const jizni = { ra: 6.4, dec: -60 };
+  assert.equal(prubeh(efem, pravidla, v, jizni).nadObzorem, null);
+  assert.equal(obzorText(naObzoru(efem, pravidla, v.misto, jizni, t), CB.tz), 'nevychází');
+});
+
+test('příští východ nebo západ od nastaveného času', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json')), m = pozorovatel(CB.lat, CB.lon, CB.elevation_m);
+  const text = (k, t) => obzorText(naObzoru(efem, pravidla, m, k, iso(t)), CB.tz);
+  assert.equal(text('moon', '2026-12-20T22:30+01:00'), 'zapadá 4:53');
+  assert.equal(text('sun', '2026-12-20T22:30+01:00'), 'vychází 7:53');
+  assert.equal(text('moon', '2026-12-21T06:00+01:00'), 'vychází 13:22');
 });

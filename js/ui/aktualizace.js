@@ -1,27 +1,31 @@
-// Registrace service workeru a nabídka nové verze. Samostatný skript, aby fungoval i při chybě ve zbytku aplikace.
+// Registrace service workeru a přechod na novou verzi. Samostatný skript, aby fungoval i při chybě ve zbytku aplikace.
+// Nová verze se zapne sama, jakmile je celá stažená. Stránka se hned načte znovu, jen když s ní zatím nikdo nepracuje,
+// jinak to nabídne lištou. Nejpozději další otevření už je nové.
 
-const lista = document.getElementById('nova-verze');
+const sw = navigator.serviceWorker;
 
 async function spust() {
-  const r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
-  const nabidni = () => { if (r.waiting && navigator.serviceWorker.controller) lista.hidden = false; };
-  nabidni();
-  r.addEventListener('updatefound', () => r.installing?.addEventListener('statechange', nabidni));
+  let poprve = !sw.controller, pouzivana = false;
+  for (const u of ['pointerdown', 'keydown']) addEventListener(u, () => { pouzivana = true; }, { once: true, capture: true });
 
-  let nacist = false;
-  document.getElementById('nacist-verzi').addEventListener('click', () => {
-    nacist = true;
-    if (r.waiting) r.waiting.postMessage('aktualizuj'); else location.reload();
+  sw.addEventListener('controllerchange', () => {
+    if (poprve) {
+      poprve = false;
+      // prohlížeč mohl smíchat novou stránku se starými skripty z mezipaměti; pak chybí číslo verze
+      if (!document.getElementById('verze').textContent) location.reload();
+    } else if (pouzivana) {
+      document.getElementById('nova-verze').hidden = false;
+    } else {
+      location.reload();
+    }
   });
-  // při prvním otevření mohl prohlížeč smíchat novou stránku se starými skripty; pak chybí číslo verze a stačí načíst znovu
-  const poprve = !navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (nacist || (poprve && !document.getElementById('verze').textContent)) location.reload();
-  });
+  document.getElementById('nacist-verzi').addEventListener('click', () => location.reload());
 
-  // aplikace na ploše iPhonu se nezavírá, proto hledat novou verzi i při návratu do ní
+  const r = await sw.register('sw.js', { updateViaCache: 'none' });
+  // samotná registrace novou verzi nehledá; aplikace na ploše iPhonu se navíc nezavírá, proto i při návratu do ní
   const zkontroluj = () => { if (!document.hidden) r.update().catch(() => {}); };
+  zkontroluj();
   document.addEventListener('visibilitychange', zkontroluj);
 }
 
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) spust().catch((e) => console.error(e));
+if (sw && location.protocol.startsWith('http')) spust().catch((e) => console.error(e));
