@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { Efemerida, RAD, pozorovatel } from '../js/jadro/efemerida.js';
+import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne } from '../js/jadro/cas.js';
 import { nadMezi, obzorMesice, vecer, TELESA } from '../js/jadro/vecer.js';
-import { shrnuti, stupne, azimut, magnituda } from '../js/jadro/popis.js';
-import { rozmisti } from '../js/kresba/kruhy.js';
+import { shrnuti, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
+import { rozmisti } from '../js/kresba/cifernik.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
 const pravidla = cti('data/pravidla.json');
@@ -150,4 +150,44 @@ test('zápis čísel a rozestup symbolů', () => {
   assert.equal(magnituda(0.04), '0,0 mag');
   const v = rozmisti([359, 1, 2, 180], 15).map((u) => (u + 360) % 360).sort((a, b) => a - b);
   v.forEach((u, i) => assert.ok(((v[(i + 1) % 4] - u + 360) % 360) > 14.9));
+});
+
+test('rektascenze, deklinace a hvězdný čas dávají stejnou výšku a azimut', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const m = pozorovatel(CB.lat, CB.lon, CB.elevation_m);
+  for (let t = iso('2026-01-05T00:00Z'); t < iso('2026-12-30T00:00Z'); t += 86400 * 17 + 5000) for (const k of TELESA) {
+    const p = efem.poloha(m, k, t), h = (efem.mistniHvezdnyCas(m, t) - p.ra) * 15 * RAD, d = p.dec * RAD, f = CB.lat * RAD;
+    const alt = Math.asin(Math.sin(f) * Math.sin(d) + Math.cos(f) * Math.cos(d) * Math.cos(h)) / RAD;
+    const az = (Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(f) - Math.tan(d) * Math.cos(f)) / RAD + 180 + 360) % 360;
+    assert.ok(Math.abs(alt - p.alt) < 1e-9 && Math.abs((az - p.az + 540) % 360 - 180) < 1e-6);
+  }
+});
+
+test('opozice Jupiteru leží v protilehlé rektascenzi než Slunce', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json')), m = pozorovatel(CB.lat, CB.lon, CB.elevation_m);
+  const o = cti('data/jevy-2026.json').planets.find((p) => p.key === 'jupiter').sun_events.find((e) => e.kind === 'opposition');
+  const t = iso(o.time), d = (efem.poloha(m, 'jupiter', t).ra - efem.poloha(m, 'sun', t).ra + 24) % 24;
+  assert.ok(Math.abs(d - 12) < 0.1);
+});
+
+test('natočení osvětleného okraje Měsíce', () => {
+  assert.ok(Math.abs(smerNaObloze({ alt: 30, az: 180 }, { alt: 60, az: 180 })) < 1e-9);          // přímo nad
+  assert.ok(Math.abs(Math.abs(smerNaObloze({ alt: 30, az: 180 }, { alt: 0, az: 180 })) - 180) < 1e-9);   // přímo pod
+  assert.ok(smerNaObloze({ alt: 30, az: 180 }, { alt: 30, az: 190 }) > 0);                       // vpravo
+  // dorůstající Měsíc večer svítí doprava dolů, k zapadlému Slunci
+  const efem = new Efemerida(cti('data/polohy-2026.json')), m = pozorovatel(CB.lat, CB.lon, CB.elevation_m);
+  const t = iso('2026-12-17T17:00Z'), u = smerNaObloze(efem.poloha(m, 'moon', t), efem.poloha(m, 'sun', t));
+  assert.ok(efem.mesic(t).dorusta && u > 60 && u < 170, `úhel ${u}`);
+});
+
+test('zápis rektascenze, deklinace a vzdálenosti, rozestup v mezích', () => {
+  assert.equal(hodinovyUhel(4.1333), '4h 08m');
+  assert.equal(hodinovyUhel(23.9999), '0h 00m');
+  assert.equal(deklinace(-5.25), '−5,3°');
+  assert.equal(deklinace(0.01), '0,0°');
+  assert.equal(vzdalenost(384400), '384 tis. km');
+  assert.equal(vzdalenost(149597870.7 * 4.237), '4,24 au');
+  const v = rozmisti([-5, -5, -6, -100], 10, [-176, -4]).sort((a, b) => a - b);
+  assert.ok(v[0] >= -176 && v[3] <= -4);
+  for (let i = 1; i < 4; i++) assert.ok(v[i] - v[i - 1] > 9.8);
 });

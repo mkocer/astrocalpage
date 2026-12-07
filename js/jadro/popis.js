@@ -16,6 +16,17 @@ export const magnituda = (m) => {
   return `${s === '0.0' ? '' : m < 0 ? '−' : '+'}${s.replace('.', ',')} mag`;
 };
 
+const AU = 149597870.7;
+const cislo = (x, mist) => Math.abs(x).toFixed(mist).replace('.', ',');
+/** Hodiny a minuty hvězdného času nebo rektascenze, např. 4h 08m. */
+export function hodinovyUhel(h) {
+  const m = Math.round(h * 60) % 1440;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+}
+export const deklinace = (d) => `${cislo(d, 1) === '0,0' ? '' : d < 0 ? '−' : '+'}${cislo(d, 1)}°`;
+/** Vzdálenost v astronomických jednotkách, u Měsíce v tisících kilometrů. */
+export const vzdalenost = (km) => (km < 1e6 ? `${Math.round(km / 1000)} tis. km` : `${cislo(km / AU, 2)} au`);
+
 /** „do 4:31“, „od 22:02“, „18:10–23:40“ nebo „celou noc“ vzhledem k rozmezí noci. */
 function kdy([a, b], [od, do_], tz) {
   const odZacatku = a - od < TESNE, doKonce = do_ - b < TESNE;

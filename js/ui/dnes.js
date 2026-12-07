@@ -3,8 +3,9 @@
 import { ROKY, efemerida, pravidla as nactiPravidla, VYCHOZI_MISTO } from '../data.js';
 import { denVecera, hodiny, popisDne, posunDen } from '../jadro/cas.js';
 import { vecer, TELESA } from '../jadro/vecer.js';
-import { shrnuti, dobaNad, smer, stupne, azimut, magnituda } from '../jadro/popis.js';
-import { kruhy } from '../kresba/kruhy.js';
+import { smerNaObloze } from '../jadro/efemerida.js';
+import { shrnuti, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../jadro/popis.js';
+import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
 
@@ -79,7 +80,6 @@ function kresliCas() {
   $('ukazatel').style.transform = `translateX(${(cas - noc.od) / (noc.do - noc.od) * $('pas').clientWidth}px)`;
   $('pas').setAttribute('aria-valuenow', Math.round((cas - noc.od) / 60));
   $('pas').setAttribute('aria-valuetext', h);
-  $('kruhy').innerHTML = kruhy(polohy, vybrane, $('kruhy').clientWidth);
 
   for (const k of TELESA) {
     $(`alt-${k}`).textContent = stupne(polohy[k].alt);
@@ -92,10 +92,23 @@ function kresliCas() {
   const p = polohy[vybrane], mag = efem.jasnost(vybrane, cas);
   $('d-nazev').textContent = pravidla.names[vybrane];
   $('d-nazev').style.color = BARVY[vybrane];
-  $('d-vyska').textContent = `${Math.abs(Math.round(p.alt))}° ${p.alt < 0 ? 'pod obzorem' : 'nad obzorem'}`;
-  $('d-azimut').textContent = `azimut ${azimut(p.az)} (${smer(p.az)})`;
-  $('d-jas').textContent = mag !== null ? magnituda(mag)
-    : vybrane === 'moon' ? `osvětlení ${Math.round(efem.mesic(cas).osvetleni * 100)} %` : '';
+  $('d-vyska').textContent = stupne(p.alt);
+  $('d-azimut').textContent = `${azimut(p.az)} ${smer(p.az)}`;
+  $('hvezdny').textContent = hodinovyUhel(efem.mistniHvezdnyCas(noc.misto, cas));
+
+  const faze = efem.mesic(cas);
+  $('cifernik').innerHTML = cifernik({
+    polohy, vybrane, sirka: $('cifernik').clientWidth,
+    mesic: {
+      osvetleni: faze.osvetleni,
+      natoceni: smerNaObloze(polohy.moon, polohy.sun),
+      popis: `${Math.round(faze.osvetleni * 100)} %`,
+    },
+    udaje: [
+      [`α ${hodinovyUhel(p.ra)}`, `δ ${deklinace(p.dec)}`],
+      mag === null ? ['', vzdalenost(p.km)] : [magnituda(mag), vzdalenost(p.km)],
+    ],
+  });
 }
 
 function posunCas(novy) {
@@ -131,7 +144,7 @@ function tabulka() {
 }
 
 function ovladani() {
-  for (const id of ['kruhy', 'telesa']) {
+  for (const id of ['cifernik', 'telesa']) {
     $(id).addEventListener('click', (e) => {
       const k = e.target.closest('[data-teleso]')?.dataset.teleso;
       if (k) vyber(k);

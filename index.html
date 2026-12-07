@@ -22,11 +22,13 @@
     <noscript><p>Stránka počítá polohy těles v prohlížeči a potřebuje zapnutý JavaScript.</p></noscript>
     <div id="dnes" hidden>
       <section class="obloha" aria-label="Poloha těles">
-        <div id="kruhy"></div>
         <div id="detail">
+          <p><span>výška</span><strong id="d-vyska"></strong></p>
           <h2 id="d-nazev"></h2>
-          <p><span id="d-vyska"></span> <span id="d-azimut"></span> <span id="d-jas"></span></p>
+          <p><span>azimut</span><strong id="d-azimut"></strong></p>
         </div>
+        <div id="cifernik"></div>
+        <p class="hvezdny">místní hvězdný čas <strong id="hvezdny"></strong></p>
       </section>
       <section class="noc" aria-label="Průběh noci">
         <div id="pas" role="slider" tabindex="0" aria-label="Čas" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0">
@@ -46,11 +48,13 @@
           <tbody id="telesa"></tbody>
         </table>
         <details>
-          <summary>Jak číst kruhy a pás</summary>
+          <summary>Jak číst kolo, půlkruh a pás</summary>
           <ul id="symboly"></ul>
-          <p><strong>Kruh výšky:</strong> vodorovná čára je obzor, nahoře je zenit (90°), dole nadir (−90°). Vlevo je východní polovina oblohy, vpravo západní. Tělesa pod obzorem jsou ztlumená.</p>
-          <p><strong>Kruh azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo, jak je vidíte čelem k jihu. Azimut se počítá od severu přes východ.</p>
-          <p>Čárka na kruhu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol nebo na řádek tabulky.</p>
+          <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
+          <p><strong>Půlkruh výšky:</strong> vlevo je obzor (0°), nahoře zenit (90°), dole nadir (−90°). Postavte telefon svisle bokem k tělesu, levým okrajem k němu, a paprsek ukáže, jak vysoko nad obzorem je. Tělesa pod obzorem jsou ztlumená.</p>
+          <p>Čárka na obvodu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol nebo na řádek tabulky.</p>
+          <p><strong>Uvnitř kola</strong> je rektascenze α a deklinace δ vybraného tělesa k dnešnímu ekvinokciu, jeho jasnost a vzdálenost. Kotouč ukazuje fázi Měsíce a jeho natočení tak, jak ho právě vidíte na obloze.</p>
+          <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
           <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Tahem po pásu měníte čas.</p>
           <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
         </details>

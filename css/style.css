@@ -45,28 +45,38 @@ main { flex: 1; }
 footer { padding: 1.5rem var(--okraj) 1rem; text-align: center; font-size: .875rem; color: var(--nauticky); }
 :focus-visible { outline: 2px solid var(--zlato); outline-offset: 3px; }
 
-/* kruhy */
+/* ciferník */
 svg { display: block; }
 svg text { fill: var(--svetly); font-family: inherit; }
-#kruhy, #pas-kresba { overflow: hidden; }
+#cifernik, #pas-kresba { overflow: hidden; }
 .plocha { fill: var(--hlubina); }
 .zem { fill: var(--zem); }
+.mezera { fill: var(--noc); }
 .dilky { stroke: var(--nauticky); fill: none; }
 .obvod { stroke: var(--nauticky); stroke-width: 1.3; fill: none; }
 .paprsek { stroke: var(--zlato); stroke-width: 2; }
+.stred { fill: var(--zlato); }
 svg .popis { fill: var(--popis); font-size: 14px; }
-.strana { font-size: 16px; font-weight: 600; }
-.strana, #kruhy .popis { paint-order: stroke; stroke: var(--hlubina); stroke-width: 4px; stroke-linejoin: round; }
-svg .jih { fill: var(--zlato); font-size: 19px; }
+.udaj { font-size: 15px; }
+.strana { font-size: 17px; font-weight: 600; }
+.lem-textu { paint-order: stroke; stroke: var(--hlubina); stroke-width: 4px; stroke-linejoin: round; }
+svg .jih { fill: var(--zlato); font-size: 20px; }
 .teleso { cursor: pointer; }
 .teleso.pod { opacity: .62; }
 .dotyk { fill: transparent; }
 .vyber { fill: var(--noc); stroke: var(--zlato); stroke-width: 1.8; }
+.mesic-stin { fill: #2A3055; }
+.mesic-svetlo { fill: #FFF3C8; }
+.mesic-okraj { fill: none; stroke: var(--nauticky); stroke-width: .8; }
 
-#detail { text-align: center; padding: .4rem var(--okraj) 1rem; }
-#detail h2 { margin: 0; font-size: 1.4rem; font-weight: 600; line-height: 1.3; }
-#detail span { display: inline-block; margin: 0 .4rem; }
-#detail span:empty { display: none; }
+#detail { display: flex; justify-content: space-between; align-items: flex-end; gap: .5rem; padding: .25rem var(--okraj) .5rem; }
+#detail p { flex: 1 1 0; }
+#detail p:last-child { text-align: right; }
+#detail p span { display: block; color: var(--popis); font-size: .9rem; line-height: 1.2; }
+#detail strong { font-size: 1.5rem; font-weight: 400; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+#detail h2 { margin: 0; font-size: 1.5rem; font-weight: 600; line-height: 1.2; }
+.hvezdny { padding: .35rem var(--okraj) .9rem; text-align: right; color: var(--popis); }
+.hvezdny strong { color: var(--svetly); font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* pás */
 .noc { padding: 0 var(--okraj); }

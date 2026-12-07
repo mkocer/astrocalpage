@@ -54,7 +54,14 @@ export class Efemerida {
     return s.gast0 + (24 + s.rate_h) * d + interpoluj(s.dev_s, d) / 3600;
   }
 
-  /** Výška a azimut (od severu přes východ) středu tělesa bez refrakce, vzdálenost v km. */
+  /** Místní hvězdný čas v hodinách 0–24. */
+  mistniHvezdnyCas(misto, cas) {
+    const h = this.hvezdnyCas(cas) + misto.lon / RAD / 15;
+    return ((h % 24) + 24) % 24;
+  }
+
+  /** Výška a azimut (od severu přes východ) středu tělesa bez refrakce, vzdálenost v km,
+   *  rektascenze v hodinách a deklinace (z místa pozorovatele, k ekvinokciu data). */
   poloha(misto, teleso, cas) {
     const [gx, gy, gz] = this.geocentricky(teleso, cas);
     const l = this.hvezdnyCas(cas) * 15 * RAD + misto.lon, c = Math.cos(l), s = Math.sin(l);
@@ -66,6 +73,8 @@ export class Efemerida {
       alt: Math.asin((cf * h + sf * z) / km) / RAD,
       az: (Math.atan2(v, cf * z - sf * h) / RAD + 360) % 360,
       km,
+      ra: (Math.atan2(y, x) / RAD / 15 + 24) % 24,
+      dec: Math.asin(z / km) / RAD,
     };
   }
 
@@ -91,4 +100,13 @@ export class Efemerida {
       dorusta: nz * Math.cos(SKLON_EKLIPTIKY) - ny * Math.sin(SKLON_EKLIPTIKY) > 0,
     };
   }
+}
+
+/**
+ * Kterým směrem na obloze leží těleso b od tělesa a: úhel od svislice vzhůru po směru hodin při pohledu na a.
+ * Pro Měsíc a Slunce je to směr středu osvětleného okraje, jak ho vidí pozorovatel.
+ */
+export function smerNaObloze(a, b) {
+  const d = (b.az - a.az) * RAD, ha = a.alt * RAD, hb = b.alt * RAD;
+  return Math.atan2(Math.sin(d) * Math.cos(hb), Math.sin(hb) * Math.cos(ha) - Math.cos(hb) * Math.sin(ha) * Math.cos(d)) / RAD;
 }
