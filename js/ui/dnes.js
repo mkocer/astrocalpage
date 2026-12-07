@@ -4,7 +4,7 @@ import { ROKY, efemerida, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla 
 import { denVecera, hodiny, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
-import { bod, odstup, velikostText } from '../jadro/objekty.js';
+import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
 import { normalizuj } from '../jadro/mista.js';
 import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
 import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
@@ -28,6 +28,7 @@ let misto = ulozeneMisto();
 let pravidla, efem, noc;
 let cas = ted(), zive = true;     // zive = čas běží podle hodin
 let vybrane = null;
+let udajeHtml = '';
 let vpredu = 'azimut';            // která část ciferníku leží nahoře
 let objekty = [];                 // hvězdy a objekty pro triedr
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
@@ -149,7 +150,8 @@ function kresliUdaje(polohy) {
       + `<tbody>${radek('večer', 1)}${radek('ráno', 2)}</tbody></table>`;
   }
   if (!pravidla.names[vybrane]) o += popisObjektu(polohy);
-  $('udaje').innerHTML = o;
+  // beze změny nepřekreslovat, ať tlačítka neztratí fokus a klepnutí
+  if (o !== udajeHtml) { udajeHtml = o; $('udaje').innerHTML = o; }
 }
 
 /** Co je vybraný objekt zač, co čekat v triedru a kde je Měsíc. */
@@ -159,8 +161,15 @@ function popisObjektu(polohy) {
     return `<p>Kometa, od Slunce ${au(k.odSlunce)}, přísluní ${den(prisluni(objekt.draha), misto.tz)}. `
       + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.</p>`;
   }
+  const prejdi = (o, text, trida) => `<button type="button" class="${trida}" data-klic="${o.klic}">${text}</button>`;
+  if (objekt.druh === 'constellation') {
+    const clenove = vSouhvezdi(objekty, objekt).map((o) => `<li>${prejdi(o, ikona(o.druh) + o.nazev, 'clen')}</li>`).join('');
+    return `<p>Souhvězdí, latinsky ${objekt.oznaceni[0]} (${objekt.oznaceni[1]}). ${objekt.pozn} Výška a směr platí pro jeho střed.</p>`
+      + (clenove && `<ul class="clenove" aria-label="Hvězdy a objekty v souhvězdí">${clenove}</ul>`);
+  }
   const { druhText, souhvezdi, oznaceni, pozn, druh, tezsi } = objekt, m = polohy.moon;
-  const vety = [`${druhText[0].toUpperCase()}${druhText.slice(1)}, souhvězdí ${souhvezdi}${oznaceni.length ? `, ${oznaceni.join(', ')}` : ''}.`];
+  const cil = objekty.find((o) => o.druh === 'constellation' && o.nazev === souhvezdi);
+  const vety = [`${druhText[0].toUpperCase()}${druhText.slice(1)}, souhvězdí ${cil ? prejdi(cil, souhvezdi, 'odkaz') : souhvezdi}${oznaceni.length ? `, ${oznaceni.join(', ')}` : ''}.`];
   if (pozn) vety.push(pozn);
   if (tezsi) vety.push('Těžší objekt, chce tmavou oblohu.');
   if (druh !== 'star' && m.alt > 0 && polohy.sun.alt < pravidla.planets.sun_below) {
@@ -195,7 +204,7 @@ function kresliCas() {
 
   const p = polohy[vybrane], navic = pravidla.names[vybrane] ? null : objekt;
   const mag = !navic ? efem.jasnost(vybrane, cas) : navic.draha ? kometa(efem, navic.draha, cas).mag : navic.mag;
-  const druhyUdaj = p.km === null ? velikostText(objekt.velikost) : (vybrane === 'sun' ? vzdalenostSlunce : vzdalenost)(p.km);
+  const druhyUdaj = navic?.plocha ? `${navic.plocha} čtv. °` : p.km === null ? velikostText(objekt.velikost) : (vybrane === 'sun' ? vzdalenostSlunce : vzdalenost)(p.km);
   $('d-nazev').textContent = nazev(vybrane);
   for (const c of ['vyska', 'azimut']) $(`dopredu-${c}`).setAttribute('aria-pressed', c === vpredu);
   $('hledat-objekt').classList.toggle('dlouhy', nazev(vybrane).length > 12);
@@ -273,7 +282,7 @@ function vyber(k) {
   kresliCas();
 }
 
-const popisVSeznamu = (o) => [o.oznaceni[0], o.druh === 'star' ? o.souhvezdi : o.druhText, o.tezsi ? 'těžší' : ''].filter(Boolean).join(', ');
+const popisVSeznamu = (o) => (o.druh === 'constellation' ? o.oznaceni : [o.oznaceni[0], o.druh === 'star' ? o.souhvezdi : o.druhText, o.tezsi ? 'těžší' : '']).filter(Boolean).join(', ');
 
 function nastavMisto(m) {
   misto = m;
@@ -303,6 +312,12 @@ function tabulka() {
 
 function ovladani() {
   for (const c of ['vyska', 'azimut']) $(`dopredu-${c}`).addEventListener('click', () => { vpredu = c; kresliCas(); });
+  $('udaje').addEventListener('click', (e) => {
+    const k = e.target.closest('[data-klic]')?.dataset.klic;
+    if (!k) return;
+    vyber(k);
+    scrollTo(0, 0);
+  });
   // klepnutí do půlkruhu nebo do kola ho dá dopředu, i když míří na těleso
   $('cifernik').addEventListener('click', (e) => {
     const c = e.target.closest('[data-cast]')?.dataset.cast, k = e.target.closest('[data-teleso]')?.dataset.teleso;

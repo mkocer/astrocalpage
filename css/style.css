@@ -33,6 +33,7 @@
   --t-jupiter: #EDB27C;
   --t-saturn: #D6CB8E;
   --t-star: #DCE6FF;
+  --t-constellation: #C3B8F2;
   --t-comet: #C5E59A;
   --t-triedr: #8FD6CB;
   --okraj: 1rem;
@@ -72,6 +73,7 @@
   --t-jupiter: #F02400;
   --t-saturn: #D81C00;
   --t-star: #FF2C00;
+  --t-constellation: #F02400;
   --t-comet: #F02400;
   --t-triedr: #F02400;
 }
@@ -184,6 +186,10 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 #udaje dd { margin: 0; white-space: nowrap; }
 #udaje table, #udaje p { margin-top: .5rem; }
 
+.odkaz { padding: 0; color: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; }
+.clenove { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0 0; padding: 0; list-style: none; }
+.clenove button { display: flex; align-items: center; gap: .35rem; min-height: 44px; padding: 0 .7rem 0 .45rem; text-align: left; background: var(--hlubina); border: 1px solid var(--astronomicky); border-radius: .5rem; }
+
 /* pohled Noc */
 .pohled-noc { padding: .75rem var(--okraj) 0; }
 #shrnuti p + p { margin-top: .3rem; }
@@ -239,7 +245,9 @@ input::placeholder { color: var(--nauticky); opacity: 1; }
 .seznam .kdy { text-align: right; color: var(--popis); font-size: .9rem; white-space: nowrap; }
 .seznam .kde { text-align: right; white-space: nowrap; }
 #komety-stav:empty { display: none; }
-#hledat-skupiny { display: grid; grid-template-columns: repeat(4, auto); gap: .3rem; margin-top: .6rem; }
+#hledat-skupiny { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; margin-top: .6rem; }
+#hledat-skupiny button:nth-child(-n+3) { grid-column: span 2; }
+#hledat-skupiny button:nth-child(n+4) { grid-column: span 3; }
 #hledat-skupiny button { min-height: 44px; padding: 0 .2rem; font-size: .95rem; white-space: nowrap; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
 #hledat-skupiny button[aria-pressed="true"] { color: var(--svetly); font-weight: 600; background: var(--radek); border-color: var(--zlato); }
 #okno-hledat h3 { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 400; color: var(--popis); }
@@ -257,7 +265,6 @@ summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointe
   th, td { padding: 0 .2rem; }
   tbody button { gap: .3rem; padding: 0 .1rem; }
   table { font-size: .9375rem; }
-  #hledat-skupiny { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 59.99rem) {

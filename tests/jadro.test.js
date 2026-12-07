@@ -8,7 +8,7 @@ import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doI
 import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
-import { objekty, bod, najdi, odstup, velikostText } from '../js/jadro/objekty.js';
+import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
@@ -331,7 +331,9 @@ test('seznam objektů a hledání', () => {
   const seznam = objekty(cti('data/objekty.json'));
   assert.equal(new Set([...seznam.map((o) => o.klic), ...TELESA]).size, seznam.length + TELESA.length);
   for (const o of seznam) {
-    assert.ok(o.druhText && o.souhvezdi && Number.isFinite(o.mag) && o.pos[2026] && o.pos[2027], o.klic);
+    assert.ok(o.druhText && o.pos[2026] && o.pos[2027], o.klic);
+    if (o.druh === 'constellation') assert.ok(o.plocha > 0 && o.oznaceni.length === 2, o.klic);
+    else assert.ok(Number.isFinite(o.mag) && seznam.some((c) => c.druh === 'constellation' && c.nazev === o.souhvezdi), o.klic);
     assert.ok(BARVY[o.druh] && !symbol(o.druh).includes('undefined'), o.druh);
   }
   const klice = (t) => najdi(seznam, t).map((o) => o.klic);
@@ -449,4 +451,20 @@ test('soubor komet: chybějící údaje a cizí obsah', () => {
   assert.ok(!/[<>"&]/.test(podvrh.nazev));
   assert.equal(kometyZeSouboru(Array(60).fill(radek).join('\n')).length, 60);
   assert.ok(hledatKometu({ nazev: 'C/2025 A1 (ATLAS)' }).includes('atlas'));
+});
+
+test('souhvězdí', () => {
+  const seznam = objekty(cti('data/objekty.json')), orion = seznam.find((o) => o.klic === 'ori');
+  assert.equal(seznam.filter((o) => o.skupina === 'souhvezdi').length, 65);
+  const v = vSouhvezdi(seznam, orion);
+  assert.ok(v.length >= 9 && v[0].nazev === 'Rigel' && v.some((o) => o.klic === 'm42') && v[v.length - 1].druh !== 'star');
+  // přesná shoda je jen samo souhvězdí, ne všechno, co v něm leží
+  assert.deepEqual(najdi(seznam, 'orion').filter((o) => o.presne).map((o) => o.klic), ['ori']);
+  assert.ok(najdi(seznam, 'orion').length > 9);
+  assert.deepEqual(najdi(seznam, 'velky vuz').map((o) => o.klic), ['uma']);
+  assert.ok(najdi(seznam, 'ursa').length === 2);
+  // Orion vrcholí na jihu, 90° − šířka + deklinace
+  const efem = new Efemerida(cti('data/polohy-2026.json')), noc = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
+  const b = bod(orion, 2026), p = prubeh(efem, pravidla, noc, b);
+  assert.ok(Math.abs(p.kulminace.alt - (90 - CB.lat + b.dec)) < 0.01);
 });

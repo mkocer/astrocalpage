@@ -1,19 +1,29 @@
-// Hvězdy a objekty pro triedr z astrocalu (data/objekty.json). Bez DOM.
+// Hvězdy, deep-sky objekty a souhvězdí z astrocalu (data/objekty.json). Bez DOM.
 
 import { FORMAT, RAD } from './efemerida.js';
 import { normalizuj } from './mista.js';
 
 export function objekty(d) {
   if (d.format !== FORMAT) throw new Error(`Neznámý formát objektů: ${d.format}`);
-  return d.objects.map((o) => {
+  const seznam = d.objects.map((o) => {
     const oznaceni = o.designations ?? [];
     return {
       klic: o.key, nazev: o.name, druh: o.kind, druhText: d.kinds[o.kind], skupina: o.kind === 'star' ? 'hvezdy' : 'triedr',
       oznaceni, souhvezdi: o.constellation, mag: o.mag, velikost: o.size ?? null, tezsi: Boolean(o.hard), pozn: o.note ?? '', pos: o.pos,
-      hledat: [o.name, ...oznaceni, ...(o.aliases ?? []), o.constellation].map(normalizuj),
+      hledat: [o.name, ...oznaceni, ...(o.aliases ?? [])].map(normalizuj), hledatSouhvezdi: normalizuj(o.constellation),
     };
   });
+  const souhvezdi = (d.constellations ?? []).map((c) => ({
+    klic: c.key, nazev: c.name, druh: 'constellation', druhText: 'souhvězdí', skupina: 'souhvezdi', oznaceni: [c.latin, c.abbr],
+    mag: null, velikost: null, plocha: c.area, tezsi: false, pozn: c.note ?? '', pos: c.pos,
+    hledat: [c.name, c.latin, c.abbr, ...(c.aliases ?? [])].map(normalizuj),
+  }));
+  return [...seznam, ...souhvezdi];
 }
+
+/** Hvězdy a pak deep-sky objekty v souhvězdí, od nejjasnějších. */
+export const vSouhvezdi = (seznam, souhvezdi) => seznam.filter((o) => o.souhvezdi === souhvezdi.nazev)
+  .sort((a, b) => (b.druh === 'star') - (a.druh === 'star') || a.mag - b.mag);
 
 /** Poloha objektu v daném roce pro výpočet: rektascenze v hodinách, deklinace ve stupních. */
 export const bod = (o, rok) => ({ ra: o.pos[rok][0] / 15, dec: o.pos[rok][1] });
@@ -24,7 +34,8 @@ const bezMezer = (s) => s.replace(/ /g, '');
 export function najdi(seznam, text) {
   const dotaz = normalizuj(text), spojeny = bezMezer(dotaz);
   if (!dotaz) return [];
-  return seznam.filter((o) => o.hledat.some((n) => n.includes(` ${dotaz}`) || bezMezer(n).startsWith(spojeny)))
+  const sedi = (n) => n.includes(` ${dotaz}`) || bezMezer(n).startsWith(spojeny);
+  return seznam.filter((o) => o.hledat.some(sedi) || (o.hledatSouhvezdi && sedi(o.hledatSouhvezdi)))
     .map((o) => ({ ...o, presne: o.hledat.some((n) => bezMezer(n) === spojeny) }));
 }
 
