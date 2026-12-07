@@ -44,6 +44,8 @@
           <div id="pas-kresba"></div>
           <div id="ukazatel"></div>
         </div>
+        <p class="zbyva"><span><span id="zbyva-text"></span> <strong id="zbyva-doba"></strong></span><span id="zbyva-cas"></span></p>
+        <div id="udaje"></div>
       </section>
       <section class="pohled-noc" aria-label="Noc">
         <div id="shrnuti"></div>
@@ -87,11 +89,11 @@
     <div class="hlava"><h2 id="nadpis-napovedy">Jak číst obrazovku</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
     <ul id="symboly"></ul>
     <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
-    <p><strong>Půlkruh výšky:</strong> vlevo je obzor (0°), nahoře zenit (90°), dole nadir (−90°). Postavte telefon svisle bokem k tělesu, levým okrajem k němu, a paprsek ukáže, jak vysoko nad obzorem je. Tělesa pod obzorem jsou ztlumená.</p>
+    <p><strong>Půlkruh výšky:</strong> vlevo je obzor (0°), nahoře zenit (90°), dole nadir (−90°). Postavte telefon svisle bokem k tělesu, levým okrajem k němu, a paprsek ukáže, jak vysoko nad obzorem je. Tělesa pod obzorem jsou ztlumená, a když svítí Slunce, i všechna ostatní.</p>
     <p>Čárka na obvodu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol nebo na řádek tabulky v pohledu Noc.</p>
     <p><strong>Uvnitř kola</strong> je rektascenze α a deklinace δ vybraného tělesa k dnešnímu ekvinokciu, jeho jasnost a vzdálenost. Kotouč ukazuje fázi Měsíce a jeho natočení tak, jak ho právě vidíte na obloze.</p>
     <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
-    <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Tahem po pásu měníte čas.</p>
+    <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Tahem po pásu měníte čas. Odpočet pod pásem ukazuje, kolik z nastaveného času zbývá do konce nebo začátku pozorování. Pozorovat se dá, když je Slunce víc než 6° pod obzorem, tedy od konce občanského soumraku večer do jeho začátku ráno. Pod odpočtem jsou časy vybraného tělesa, u Slunce i soumraky.</p>
     <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
     <h2>O aplikaci</h2>
     <p>Aplikace je inspirovaná programem <a href="https://www.aho.ch/pilotplanets/">Planetarium pro PalmOS</a>, jehož autorem je Andreas Hofer. Z něj pochází nápad ukázat směr na kole azimutu a výšku na půlkruhu. Kresba, výpočty i program jsou vlastní.</p>

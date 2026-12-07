@@ -2,9 +2,9 @@
 
 import { ROKY, efemerida, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, popisDne, posunDen, posunPasma } from '../jadro/cas.js';
-import { vecer, TELESA } from '../jadro/vecer.js';
+import { vecer, pozorovani, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
-import { shrnuti, soumraky, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../jadro/popis.js';
+import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
@@ -74,12 +74,35 @@ function kresliNoc() {
   $('soumraky').innerHTML = soumraky(noc, misto.tz).map(([nazev, vecerni, ranni]) =>
     `<tr><th scope="row">${nazev}</th><td>${vecerni ?? '–'}</td><td>${ranni ?? '–'}</td></tr>`).join('');
   for (const k of TELESA) {
-    const { nadObzorem: o, kulminace: n, nad } = noc.telesa[k], h = (t) => (t ? hodiny(t, misto.tz) : '–');
-    $(`vychod-${k}`).textContent = o ? h(o[0]) : '–';
-    $(`vrchol-${k}`).textContent = n ? `${h(n.cas)} ${stupne(n.alt)}` : 'nevychází';
-    $(`zapad-${k}`).textContent = o ? h(o[1]) : '–';
-    $(`nad-${k}`).textContent = dobaNad(nad, misto.tz);
+    const u = prubeh(k);
+    for (const x of ['vychod', 'vrchol', 'zapad', 'nad']) $(`${x}-${k}`).textContent = u[x];
   }
+}
+
+/** Časy východu, nejvyšší polohy a západu tělesa této noci. */
+function prubeh(k) {
+  const { nadObzorem: o, kulminace: n, nad } = noc.telesa[k], h = (t) => (t ? hodiny(t, misto.tz) : '–');
+  return {
+    vychod: o ? h(o[0]) : '–',
+    vrchol: n ? `${h(n.cas)} ${stupne(n.alt)}` : 'nevychází',
+    zapad: o ? h(o[1]) : '–',
+    nad: dobaNad(nad, misto.tz),
+  };
+}
+
+/** Údaje vybraného tělesa pod pásem; u Slunce i soumraky. */
+function kresliUdaje() {
+  const u = prubeh(vybrane), slunce = vybrane === 'sun';
+  const polozky = [['východ', u.vychod], ['nejvýš', u.vrchol], ['západ', u.zapad]];
+  if (!slunce) polozky.push([`nad ${pravidla.planets.min_altitude}°`, u.nad]);
+  let o = `<dl>${polozky.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  if (slunce) {
+    const s = soumraky(noc, misto.tz).slice(1);
+    const radek = (nazev, i) => `<tr><th scope="row">${nazev}</th>${s.map((x) => `<td>${x[i] ?? '–'}</td>`).join('')}</tr>`;
+    o += `<table><thead><tr><th scope="col">soumrak</th>${s.map(([n]) => `<th scope="col">${n.replace(' soumrak', '')}</th>`).join('')}</tr></thead>`
+      + `<tbody>${radek('večer', 1)}${radek('ráno', 2)}</tbody></table>`;
+  }
+  $('udaje').innerHTML = o;
 }
 
 function kresliPas() {
@@ -115,10 +138,12 @@ function kresliCas() {
   const posun = posunPasma(cas, misto.tz), jine = posun !== -new Date(cas * 1000).getTimezoneOffset();
   $('pasmo').textContent = jine ? `čas místa, ${pasmoText(posun)}` : '';
 
+  [$('zbyva-text').textContent, $('zbyva-doba').textContent, $('zbyva-cas').textContent] = zbyva(pozorovani(noc, cas), cas, misto.tz);
+  kresliUdaje();
   if (!$('cifernik').clientWidth) return;
   const faze = efem.mesic(cas);
   $('cifernik').innerHTML = cifernik({
-    polohy, vybrane, sirka: $('cifernik').clientWidth, nejvyse: innerHeight - 60,
+    polohy, vybrane, den: polohy.sun.alt > pravidla.sun.rise_set, sirka: $('cifernik').clientWidth, nejvyse: innerHeight - 60,
     mesic: {
       osvetleni: faze.osvetleni,
       natoceni: smerNaObloze(polohy.moon, polohy.sun),

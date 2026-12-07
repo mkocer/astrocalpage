@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma } from '../js/jadro/cas.js';
-import { nadMezi, obzorMesice, vecer, TELESA } from '../js/jadro/vecer.js';
-import { shrnuti, soumraky, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
+import { nadMezi, obzorMesice, vecer, pozorovani, TELESA } from '../js/jadro/vecer.js';
+import { shrnuti, soumraky, zbyva, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto } from '../js/jadro/mista.js';
 import { rozmisti } from '../js/kresba/cifernik.js';
 
@@ -252,4 +252,26 @@ test('místo ze souřadnic', () => {
   for (const s of ['', '95', 'abc', '4 8']) assert.equal(cislo(s, -90, 90), null);
   assert.ok(!platneMisto(null) && !platneMisto({ name: 'x', lat: 1, lon: 1, elevation_m: 0, tz: 'Nic/Nikde' }));
   assert.equal(posunPasma(iso('2026-07-01T00:00Z'), 'Europe/Prague'), 120);
+});
+
+test('kolik zbývá do rána a do večera', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const text = (misto, v, t) => zbyva(pozorovani(v, iso(t)), iso(t), misto.tz);
+  const v = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
+  assert.deepEqual(text(CB, v, '2026-12-20T13:30+01:00'), ['do večera zbývá', '3 h 14 min', '16:44']);
+  assert.deepEqual(text(CB, v, '2026-12-20T22:30+01:00'), ['do rána zbývá', '8 h 46 min', '7:16']);
+  assert.deepEqual(text(CB, v, '2026-12-21T07:00+01:00'), ['do rána zbývá', '16 min', '7:16']);
+  // dopoledne se počítá do následujícího večera (kalendář 21. 12.: 16:44:25)
+  assert.deepEqual(text(CB, v, '2026-12-21T10:00+01:00'), ['do večera zbývá', '6 h 44 min', '16:44']);
+  // změna času: 24. 10. ve 23:00 zbývá o hodinu víc, než ukazuje rozdíl na hodinách
+  const z = vecer(efem, pravidla, CB, { rok: 2026, mesic: 10, den: 24 });
+  const [, doba, rano] = text(CB, z, '2026-10-24T23:00+02:00');
+  const [h, m] = rano.split(':').map(Number);
+  assert.equal(doba, `${h + 2} h ${m} min`);
+  const tromso = { lat: 69.65, lon: 18.96, elevation_m: 10, tz: 'Europe/Oslo' };
+  const leto = vecer(efem, pravidla, tromso, { rok: 2026, mesic: 6, den: 21 });
+  assert.equal(text(tromso, leto, '2026-06-21T23:00+02:00')[0], 'Dnes se dost nesetmí.');
+  const sever = { lat: 85, lon: 15, elevation_m: 0, tz: 'Europe/Oslo' };
+  const zima = vecer(efem, pravidla, sever, { rok: 2026, mesic: 12, den: 21 });
+  assert.equal(text(sever, zima, '2026-12-21T15:00+01:00')[0], 'Pozorovat se dá celý den.');
 });

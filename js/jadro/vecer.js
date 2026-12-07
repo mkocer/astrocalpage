@@ -2,7 +2,7 @@
 // Všechny meze jsou z data/pravidla.json, tady se žádné nezavádějí.
 
 import { RAD, pozorovatel } from './efemerida.js';
-import { useky, prunik, vrchol } from './pruchody.js';
+import { pruchody, useky, prunik, vrchol } from './pruchody.js';
 import { poledne, posunDen } from './cas.js';
 
 export const PLANETY = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'];
@@ -85,6 +85,17 @@ export function vecer(efem, pravidla, mistoZem, datum) {
       viditelna: jasna ? prunik(nad, tma).filter(([p, q]) => q - p >= NEJKRATSI) : [],
     };
   }
-  return { datum, od, do: do_, misto, slunce, tma, nejhloub, mesic, telesa };
+  // začátky a konce doby vhodné k pozorování, i následující večer kvůli odpočtu dopoledne
+  const zmeny = pruchody(vyska('sun', P.sun_below), od, do_ + DEN).map((p) => ({ cas: p.cas, konec: p.vzhuru }));
+  return { datum, od, do: do_, misto, slunce, tma, zmeny, nejhloub, mesic, telesa };
+}
+
+/** Dá se v daném čase pozorovat a kdy se to změní (null = nejméně den ne). */
+export function pozorovani(v, cas) {
+  const dalsi = v.zmeny.find((z) => z.cas > cas);
+  return {
+    tma: dalsi ? dalsi.konec : v.tma.some(([a, b]) => cas >= a && cas <= b),
+    zmena: dalsi?.cas ?? null,
+  };
 }
 

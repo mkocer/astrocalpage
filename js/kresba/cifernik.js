@@ -51,12 +51,12 @@ function dilky(s, r, od, do_) {
   return `<path d="${d}" class="dilky"/>`;
 }
 
-function telesa(s, r, polohy, vybrane, uhel, meze) {
+function telesa(s, r, { polohy, vybrane, den }, uhel, meze) {
   const klice = Object.keys(polohy), uhly = klice.map((k) => uhel(polohy[k]));
   const misto = rozmisti(uhly, 2 * Math.asin(ROZESTUP / 2 / (r - DOVNITR)) / RAD, meze);
   return klice.map((k, i) => {
     const c = bod(s, r - DOVNITR, misto[i]);
-    return `<g data-teleso="${k}" class="teleso${polohy[k].alt < 0 ? ' pod' : ''}">`
+    return `<g data-teleso="${k}" class="teleso${polohy[k].alt < 0 || (den && k !== 'sun') ? ' tlumene' : ''}">`
       + `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${VYBER}" class="${k === vybrane ? 'vyber' : 'dotyk'}"/>`
       + `<path d="M${xy(bod(s, r + 4, uhly[i]))}L${xy(bod(s, r - 5, uhly[i]))}L${xy(bod(s, r - DOVNITR + 9, misto[i]))}"`
       + ` fill="none" stroke="${BARVY[k]}" stroke-width="2"/>${symbol(k, c[0], c[1], 0.8)}</g>`;
@@ -64,9 +64,10 @@ function telesa(s, r, polohy, vybrane, uhel, meze) {
 }
 
 /**
- * polohy: {těleso: {alt, az}}, mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]]
+ * polohy: {těleso: {alt, az}}, den: Slunce je nad obzorem a ostatní tělesa se ztlumí,
+ * mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]]
  */
-export function cifernik({ polohy, vybrane, mesic, udaje, sirka, nejvyse = Infinity }) {
+export function cifernik({ polohy, vybrane, den = false, mesic, udaje, sirka, nejvyse = Infinity }) {
   const r = Math.min(NEJVETSI, Math.max(100, nejvyse / 2 - OKRAJ), Math.floor((sirka - 2 * OKRAJ - POPISKY) / (2 + POSUN)));
   const x0 = (sirka + POPISKY - r * (2 + POSUN)) / 2;
   const v = [x0 + r, r + OKRAJ], a = [v[0] + POSUN * r, v[1]];
@@ -85,7 +86,7 @@ export function cifernik({ polohy, vybrane, mesic, udaje, sirka, nejvyse = Infin
   }
   // kolo azimutu překrývá pravou část půlkruhu, symboly výšky leží v srpku vlevo
   o += `<circle cx="${a[0]}" cy="${a[1]}" r="${r + 5}" class="mezera"/>`
-    + telesa(v, r, polohy, vybrane, uhelVysky, [-176, -4])
+    + telesa(v, r, { polohy, vybrane, den }, uhelVysky, [-176, -4])
     + `<circle cx="${a[0]}" cy="${a[1]}" r="${r}" class="plocha"/>${dilky(a, r, 0, 355)}`
     + `<circle cx="${a[0]}" cy="${a[1]}" r="${r}" class="obvod"/>`
     + `<path d="M${xy(a)}L${xy(bod(a, r, uhelAzimutu(p)))}" class="paprsek"/><circle cx="${a[0]}" cy="${a[1]}" r="3" class="stred"/>`;
@@ -103,5 +104,5 @@ export function cifernik({ polohy, vybrane, mesic, udaje, sirka, nejvyse = Infin
     + text([m[0], m[1] + rm + 3], mesic.popis, 'popis') + '</g>';
 
   return `<svg viewBox="0 0 ${sirka} ${vyska}" width="${sirka}" height="${vyska}" role="img"`
-    + ` aria-label="Kolo azimutu a půlkruh výšky, stejné údaje jsou v tabulce těles">${o + telesa(a, r, polohy, vybrane, uhelAzimutu)}</svg>`;
+    + ` aria-label="Kolo azimutu a půlkruh výšky, stejné údaje jsou v tabulce těles">${o + telesa(a, r, { polohy, vybrane, den }, uhelAzimutu)}</svg>`;
 }

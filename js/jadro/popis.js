@@ -74,6 +74,13 @@ const nezalamuj = (s) => s.replace(/ %/g, '\u00a0%').replace(/ (od|do|v) (?=\d)/
 export const shrnuti = (v, jmena, tz) =>
   [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz)].filter(Boolean).map(nezalamuj);
 
+/** Kolik zbývá do rána nebo do večera: [text, doba, čas]; rozdíl sedí na zobrazené minuty. */
+export function zbyva({ tma, zmena }, cas, tz) {
+  if (zmena === null) return [tma ? 'Pozorovat se dá celý den.' : 'Dnes se dost nesetmí.', '', ''];
+  const min = Math.round(zmena / 60) - Math.round(cas / 60), h = Math.floor(min / 60);
+  return [tma ? 'do rána zbývá' : 'do večera zbývá', `${h ? `${h} h ` : ''}${min % 60} min`, hodiny(zmena, tz)];
+}
+
 /** Časy soumraků: [název, večer, ráno], chybějící čas je null. */
 export function soumraky(v, tz) {
   const radky = [['západ a východ Slunce', 'podObzorem'], ['občanský soumrak', 'obcansky'],
