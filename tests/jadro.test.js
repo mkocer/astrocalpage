@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
-import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma } from '../js/jadro/cas.js';
+import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doIso, zIso } from '../js/jadro/cas.js';
 import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
-import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto } from '../js/jadro/mista.js';
+import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText } from '../js/jadro/objekty.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
@@ -374,4 +374,32 @@ test('vzdálenost Slunce v přísluní a odsluní', () => {
     return vzdalenostSlunce(km);
   });
   assert.deepEqual(text, ['147,1 mil. km', '152,1 mil. km']);
+});
+
+test('datum ze systémového výběru', () => {
+  assert.equal(doIso({ rok: 2027, mesic: 3, den: 5 }), '2027-03-05');
+  assert.deepEqual(zIso('2027-03-05'), { rok: 2027, mesic: 3, den: 5 });
+  for (const s of ['', '2027-02-30', '5. 3. 2027']) assert.equal(zIso(s), null);
+});
+
+test('souřadnice zkopírované z mapy', () => {
+  const blizko = (t, lat = 48.8545, lon = 14.211) => {
+    const s = souradniceZTextu(t);
+    assert.ok(s && Math.abs(s.lat - lat) < 1e-3 && Math.abs(s.lon - lon) < 1e-3, `${t} → ${JSON.stringify(s)}`);
+  };
+  for (const t of [
+    '48.8545, 14.2110', '48.8545,14.2110', '48,8545, 14,2110', ' 48.85450° N, 14.21100° E ', '48,85450° s. š., 14,21100° v. d.',
+    '48.8545000N, 14.2110000E', '48°51\'16.2"N 14°12\'39.6"E', '48°51′16,2″ s. š. 14°12′39,6″ v. d.',
+    'https://maps.apple.com/?ll=48.8545,14.2110&q=Ozna%C4%8Den%C3%A9%20m%C3%ADsto',
+    'https://maps.apple.com/place?coordinate=48.8545,14.2110&name=X',
+    'https://www.google.com/maps/place/X/@48.9,14.3,12z/data=!3m1!4b1!4m5!3d48.8545!4d14.2110',
+    'https://www.google.com/maps/@48.8545,14.2110,12z', 'https://maps.google.com/?q=48.8545%2C14.2110', 'geo:48.8545,14.2110?z=11',
+    'https://mapy.com/cs/turisticka?source=coor&id=14.2110%2C48.8545&x=14.3&y=48.9&z=12', 'https://mapy.cz/zakladni?x=14.2110&y=48.8545&z=12',
+  ]) blizko(t);
+  blizko('38.72° N, 9.14° W', 38.72, -9.14);
+  blizko('-33.86, 151.21', -33.86, 151.21);
+  blizko('33,86° j. š. 9,14° z. d.', -33.86, -9.14);
+  for (const t of ['', 'Chvalšiny', '382 08 Chvalšiny 38', '48.8545', '95.5, 14.2', 'https://maps.app.goo.gl/AbC123', 'https://maps.apple/p/x1.5']) {
+    assert.equal(souradniceZTextu(t), null, t);
+  }
 });

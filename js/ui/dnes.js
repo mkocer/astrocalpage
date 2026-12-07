@@ -1,7 +1,7 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
 import { ROKY, efemerida, nebeskeObjekty, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
-import { denVecera, hodiny, popisDne, posunDen, posunPasma } from '../jadro/cas.js';
+import { denVecera, hodiny, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText } from '../jadro/objekty.js';
@@ -76,6 +76,7 @@ function spoctiObjekt() {
 function kresliNoc() {
   spoctiObjekt();
   $('datum').textContent = popisDne(noc.datum);
+  $('datum-vyber').value = doIso(noc.datum);
   $('predchozi').disabled = !ROKY.includes(posunDen(noc.datum, -1).rok);
   $('dalsi').disabled = !ROKY.includes(posunDen(noc.datum, 1).rok);
   $('shrnuti').replaceChildren(...shrnuti(noc, pravidla.names, misto.tz).map((veta) => {
@@ -205,11 +206,24 @@ function naTed() {
   if (noc && stejnyDen(datum, noc.datum)) { cas = t; kresliCas(); } else nastavDen(datum, t);
 }
 
-function jinyDen(o) {
-  if (!noc) return;
-  const datum = posunDen(noc.datum, o);
+/** Jiný den ve stejnou dobu večera. */
+function naDen(datum) {
+  if (!noc || !datum || stejnyDen(datum, noc.datum)) return;
   zive = false;
-  nastavDen(datum, cas + o * 86400);
+  nastavDen(datum, poledne(datum, misto.tz) + cas - noc.od);
+}
+
+function vyberData() {
+  const p = $('datum-vyber');
+  p.min = `${ROKY[0]}-01-01`;
+  p.max = `${ROKY[ROKY.length - 1]}-12-31`;
+  // na počítači otevře kalendář jen ikona pole, která tu není vidět; na telefonu se otevře sám
+  p.addEventListener('click', () => { try { p.showPicker?.(); } catch { /* už je otevřený */ } });
+  p.addEventListener('change', () => {
+    const d = zIso(p.value);
+    // smazané datum nebo rok bez dat: zůstat, kde jsme
+    if (d && ROKY.includes(d.rok)) naDen(d); else if (noc) p.value = doIso(noc.datum);
+  });
 }
 
 function vyber(k) {
@@ -264,7 +278,7 @@ function ovladani() {
   });
   $('telesa').addEventListener('click', () => { if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas'; });
   addEventListener('hashchange', pohled);
-  vyberMista($('misto'), nastavMisto);
+  vyberMista($('misto'), () => misto, nastavMisto);
   hledac($('hledat-objekt'), () => ({
     efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,
     objekty: [
@@ -275,9 +289,10 @@ function ovladani() {
   $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());
   $('napoveda-zavrit').addEventListener('click', () => $('napoveda').close());
 
-  $('predchozi').addEventListener('click', () => jinyDen(-1));
-  $('dalsi').addEventListener('click', () => jinyDen(1));
+  $('predchozi').addEventListener('click', () => naDen(noc && posunDen(noc.datum, -1)));
+  $('dalsi').addEventListener('click', () => naDen(noc && posunDen(noc.datum, 1)));
   $('ted').addEventListener('click', naTed);
+  vyberData();
 
   const p = $('pas');
   const podlePrstu = (e) => {

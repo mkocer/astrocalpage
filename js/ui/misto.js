@@ -1,7 +1,7 @@
 // Okno pro výběr místa: hledání obce nebo města, poloha ze zařízení, ruční souřadnice.
 
 import { ceskeObce, evropskaMesta } from '../data.js';
-import { hledej, zeSouradnic, cislo } from '../jadro/mista.js';
+import { hledej, zeSouradnic, cislo, souradniceZTextu } from '../jadro/mista.js';
 
 const $ = (id) => document.getElementById(id);
 const pasmoZarizeni = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -18,7 +18,14 @@ async function seznamy() {
   return { mista: v.filter((x) => x.status === 'fulfilled').map((x) => x.value), uplne: v.every((x) => x.status === 'fulfilled') };
 }
 
-export function vyberMista(tlacitko, zvoleno) {
+/** Adresa, která v telefonu otevře jeho mapu; stránka z ní výběr zpátky nedostane. */
+function adresaMapy({ lat, lon }) {
+  const bod = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+  return /android/i.test(navigator.userAgent) ? `geo:${bod}?z=11` : `https://maps.apple.com/?ll=${bod}&z=11`;
+}
+
+/** misto() vrací právě nastavené místo, zvoleno(m) se zavolá po výběru. */
+export function vyberMista(tlacitko, misto, zvoleno) {
   const okno = $('okno-mista'), pole = $('hledat'), stav = $('stav-mista');
   let nalezene = [], otevreni = 0, hledani = 0;
 
@@ -68,6 +75,8 @@ export function vyberMista(tlacitko, zvoleno) {
     stav.textContent = '';
     vypis([]);
     $('gps').disabled = false;
+    $('mapa-text').value = '';
+    $('otevrit-mapu').href = adresaMapy(misto());
     okno.showModal();
     ceskeObce().catch(() => {});
   });
@@ -96,6 +105,18 @@ export function vyberMista(tlacitko, zvoleno) {
       },
       { timeout: 20000, maximumAge: 600000 },
     );
+  });
+
+  // na počítači stačí hledání a souřadnice
+  $('z-mapy').hidden = !matchMedia('(pointer: coarse)').matches;
+  $('mapa-formular').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const s = souradniceZTextu($('mapa-text').value);
+    if (s) pouzij(s, 'mapa');
+    else {
+      stav.textContent = 'V textu nejsou souřadnice. Zkrácené odkazy je neobsahují, zkopírujte z mapy přímo souřadnice.';
+      stav.scrollIntoView({ block: 'nearest' });
+    }
   });
 
   $('souradnice').addEventListener('submit', (e) => {

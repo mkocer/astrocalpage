@@ -95,6 +95,41 @@ export function cislo(text, od, do_) {
   return x >= od && x <= do_ ? x : null;
 }
 
+const C = '(-?\\d{1,3}(?:\\.\\d+)?)';
+// odkazy z map: nejdřív přesný bod, až potom střed výřezu; [vzor, je první délka?]
+const ODKAZY = [
+  [new RegExp(`!3d${C}!4d${C}`), false],                                       // Google, vybrané místo
+  [new RegExp(`[?&](?:coordinate|q|query|destination|daddr)=(?:loc:)?${C},\\s*${C}`), false],   // Apple a Google
+  [new RegExp(`[?&]id=${C},\\s*${C}`), true],                                  // Mapy.com, bod podle souřadnic
+  [new RegExp(`(?:[?&](?:ll|center)=|@|^geo:)${C},\\s*${C}`), false],
+  [new RegExp(`[?&]x=${C}&y=${C}`), true],                                     // Mapy.com, střed výřezu
+];
+// 48.8545° N, 48,8545° s. š., 48°51'16.2"N i samotné 48.8545
+const UHEL = /([+-]?\d{1,3}(?:[.,]\d+)?)\s*(°)?\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)\s*["″”]\s*)?(s\.\s*š|j\.\s*š|v\.\s*d|z\.\s*d|[NSEW](?![a-z]))?/gi;
+
+/** Souřadnice z textu nebo odkazu zkopírovaného z mapy, jinak null. */
+export function souradniceZTextu(text) {
+  let t = text.trim().replace(/−/g, '-');
+  try { t = decodeURIComponent(t); } catch { /* procento, které nic nekóduje */ }
+  const vysledek = (lat, lon) => (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null);
+  if (/^(https?|geo):/i.test(t)) {
+    for (const [vzor, delkaPrvni] of ODKAZY) {
+      const m = vzor.exec(t);
+      if (m) return delkaPrvni ? vysledek(Number(m[2]), Number(m[1])) : vysledek(Number(m[1]), Number(m[2]));
+    }
+    return null;
+  }
+  const n = (x) => Number((x ?? '0').replace(',', '.'));
+  const uhly = [...t.matchAll(UHEL)];
+  // dvě čísla s desetinami nebo značkou stupně; PSČ a čísla domů souřadnice nejsou
+  if (uhly.length !== 2 || !uhly.every((u) => u[2] || /[.,]/.test(u[1]))) return null;
+  const [lat, lon] = uhly.map((u) => {
+    const x = Math.abs(n(u[1])) + n(u[3]) / 60 + n(u[4]) / 3600;
+    return u[1].startsWith('-') || /^[SW]$|^[jz]\./i.test(u[5] ?? '') ? -x : x;
+  });
+  return vysledek(lat, lon);
+}
+
 /** Je uložené místo úplné a použitelné? */
 export function platneMisto(m) {
   if (!m || typeof m.name !== 'string' || ![m.lat, m.lon, m.elevation_m].every(Number.isFinite)) return false;

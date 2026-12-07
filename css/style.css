@@ -52,7 +52,11 @@ h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.25rem; font-weight: 600; lin
 .sipka, #ted { min-width: 44px; min-height: 40px; padding: 0 .5rem; background: var(--radek); border: 1px solid var(--astronomicky); border-radius: .5rem; }
 .sipka svg { margin: auto; }
 .sipka:disabled, #ted:disabled { color: var(--popis); background: transparent; cursor: default; }
-#datum { flex: 1; text-align: center; line-height: 1.2; }
+.datum { position: relative; flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: .4rem; text-align: center; line-height: 1.2; border-radius: .5rem; }
+.datum svg { flex: none; color: var(--zlato); }
+.datum:focus-within { outline: 2px solid var(--zlato); }
+/* systémové pole leží průhledné přes text, klepnutí tak otevře kalendář zařízení */
+#datum-vyber { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; -webkit-appearance: none; appearance: none; }
 #hlaseni { margin: 1rem var(--okraj); padding: .75rem 1rem; border: 1px solid var(--zlato); border-radius: .5rem; }
 noscript p { padding: var(--okraj); }
 main { flex: 1; }
@@ -158,6 +162,7 @@ dialog p { margin-top: .6rem; }
 .hlava h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }
 .hlava button { min-height: 44px; padding: 0 .25rem; color: var(--popis); background: none; border: 0; text-decoration: underline; }
 .siroke-tlacitko { width: 100%; min-height: 44px; margin: .5rem 0; background: var(--radek); border: 1px solid var(--astronomicky); border-radius: .5rem; }
+a.siroke-tlacitko { display: grid; place-items: center; text-decoration: none; }
 .siroke-tlacitko:disabled { color: var(--popis); }
 label { display: block; margin-top: .5rem; color: var(--popis); }
 /* písmo pod 16 px by na iPhonu při psaní přiblížilo stránku */

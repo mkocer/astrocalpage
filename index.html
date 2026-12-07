@@ -21,7 +21,10 @@
     </div>
     <div class="radek">
       <button type="button" id="predchozi" class="sipka" aria-label="Předchozí den"><svg viewBox="0 0 8 12" width="10" height="15" aria-hidden="true"><path d="M6.5 1l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
-      <p id="datum" aria-live="polite"></p>
+      <div class="datum">
+        <span id="datum" aria-live="polite"></span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        <input type="date" id="datum-vyber" aria-label="Vybrat datum">
+      </div>
       <button type="button" id="dalsi" class="sipka" aria-label="Další den"><svg viewBox="0 0 8 12" width="10" height="15" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
       <button type="button" id="ted">Teď</button>
       <button type="button" id="napoveda-otevrit" class="sipka" aria-label="Nápověda" aria-haspopup="dialog">?</button>
@@ -72,6 +75,16 @@
     </form>
     <p id="stav-mista" role="status"></p>
     <ul id="nalezene"></ul>
+    <details id="z-mapy" hidden>
+      <summary>Vybrat na mapě</summary>
+      <p>Otevřete mapu a podržte prst na místě. Zkopírujte jeho souřadnice, nebo odkaz na ně, vraťte se sem a vložte je. Mapa se otevře na právě nastaveném místě.</p>
+      <a id="otevrit-mapu" class="siroke-tlacitko" target="_blank" rel="noopener noreferrer">Otevřít mapu</a>
+      <form id="mapa-formular">
+        <label for="mapa-text">Souřadnice nebo odkaz z mapy</label>
+        <input id="mapa-text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="48.8545, 14.2110">
+        <button type="submit" class="siroke-tlacitko">Použít místo z mapy</button>
+      </form>
+    </details>
     <details>
       <summary>Zadat souřadnice</summary>
       <form id="souradnice">

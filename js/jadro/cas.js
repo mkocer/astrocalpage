@@ -34,6 +34,14 @@ export function posunDen(datum, dni) {
   return { rok: d.getUTCFullYear(), mesic: d.getUTCMonth() + 1, den: d.getUTCDate() };
 }
 
+/** Datum pro systémový výběr (2026-12-07) a zpět; neplatné nebo prázdné je null. */
+export const doIso = (d) => `${d.rok}-${String(d.mesic).padStart(2, '0')}-${String(d.den).padStart(2, '0')}`;
+export function zIso(text) {
+  const [, rok, mesic, den] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text)?.map(Number) ?? [];
+  const d = rok ? posunDen({ rok, mesic, den }, 0) : null;
+  return d && doIso(d) === text ? d : null;
+}
+
 /** Den, ke kterému patří večer v daném čase: dopoledne ještě ten včerejší. */
 export function denVecera(cas, tz) {
   const m = mistni(cas, tz);
