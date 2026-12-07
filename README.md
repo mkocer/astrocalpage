@@ -20,5 +20,6 @@ Stránka je pak na adrese <http://localhost:8000>.
 
 ## Licence
 
-Kód je pod licencí [MIT](LICENSE), texty a data kalendáře pod
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs). © Michal Kočer
+Kód je pod licencí [MIT](LICENSE), texty, grafika a data kalendáře pod
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs). Podrobnosti a převzatá díla jsou
+v souboru [LICENCE.md](LICENCE.md). © Michal Kočer
