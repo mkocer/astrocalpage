@@ -90,7 +90,7 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 .dotyk { fill: transparent; }
 .vyber { fill: var(--noc); stroke: var(--zlato); stroke-width: 1.8; }
 .mesic-stin { fill: #2A3055; }
-.mesic-svetlo { fill: #FFF3C8; }
+.mesic-svetlo { fill: #B5B1A4; }
 .mesic-okraj { fill: none; stroke: var(--nauticky); stroke-width: .8; }
 
 #detail { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding: .25rem var(--okraj) .5rem; }
@@ -179,8 +179,9 @@ input::placeholder { color: var(--nauticky); opacity: 1; }
 .seznam button[aria-current] { background: var(--radek); }
 .seznam .kdy { text-align: right; color: var(--popis); font-size: .9rem; white-space: nowrap; }
 .seznam .kde { text-align: right; white-space: nowrap; }
-#hledat-skupiny { display: flex; gap: .4rem; margin-top: .6rem; }
-#hledat-skupiny button { flex: 1 1 auto; min-height: 44px; padding: 0 .5rem; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
+#komety-stav:empty { display: none; }
+#hledat-skupiny { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+#hledat-skupiny button { flex: 1 1 auto; min-height: 44px; padding: 0 .35rem; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
 #hledat-skupiny button[aria-pressed="true"] { color: var(--svetly); font-weight: 600; background: var(--radek); border-color: var(--zlato); }
 #okno-hledat h3 { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 400; color: var(--popis); }
 #souradnice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .5rem; }

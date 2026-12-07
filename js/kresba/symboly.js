@@ -1,10 +1,10 @@
 // Astronomické symboly jako vlastní tahy v poli 20 × 20 se středem v nule.
 
 export const BARVY = {
-  sun: '#F2C14E', moon: '#FFF3C8', mercury: '#B8BFCB', venus: '#F4E8C6',
+  sun: '#F2C14E', moon: '#D6D2C4', mercury: '#B8BFCB', venus: '#F4E8C6',
   mars: '#E8836A', jupiter: '#EDB27C', saturn: '#D6CB8E',
   star: '#DCE6FF', open_cluster: '#8FD6CB', globular_cluster: '#8FD6CB', nebula: '#8FD6CB', galaxy: '#8FD6CB',
-  star_cloud: '#8FD6CB', asterism: '#8FD6CB',
+  star_cloud: '#8FD6CB', asterism: '#8FD6CB', comet: '#C5E59A',
 };
 
 const tecka = (x, y) => `M${x} ${y}h.01`;
@@ -15,6 +15,7 @@ const TAHY = {
   globular_cluster: 'M0-7.5A7.5 7.5 0 1 0 .01-7.5M-7.5 0H7.5M0-7.5V7.5',
   nebula: 'M-6.5-6.5H6.5V6.5H-6.5Z',
   galaxy: 'M-7.8 4.5A9 4.2-30 1 0 7.8-4.5A9 4.2-30 1 0-7.8 4.5Z',
+  comet: 'M-4.5 1.5A3.2 3.2 0 1 0-4.49 1.5M-2 2L8-8M1 5L9-1M-5 0L1-9',
   star_cloud: 'M-6 5A4 4 0 0 1-5-3A5.5 5.5 0 0 1 5-3A4 4 0 0 1 6 5Z',
   asterism: `M-8-1H8M0-1V-5A2.5 2.5 0 1 1 3 -7${tecka(-8, -1)}${tecka(8, -1)}`,
   sun: 'M0-7.5A7.5 7.5 0 1 0 .01-7.5M0-.8A.8.8 0 1 0 .01-.8',

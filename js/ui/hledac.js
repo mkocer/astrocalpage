@@ -1,23 +1,25 @@
-// Okno „Co hledat“: Slunce, Měsíc a planety, hvězdy a objekty pro triedr podle toho, jestli jsou právě nad obzorem.
+// Okno „Co hledat“: Slunce, Měsíc a planety, hvězdy, objekty pro triedr a komety podle toho, jestli jsou právě nad obzorem.
 
 import { naObzoru } from '../jadro/vecer.js';
 import { najdi } from '../jadro/objekty.js';
 import { obzorText, smer, stupne } from '../jadro/popis.js';
 import { ikona } from '../kresba/symboly.js';
 
+const NEJVYS = 80;   // delší výpis by nikdo nečetl
 const $ = (id) => document.getElementById(id);
 
 /**
- * stav() vrací {efem, pravidla, misto, cas, tz, vybrane, objekty}, kde objekt má klic, nazev, popis, druh, skupina,
- * hledat a teleso (klíč tabulky nebo pevný bod); zvoleno(klic) se zavolá po výběru.
+ * stav() vrací {efem, pravidla, misto, cas, tz, vybrane, objekty, komety: text o stažení, nebo null}, kde objekt má klic, nazev, popis, druh, skupina,
+ * hledat a teleso (klíč tabulky nebo pevný bod); zvoleno(klic) se zavolá po výběru,
+ * stahni() stáhne dráhy komet.
  */
-export function hledac(tlacitko, stav, zvoleno) {
+export function hledac(tlacitko, stav, zvoleno, stahni) {
   const okno = $('okno-hledat'), pole = $('hledat-text'), skupiny = $('hledat-skupiny');
   let skupina = 'planety', nyni = null;
 
   function vypis() {
     const { efem, pravidla, misto, cas, tz, vybrane, objekty } = nyni, text = pole.value.trim();
-    const vyber = text ? najdi(objekty, text) : objekty.filter((o) => o.skupina === skupina);
+    const vyber = (text ? najdi(objekty, text) : objekty.filter((o) => o.skupina === skupina)).slice(0, NEJVYS);
     const radky = vyber.map((o) => ({
       ...o, ...efem.poloha(misto, o.teleso, cas), obzor: naObzoru(efem, pravidla, misto, o.teleso, cas),
     }));
@@ -25,15 +27,20 @@ export function hledac(tlacitko, stav, zvoleno) {
       + `<span class="nazev">${o.nazev}</span><span class="kde">${stupne(o.alt)} ${smer(o.az)}</span>`
       + `<span class="popis-objektu">${o.popis}</span><span class="kdy">${obzorText(o.obzor, tz)}</span></button></li>`;
     const presne = (a, b) => Boolean(b.presne) - Boolean(a.presne);
+    const komety = !text && skupina === 'komety';
     // co dnes nevyjde, patří na konec
     const vychod = (o) => o.obzor.zmena ?? Number.MAX_VALUE;
-    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => presne(a, b) || b.alt - a.alt);
-    const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => presne(a, b) || vychod(a) - vychod(b));
+    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => presne(a, b) || (komety ? 0 : b.alt - a.alt));
+    const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => presne(a, b) || (komety ? 0 : vychod(a) - vychod(b)));
     for (const [id, seznam] of [['hledat-nad', nad], ['hledat-pod', pod]]) {
       $(id).innerHTML = seznam.map(html).join('');
       $(`${id}-cast`).hidden = !seznam.length;
     }
-    $('hledat-nic').hidden = radky.length > 0;
+    $('hledat-nic').hidden = radky.length > 0 || komety;
+    $('komety').hidden = !komety;
+    $('komety-stav').textContent = nyni.komety ?? '';
+    $('komety-uvod').hidden = Boolean(nyni.komety);
+    $('komety-stahnout').textContent = nyni.komety ? 'Stáhnout nové dráhy' : 'Stáhnout komety';
     for (const b of skupiny.children) b.setAttribute('aria-pressed', !text && b.dataset.skupina === skupina);
   }
 
@@ -51,6 +58,22 @@ export function hledac(tlacitko, stav, zvoleno) {
     skupina = b.dataset.skupina;
     pole.value = '';
     vypis();
+  });
+  $('komety-stahnout').addEventListener('click', async () => {
+    const b = $('komety-stahnout');
+    b.disabled = true;
+    $('komety-stav').textContent = 'Stahuji dráhy komet…';
+    let chyba = '';
+    try {
+      await stahni();
+      nyni = stav();
+    } catch (e) {
+      console.error(e);
+      chyba = 'Komety se nepodařilo stáhnout. Zkontrolujte připojení a zkuste to znovu.';
+    }
+    b.disabled = false;
+    vypis();
+    if (chyba) $('komety-stav').textContent = chyba;
   });
   pole.addEventListener('input', vypis);
   $('hledat-formular').addEventListener('submit', (e) => {

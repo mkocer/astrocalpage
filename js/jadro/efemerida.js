@@ -8,7 +8,7 @@ const ZEME_KM = 6378.137, ZPLOSTENI = 1 / 298.257223563;   // WGS84
 const SKLON_EKLIPTIKY = 23.436 * RAD;
 
 /** Lagrangeova interpolace v posloupnosti s jednotkovým krokem. */
-function interpoluj(a, x) {
+export function interpoluj(a, x) {
   const i = Math.max(0, Math.min(a.length - BODU, Math.floor(x) - BODU / 2 + 1));
   const u = x - i;
   let soucet = 0;
@@ -60,13 +60,14 @@ export class Efemerida {
     return ((h % 24) + 24) % 24;
   }
 
-  /** Vektor od pozorovatele: těleso z tabulky v km, nebo pevný bod oblohy {ra, dec} k ekvinokciu data (bez vzdálenosti). */
+  /** Vektor od pozorovatele: těleso z tabulky nebo s vlastní funkcí geocentricky(cas) v km (kometa),
+   *  nebo pevný bod oblohy {ra, dec} k ekvinokciu data (bez vzdálenosti). */
   vektor(misto, teleso, cas, c, s) {
-    if (typeof teleso === 'object') {
+    if (teleso.dec !== undefined) {
       const a = teleso.ra * 15 * RAD, d = teleso.dec * RAD;
       return [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
     }
-    const [x, y, z] = this.geocentricky(teleso, cas);
+    const [x, y, z] = teleso.geocentricky ? teleso.geocentricky(cas) : this.geocentricky(teleso, cas);
     return [x - misto.odOsy * c, y - misto.odOsy * s, z - misto.odRovniku];
   }
 
@@ -80,7 +81,7 @@ export class Efemerida {
     return {
       alt: Math.asin((cf * h + sf * z) / delka) / RAD,
       az: (Math.atan2(v, cf * z - sf * h) / RAD + 360) % 360,
-      km: typeof teleso === 'object' ? null : delka,
+      km: teleso.dec !== undefined ? null : delka,
       ra: (Math.atan2(y, x) / RAD / 15 + 24) % 24,
       dec: Math.asin(z / delka) / RAD,
     };

@@ -10,6 +10,7 @@ import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinov
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText } from '../js/jadro/objekty.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
+import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -397,9 +398,55 @@ test('souřadnice zkopírované z mapy', () => {
     'https://mapy.com/cs/turisticka?source=coor&id=14.2110%2C48.8545&x=14.3&y=48.9&z=12', 'https://mapy.cz/zakladni?x=14.2110&y=48.8545&z=12',
   ]) blizko(t);
   blizko('38.72° N, 9.14° W', 38.72, -9.14);
+  // desetinné čárky a české světové strany
+  for (const x of ['48,8545,14,2110', '48,8545 14,2110', '48,8545; 14,2110', '48,8545\n14,2110', '48,8545°\u00a0S, 14,2110°\u00a0V', '48,8545° N, 14,2110° E',
+    '48°51′16,2″ S, 14°12′39,6″ V', 'šířka: 48,8545, délka: 14,2110', 'https://maps.apple.com/?ll=48,8545,14,2110&z=11',
+    'https://maps.apple.com/place?coordinate=48%2C8545%2C14%2C2110', 'https://www.google.com/maps/@48,8545,14,2110,12z', 'geo:48,8545,14,2110']) blizko(x);
+  blizko('33,86° J, 151,21° V', -33.86, 151.21);
+  blizko('38,72° S, 9,14° Z', 38.72, -9.14);
+  blizko('33.86° S, 151.21° E', -33.86, 151.21);
+  blizko('https://maps.apple.com/?ll=48.85,14.21', 48.85, 14.21);
   blizko('-33.86, 151.21', -33.86, 151.21);
   blizko('33,86° j. š. 9,14° z. d.', -33.86, -9.14);
   for (const t of ['', 'Chvalšiny', '382 08 Chvalšiny 38', '48.8545', '95.5, 14.2', 'https://maps.app.goo.gl/AbC123', 'https://maps.apple/p/x1.5']) {
     assert.equal(souradniceZTextu(t), null, t);
   }
+});
+
+test('komety: elipsa, parabola i hyperbola do 60″ od Skyfieldu', () => {
+  const k = cti('tests/data/kontrola-komety.json');
+  const efem = [2026, 2027].map((rok) => new Efemerida(cti(`data/polohy-${rok}.json`)));
+  assert.ok(k.comets.length >= 8);
+  for (const c of k.comets) {
+    const d = drahaKomety(c.line);
+    assert.equal(d.nazev, c.name);
+    k.times.forEach((t, i) => {
+      const e = efem[new Date(t * 1000).getUTCFullYear() - 2026], x = kometa(e, d, t), kde = `${c.name} ${t}`;
+      const ra = Math.atan2(x.km[1], x.km[0]) / RAD, dec = Math.asin(x.km[2] / x.odZeme / AU) / RAD;
+      assert.ok(odstup({ alt: dec, az: ra }, { alt: c.dec[i], az: c.ra[i] }) * 3600 < 60, kde);
+      assert.ok(Math.abs(x.odZeme - c.delta_au[i]) < 2e-4 && Math.abs(x.odSlunce - c.r_au[i]) < 2e-4, kde);
+      assert.ok(Math.abs(x.mag - c.mag[i]) < 0.02, kde);
+      // výška a azimut přes interpolaci noci
+      const noc = kometaNoci(e, d, { od: t - 40000, do: t + 46400 });
+      k.places.forEach((p, j) => {
+        const q = e.poloha(pozorovatel(p.lat, p.lon, p.elevation_m), noc, t);
+        const [alt, az] = (Array.isArray(c.altaz) ? c.altaz[j] : c.altaz[p.name])[i];
+        assert.ok(odstup(q, { alt, az }) * 3600 < 60, `${kde} ${p.name}`);
+      });
+    });
+  }
+});
+
+test('soubor komet: chybějící údaje a cizí obsah', () => {
+  const radek = cti('tests/data/kontrola-komety.json').comets[0].line;
+  const bezJasnosti = drahaKomety(radek.slice(0, 91) + ' '.repeat(9) + radek.slice(100));
+  assert.equal(bezJasnosti.H, null);
+  assert.equal(kometa(new Efemerida(cti('data/polohy-2026.json')), bezJasnosti, iso('2026-12-20T21:30Z')).mag, null);
+  assert.equal(drahaKomety(''), null);
+  assert.equal(drahaKomety('<!doctype html><title>Not found</title>'), null);
+  assert.throws(() => kometyZeSouboru('<html>chyba</html>'));
+  const podvrh = drahaKomety(`${radek.slice(0, 102)}${'C/1 <img src=x onerror="a">'.padEnd(56)}${radek.slice(158)}`);
+  assert.ok(!/[<>"&]/.test(podvrh.nazev));
+  assert.equal(kometyZeSouboru(Array(60).fill(radek).join('\n')).length, 60);
+  assert.ok(hledatKometu({ nazev: 'C/2025 A1 (ATLAS)' }).includes('atlas'));
 });

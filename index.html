@@ -104,7 +104,12 @@
       <label for="hledat-text">Název, označení nebo souhvězdí</label>
       <input id="hledat-text" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Plejády, M31, Orion">
     </form>
-    <div id="hledat-skupiny" role="group" aria-label="Skupiny"><button type="button" data-skupina="planety">Planety</button><button type="button" data-skupina="hvezdy">Hvězdy</button><button type="button" data-skupina="triedr">Do triedru</button></div>
+    <div id="hledat-skupiny" role="group" aria-label="Skupiny"><button type="button" data-skupina="planety">Planety</button><button type="button" data-skupina="hvezdy">Hvězdy</button><button type="button" data-skupina="triedr">Triedr</button><button type="button" data-skupina="komety">Komety</button></div>
+    <div id="komety" hidden>
+      <p id="komety-uvod">Dráhy komet stáhne vaše zařízení přímo z <a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> (asi 170 kB). Pak fungují i bez připojení. Vaše poloha se neposílá, server uvidí jen IP adresu jako při každém stažení.</p>
+      <p id="komety-stav" role="status"></p>
+      <button type="button" id="komety-stahnout" class="siroke-tlacitko">Stáhnout komety</button>
+    </div>
     <p id="hledat-nic" hidden>Nic takového v seznamu není.</p>
     <section id="hledat-nad-cast"><h3>Nad obzorem</h3><ul id="hledat-nad" class="seznam"></ul></section>
     <section id="hledat-pod-cast"><h3>Pod obzorem</h3><ul id="hledat-pod" class="seznam"></ul></section>
@@ -128,6 +133,7 @@
       <li><a href="https://ssd.jpl.nasa.gov/planets/eph_export.html">JPL DE440s</a>, efemerida Slunce, Měsíce a planet (NASA/JPL)</li>
       <li><a href="https://rhodesmill.org/skyfield/">Skyfield</a>, astronomické výpočty v Pythonu (Brandon Rhodes, licence MIT), a <a href="https://numpy.org/">NumPy</a> (licence BSD)</li>
       <li><a href="https://www.wikidata.org/">Wikidata</a>, polohy hvězd a objektů (CC0)</li>
+      <li><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a>, dráhy komet; stahuje je jen vaše zařízení na klepnutí</li>
       <li><a href="https://www.astroleague.org/">Astronomical League</a>, inspirace výběrem objektů pro triedr</li>
       <li><a href="https://cuzk.gov.cz/">ČÚZK</a>, obce a nadmořské výšky z RÚIAN a DMR 5G (© ČÚZK, CC BY 4.0, upraveno)</li>
       <li><a href="https://www.geonames.org/">GeoNames</a>, města Evropy (CC BY 4.0, upraveno)</li>

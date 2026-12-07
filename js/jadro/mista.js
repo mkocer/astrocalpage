@@ -105,7 +105,7 @@ const ODKAZY = [
   [new RegExp(`[?&]x=${C}&y=${C}`), true],                                     // Mapy.com, střed výřezu
 ];
 // 48.8545° N, 48,8545° s. š., 48°51'16.2"N i samotné 48.8545
-const UHEL = /([+-]?\d{1,3}(?:[.,]\d+)?)\s*(°)?\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)\s*["″”]\s*)?(s\.\s*š|j\.\s*š|v\.\s*d|z\.\s*d|[NSEW](?![a-z]))?/gi;
+const UHEL = /([+-]?\d{1,3}(?:[.,]\d+)?)\s*(°)?\s*(?:(\d{1,2}(?:[.,]\d+)?)\s*['′’]\s*)?(?:(\d{1,2}(?:[.,]\d+)?)\s*["″”]\s*)?(s\.\s*š|j\.\s*š|v\.\s*d|z\.\s*d|[NSEWJVZ](?![a-zá-ž]))?/gi;
 
 /** Souřadnice z textu nebo odkazu zkopírovaného z mapy, jinak null. */
 export function souradniceZTextu(text) {
@@ -113,6 +113,8 @@ export function souradniceZTextu(text) {
   try { t = decodeURIComponent(t); } catch { /* procento, které nic nekóduje */ }
   const vysledek = (lat, lon) => (Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null);
   if (/^(https?|geo):/i.test(t)) {
+    // desetinné čárky: čtyři skupiny číslic za sebou jsou dvě čísla
+    t = t.replace(/([=@:]-?\d{1,3}),(\d+),\s*(-?\d{1,3}),(\d+)(?![\d.])/g, '$1.$2,$3.$4');
     for (const [vzor, delkaPrvni] of ODKAZY) {
       const m = vzor.exec(t);
       if (m) return delkaPrvni ? vysledek(Number(m[2]), Number(m[1])) : vysledek(Number(m[1]), Number(m[2]));
@@ -123,9 +125,12 @@ export function souradniceZTextu(text) {
   const uhly = [...t.matchAll(UHEL)];
   // dvě čísla s desetinami nebo značkou stupně; PSČ a čísla domů souřadnice nejsou
   if (uhly.length !== 2 || !uhly.every((u) => u[2] || /[.,]/.test(u[1]))) return null;
-  const [lat, lon] = uhly.map((u) => {
+  // české S, J, V, Z proti anglickým N, S, E, W: samotné S znamená sever, jen když je druhá strana česky
+  const strany = uhly.map((u) => (u[5] ?? '').toUpperCase()), cesky = strany.some((x) => /^[JVZ]$/.test(x));
+  const zaporna = (x) => (cesky ? /^[JZ]$/ : /^[SW]$|^[JZ]\./).test(x);
+  const [lat, lon] = uhly.map((u, i) => {
     const x = Math.abs(n(u[1])) + n(u[3]) / 60 + n(u[4]) / 3600;
-    return u[1].startsWith('-') || /^[SW]$|^[jz]\./i.test(u[5] ?? '') ? -x : x;
+    return u[1].startsWith('-') || zaporna(strany[i]) ? -x : x;
   });
   return vysledek(lat, lon);
 }

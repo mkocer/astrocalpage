@@ -1,6 +1,6 @@
 // Slovní shrnutí noci. Bez DOM.
 
-import { hodiny } from './cas.js';
+import { hodiny, mistni } from './cas.js';
 import { prunik } from './pruchody.js';
 import { PLANETY } from './vecer.js';
 
@@ -91,6 +91,12 @@ export function soumraky(v, tz) {
     const u = [...v.slunce[k]].sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
     return [nazev, u && u[0] > v.od ? hodiny(u[0], tz) : null, u && u[1] < v.do ? hodiny(u[1], tz) : null];
   });
+}
+
+/** Den v místním čase, např. 7. 12. 2026. */
+export function den(cas, tz) {
+  const m = mistni(cas, tz);
+  return `${m.den}. ${m.mesic}. ${m.rok}`;
 }
 
 /** Kdy těleso vyjde nebo zapadne, pro seznam objektů. */

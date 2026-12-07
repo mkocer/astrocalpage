@@ -1,12 +1,13 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
-import { ROKY, efemerida, nebeskeObjekty, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
+import { ROKY, efemerida, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText } from '../jadro/objekty.js';
 import { normalizuj } from '../jadro/mista.js';
-import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
+import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
+import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
@@ -19,6 +20,8 @@ const ted = () => Date.now() / 1000;
 const VEDLE_SEBE = '(min-width: 60rem)';   // stejně v css/style.css
 const PORADI = [...TELESA.slice(1), 'sun'];
 
+const KOMET_V_SEZNAMU = 20;
+const STARE_DRAHY = 30;   // dní
 const POHLEDY = ['kompas', 'noc'];
 
 let misto = ulozeneMisto();
@@ -28,6 +31,8 @@ let vybrane = null;
 let vpredu = 'azimut';            // která část ciferníku leží nahoře
 let objekty = [];                 // hvězdy a objekty pro triedr
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
+let telesoObjektu = null;         // totéž pro výpočet polohy
+let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
 let pozadavek = 0;                // aby pomalejší načtení nepřepsalo novější volbu
 
 const stejnyDen = (a, b) => a.rok === b.rok && a.mesic === b.mesic && a.den === b.den;
@@ -69,8 +74,34 @@ async function nastavDen(datum, novyCas) {
 const nazev = (k) => pravidla.names[k] ?? objekt.nazev;
 const barva = (k) => BARVY[k] ?? BARVY[objekt.druh];
 
+const proVypocet = (o) => (o.draha ? kometaNoci(efem, o.draha, noc) : bod(o, noc.datum.rok));
+
 function spoctiObjekt() {
-  objektNoc = objekt && prubeh(efem, pravidla, noc, bod(objekt, noc.datum.rok));
+  telesoObjektu = objekt && proVypocet(objekt);
+  objektNoc = objekt && prubeh(efem, pravidla, noc, telesoObjektu);
+}
+
+/** Komety od nejjasnější podle odhadu; v seznamu je jich pár, ostatní jdou najít jménem. */
+function seznamKomet() {
+  if (!komety) return [];
+  return komety.drahy.map((draha) => ({ draha, mag: kometa(efem, draha, cas).mag }))
+    .sort((a, b) => (a.mag ?? 99) - (b.mag ?? 99))
+    .map(({ draha, mag }, i) => ({
+      klic: `kometa ${draha.nazev}`, nazev: draha.nazev, druh: 'comet', draha, hledat: hledatKometu(draha),
+      skupina: i < KOMET_V_SEZNAMU ? 'komety' : 'ostatni',
+      popis: mag === null ? 'jasnost neznámá' : `odhad ${odhadJasnosti(mag)}`,
+      get teleso() { return kometaNoci(efem, draha, noc); },
+    }));
+}
+
+/** Odhad bez znaménka plus, komety bývají slabé a v kole je málo místa. */
+const odhadJasnosti = (mag) => magnituda(mag).replace('+', '');
+
+function stavKomet() {
+  if (!komety) return null;
+  const dni = Math.floor((ted() - komety.stazeno) / 86400);
+  return `Dráhy stažené ${den(komety.stazeno, misto.tz)}${dni > STARE_DRAHY ? `, už jsou ${dni} dní staré a polohy nemusí sedět` : ''}. `
+    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Skutečná jasnost se může lišit o několik magnitud.`;
 }
 
 function kresliNoc() {
@@ -123,6 +154,11 @@ function kresliUdaje(polohy) {
 
 /** Co je vybraný objekt zač, co čekat v triedru a kde je Měsíc. */
 function popisObjektu(polohy) {
+  if (objekt.draha) {
+    const k = kometa(efem, objekt.draha, cas), au = (x) => `${x.toFixed(2).replace('.', ',')}\u00a0au`;
+    return `<p>Kometa, od Slunce ${au(k.odSlunce)}, přísluní ${den(prisluni(objekt.draha), misto.tz)}. `
+      + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.</p>`;
+  }
   const { druhText, souhvezdi, oznaceni, pozn, druh, tezsi } = objekt, m = polohy.moon;
   const vety = [`${druhText[0].toUpperCase()}${druhText.slice(1)}, souhvězdí ${souhvezdi}${oznaceni.length ? `, ${oznaceni.join(', ')}` : ''}.`];
   if (pozn) vety.push(pozn);
@@ -141,7 +177,7 @@ function kresliPas() {
 function kresliCas() {
   const polohy = {};
   for (const k of TELESA) polohy[k] = efem.poloha(noc.misto, k, cas);
-  if (objekt) polohy[objekt.klic] = efem.poloha(noc.misto, bod(objekt, noc.datum.rok), cas);
+  if (objekt) polohy[objekt.klic] = efem.poloha(noc.misto, telesoObjektu, cas);
   vybrane ??= vychoziTeleso(polohy);
 
   const h = hodiny(cas, misto.tz);
@@ -157,7 +193,8 @@ function kresliCas() {
     radek.querySelector('button').setAttribute('aria-pressed', k === vybrane);
   }
 
-  const p = polohy[vybrane], mag = p.km === null ? objekt.mag : efem.jasnost(vybrane, cas);
+  const p = polohy[vybrane], navic = pravidla.names[vybrane] ? null : objekt;
+  const mag = !navic ? efem.jasnost(vybrane, cas) : navic.draha ? kometa(efem, navic.draha, cas).mag : navic.mag;
   const druhyUdaj = p.km === null ? velikostText(objekt.velikost) : (vybrane === 'sun' ? vzdalenostSlunce : vzdalenost)(p.km);
   $('d-nazev').textContent = nazev(vybrane);
   for (const c of ['vyska', 'azimut']) $(`dopredu-${c}`).setAttribute('aria-pressed', c === vpredu);
@@ -184,7 +221,7 @@ function kresliCas() {
     udaje: [
       [`α ${hodinovyUhel(p.ra)}`, `δ ${deklinace(p.dec)}`],
       // Slunce a Měsíc jasnost nemají, číslo a jednotka vzdálenosti se vejdou pod sebe
-      mag === null ? [druhyUdaj.split(' ')[0], druhyUdaj.split(' ').slice(1).join(' ')] : [magnituda(mag), druhyUdaj],
+      mag === null ? [druhyUdaj.split(' ')[0], druhyUdaj.split(' ').slice(1).join(' ')] : [navic?.draha ? `≈ ${odhadJasnosti(mag)}` : magnituda(mag), druhyUdaj],
     ],
   });
 }
@@ -229,7 +266,7 @@ function vyberData() {
 function vyber(k) {
   vybrane = k;
   if (!pravidla.names[k] && objekt?.klic !== k) {
-    objekt = objekty.find((o) => o.klic === k);
+    objekt = objekty.find((o) => o.klic === k) ?? seznamKomet().find((o) => o.klic === k);
     spoctiObjekt();
     kresliPas();
   }
@@ -284,8 +321,10 @@ function ovladani() {
     objekty: [
       ...PORADI.map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'planety', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
       ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), teleso: bod(o, noc.datum.rok) })),
+      ...seznamKomet(),
     ],
-  }), vyber);
+    komety: stavKomet(),
+  }), vyber, async () => { komety = await stahniKomety(); });
   $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());
   $('napoveda-zavrit').addEventListener('click', () => $('napoveda').close());
 
@@ -340,6 +379,7 @@ export async function spust() {
   }
   // bez hvězd a objektů aplikace funguje dál, jen s planetami
   objekty = await nebeskeObjekty().catch((e) => { console.error(e); return []; });
+  komety = ulozeneKomety();
   tabulka();
   ovladani();
   await nastavDen(denVecera(cas, misto.tz), cas);

@@ -19,6 +19,9 @@ astrocal z těchto zdrojů:
 - **Hvězdy a objekty pro triedr** (`data/objekty.json`): polohy z [Wikidat](https://www.wikidata.org/) (CC0), výpočet a texty
   astrocal. Výběr objektů je inspirovaný programy Binocular Messier a Deep Sky Binocular
   ([Astronomical League](https://www.astroleague.org/)), texty ani tabulky z nich převzaté nejsou.
+- **Dráhy komet** nejsou součástí webu ani tohoto repozitáře. Na pokyn uživatele je jeho zařízení stáhne přímo
+  z [Minor Planet Center](https://www.minorplanetcenter.net/iau/Ephemerides/Soft00.html), které je dává k osobnímu použití
+  a nedovoluje je dál šířit. Komety v `tests/data/kontrola-komety.json` jsou vymyšlené.
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).

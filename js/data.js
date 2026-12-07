@@ -2,6 +2,7 @@
 
 import { Efemerida } from './jadro/efemerida.js';
 import { objekty } from './jadro/objekty.js';
+import { kometyZeSouboru } from './jadro/komety.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
 export const ROKY = [2026, 2027];
@@ -57,4 +58,26 @@ export function ulozMisto({ name, lat, lon, elevation_m, tz }) {
   try {
     localStorage.setItem(KLIC_MISTA, JSON.stringify({ name, lat, lon, elevation_m, tz }));
   } catch { /* místo platí aspoň do zavření stránky */ }
+}
+
+const KOMETY = 'https://www.minorplanetcenter.net/iau/Ephemerides/Comets/Soft00Cmt.txt';
+const KLIC_KOMET = 'astrocal-komety';
+
+/** Dráhy komet uložené v zařízení: {stazeno (s), drahy}, nebo null. */
+export function ulozeneKomety() {
+  try {
+    const { stazeno, text } = JSON.parse(localStorage.getItem(KLIC_KOMET));
+    return { stazeno, drahy: kometyZeSouboru(text) };
+  } catch { return null; }
+}
+
+/** Jediné spojení s cizím serverem, vždy jen na pokyn uživatele. Posílá se pouze žádost o soubor. */
+export async function stahniKomety() {
+  const o = await fetch(KOMETY, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
+  if (!o.ok) throw new Error(`Minor Planet Center odpověděl ${o.status}`);
+  const text = await o.text(), stazeno = Math.floor(Date.now() / 1000), drahy = kometyZeSouboru(text);
+  try {
+    localStorage.setItem(KLIC_KOMET, JSON.stringify({ stazeno, text }));
+  } catch { /* komety platí aspoň do zavření stránky */ }
+  return { stazeno, drahy };
 }
