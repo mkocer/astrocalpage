@@ -8,7 +8,9 @@ import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma } fr
 import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto } from '../js/jadro/mista.js';
-import { rozmisti } from '../js/kresba/cifernik.js';
+import { objekty, bod, najdi, odstup, velikostText } from '../js/jadro/objekty.js';
+import { BARVY, symbol } from '../js/kresba/symboly.js';
+import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
 const pravidla = cti('data/pravidla.json');
@@ -302,4 +304,64 @@ test('příští východ nebo západ od nastaveného času', () => {
   assert.equal(text('moon', '2026-12-20T22:30+01:00'), 'zapadá 4:53');
   assert.equal(text('sun', '2026-12-20T22:30+01:00'), 'vychází 7:53');
   assert.equal(text('moon', '2026-12-21T06:00+01:00'), 'vychází 13:22');
+});
+
+test('hvězdy a objekty: polohy do 60″ od Skyfieldu', () => {
+  const seznam = objekty(cti('data/objekty.json'));
+  for (const rok of [2026, 2027]) {
+    const efem = new Efemerida(cti(`data/polohy-${rok}.json`));
+    let n = 0;
+    for (const p of cti(`tests/data/kontrola-${rok}.json`).places) {
+      const m = pozorovatel(p.lat, p.lon, p.elevation_m);
+      for (const [klic, vzor] of Object.entries(p.objects)) {
+        const b = bod(seznam.find((o) => o.klic === klic), rok);
+        vzor.forEach(([alt, az], i) => {
+          const d = odstup(efem.poloha(m, b, p.times[i]), { alt, az }) * 3600;
+          assert.ok(d < 60, `${klic} ${p.name} ${d}`);
+          n++;
+        });
+      }
+    }
+    assert.equal(n, 9 * 12 * 40);
+  }
+});
+
+test('seznam objektů a hledání', () => {
+  const seznam = objekty(cti('data/objekty.json'));
+  assert.equal(new Set([...seznam.map((o) => o.klic), ...TELESA]).size, seznam.length + TELESA.length);
+  for (const o of seznam) {
+    assert.ok(o.druhText && o.souhvezdi && Number.isFinite(o.mag) && o.pos[2026] && o.pos[2027], o.klic);
+    assert.ok(BARVY[o.druh] && !symbol(o.druh).includes('undefined'), o.druh);
+  }
+  const klice = (t) => najdi(seznam, t).map((o) => o.klic);
+  assert.ok(klice('plejady').includes('pleiades'));
+  assert.ok(klice('M45').includes('pleiades'));
+  assert.deepEqual(klice('m 31'), klice('M31'));
+  assert.equal(najdi(seznam, 'm 3').filter((o) => o.presne).length, 1);
+  assert.deepEqual(najdi(seznam, 'ngc 224').filter((o) => o.presne).map((o) => o.klic), klice('m31'));
+  assert.ok(klice('orion').length > 4);
+  assert.deepEqual(klice('xyzxyz'), []);
+  assert.deepEqual(klice(' '), []);
+  assert.equal(velikostText([16]), '16′');
+  assert.equal(velikostText([178, 63]), '3 × 1,1°');
+  assert.equal(velikostText(null), '');
+  assert.ok(Math.abs(odstup({ alt: 0, az: 350 }, { alt: 0, az: 10 }) - 20) < 1e-9);
+});
+
+test('seznam všech objektů se vypíše rychle', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json')), m = pozorovatel(CB.lat, CB.lon, CB.elevation_m);
+  const t0 = performance.now();
+  for (const o of objekty(cti('data/objekty.json'))) naObzoru(efem, pravidla, m, bod(o, 2026), iso('2026-12-20T21:30Z'));
+  const ms = performance.now() - t0;
+  console.log(`# ${ms.toFixed(0)} ms`);
+  assert.ok(ms < 1500);
+});
+
+test('půlkruh výšky jde dát před kolo', () => {
+  const polohy = { moon: { alt: 30, az: 200 }, sun: { alt: -20, az: 300 } };
+  const kresba = (vpredu) => cifernik({ vpredu, polohy, vybrane: 'moon', mesic: { osvetleni: 0.5, natoceni: 90, popis: '' }, udaje: [['', ''], ['', '']], sirka: 390 });
+  const posledni = (s) => s.slice(s.lastIndexOf('data-cast="')).match(/"(\w+)"/)[1];
+  assert.equal(posledni(kresba('azimut')), 'azimut');
+  assert.equal(posledni(kresba('vyska')), 'vyska');
+  assert.ok(!/NaN|undefined/.test(kresba('azimut') + kresba('vyska')));
 });

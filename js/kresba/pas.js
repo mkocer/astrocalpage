@@ -7,7 +7,8 @@ import { BARVY } from './symboly.js';
 
 export const PAS = { nahore: 24, vyska: 70 };
 
-export function pas(v, tz, sirka) {
+/** navic: {viditelna, barva} přidá pod planety řádek vybraného objektu. */
+export function pas(v, tz, sirka, navic = null) {
   const x = (t) => (t - v.od) / (v.do - v.od) * sirka;
   const { nahore: y, vyska: h } = PAS;
   const plochy = (useky, trida) => useky.map(([a, b]) =>
@@ -18,11 +19,13 @@ export function pas(v, tz, sirka) {
     + plochy(v.slunce.nauticky, 'p-astronomicky') + plochy(v.slunce.noc, 'p-noc')
     + plochy(prunik(v.slunce.noc, v.mesic.nadObzorem), 'p-mesicnoc');
 
-  PLANETY.forEach((k, i) => {
-    const py = y + 9 + i * 13;
-    for (const [a, b] of prunik(v.telesa[k].viditelna, [[v.od, v.do]])) {
+  const radky = PLANETY.map((k) => ({ viditelna: v.telesa[k].viditelna, barva: BARVY[k] }));
+  if (navic) radky.push(navic);
+  radky.forEach(({ viditelna, barva }, i) => {
+    const py = y + (navic ? 7.5 + i * 11 : 9 + i * 13);
+    for (const [a, b] of prunik(viditelna, [[v.od, v.do]])) {
       const d = `M${(x(a) + 2).toFixed(1)} ${py}H${(x(b) - 2).toFixed(1)}`;
-      o += `<path d="${d}" class="lem"/><path d="${d}" stroke="${BARVY[k]}" class="cara"/>`;
+      o += `<path d="${d}" class="lem"/><path d="${d}" stroke="${barva}" class="cara"/>`;
     }
   });
 

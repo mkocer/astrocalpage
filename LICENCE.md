@@ -16,6 +16,9 @@ astrocal z těchto zdrojů:
   Samotná efemerida ani knihovna tu nejsou.
 - **Meteorické roje**: údaje o aktivitě, frekvenci a radiantech z kalendáře
   [IMO](https://www.imo.net/) (Working List of Visual Meteor Showers).
+- **Hvězdy a objekty pro triedr** (`data/objekty.json`): polohy z [Wikidat](https://www.wikidata.org/) (CC0), výpočet a texty
+  astrocal. Výběr objektů je inspirovaný programy Binocular Messier a Deep Sky Binocular
+  ([Astronomical League](https://www.astroleague.org/)), texty ani tabulky z nich převzaté nejsou.
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).

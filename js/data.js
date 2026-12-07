@@ -1,6 +1,7 @@
 // Jediné místo, kde web čte soubory s daty.
 
 import { Efemerida } from './jadro/efemerida.js';
+import { objekty } from './jadro/objekty.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
 export const ROKY = [2026, 2027];
@@ -26,6 +27,9 @@ function jednou(klic, nacti) {
 export const efemerida = (rok) => jednou(rok, async () => new Efemerida(await json(`polohy-${rok}.json`)));
 export const pravidla = () => json('pravidla.json');
 
+
+/** Hvězdy a objekty pro triedr. */
+export const nebeskeObjekty = () => jednou('objekty', async () => objekty(await json('objekty.json')));
 
 export const ceskeObce = () => jednou('cr', async () => obceCr(await json('mista-cr.json')));
 

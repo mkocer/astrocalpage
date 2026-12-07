@@ -1,37 +1,61 @@
-// Okno „Co hledat“: tělesa rozdělená podle toho, jestli jsou právě nad obzorem.
+// Okno „Co hledat“: Slunce, Měsíc a planety, hvězdy a objekty pro triedr podle toho, jestli jsou právě nad obzorem.
 
 import { naObzoru } from '../jadro/vecer.js';
+import { najdi } from '../jadro/objekty.js';
 import { obzorText, smer, stupne } from '../jadro/popis.js';
 import { ikona } from '../kresba/symboly.js';
 
 const $ = (id) => document.getElementById(id);
 
 /**
- * stav() vrací {efem, pravidla, misto, cas, tz, vybrane, objekty: [{klic, nazev, teleso}]},
- * zvoleno(klic) se zavolá po výběru.
+ * stav() vrací {efem, pravidla, misto, cas, tz, vybrane, objekty}, kde objekt má klic, nazev, popis, druh, skupina,
+ * hledat a teleso (klíč tabulky nebo pevný bod); zvoleno(klic) se zavolá po výběru.
  */
 export function hledac(tlacitko, stav, zvoleno) {
-  const okno = $('okno-hledat');
+  const okno = $('okno-hledat'), pole = $('hledat-text'), skupiny = $('hledat-skupiny');
+  let skupina = 'planety', nyni = null;
 
   function vypis() {
-    const { efem, pravidla, misto, cas, tz, vybrane, objekty } = stav();
-    const radky = objekty.map((o) => ({
+    const { efem, pravidla, misto, cas, tz, vybrane, objekty } = nyni, text = pole.value.trim();
+    const vyber = text ? najdi(objekty, text) : objekty.filter((o) => o.skupina === skupina);
+    const radky = vyber.map((o) => ({
       ...o, ...efem.poloha(misto, o.teleso, cas), obzor: naObzoru(efem, pravidla, misto, o.teleso, cas),
     }));
-    const html = (o) => `<li><button type="button" data-klic="${o.klic}"${o.klic === vybrane ? ' aria-current="true"' : ''}>${ikona(o.klic)}`
-      + `<span class="nazev">${o.nazev}</span><span class="kde">${stupne(o.alt)} ${smer(o.az)}</span><span class="kdy">${obzorText(o.obzor, tz)}</span></button></li>`;
-    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => b.alt - a.alt);
-    const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => (a.obzor.zmena ?? Infinity) - (b.obzor.zmena ?? Infinity));
+    const html = (o) => `<li><button type="button" data-klic="${o.klic}"${o.klic === vybrane ? ' aria-current="true"' : ''}>${ikona(o.druh)}`
+      + `<span class="nazev">${o.nazev}</span><span class="kde">${stupne(o.alt)} ${smer(o.az)}</span>`
+      + `<span class="popis-objektu">${o.popis}</span><span class="kdy">${obzorText(o.obzor, tz)}</span></button></li>`;
+    const presne = (a, b) => Boolean(b.presne) - Boolean(a.presne);
+    // co dnes nevyjde, patří na konec
+    const vychod = (o) => o.obzor.zmena ?? Number.MAX_VALUE;
+    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => presne(a, b) || b.alt - a.alt);
+    const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => presne(a, b) || vychod(a) - vychod(b));
     for (const [id, seznam] of [['hledat-nad', nad], ['hledat-pod', pod]]) {
       $(id).innerHTML = seznam.map(html).join('');
       $(`${id}-cast`).hidden = !seznam.length;
     }
+    $('hledat-nic').hidden = radky.length > 0;
+    for (const b of skupiny.children) b.setAttribute('aria-pressed', !text && b.dataset.skupina === skupina);
   }
 
   tlacitko.addEventListener('click', () => {
+    nyni = stav();
+    skupina = nyni.objekty.find((o) => o.klic === nyni.vybrane)?.skupina ?? skupina;
+    pole.value = '';
     vypis();
     okno.showModal();
     okno.scrollTop = 0;
+  });
+  skupiny.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-skupina]');
+    if (!b) return;
+    skupina = b.dataset.skupina;
+    pole.value = '';
+    vypis();
+  });
+  pole.addEventListener('input', vypis);
+  $('hledat-formular').addEventListener('submit', (e) => {
+    e.preventDefault();
+    pole.blur();   // schová klávesnici telefonu
   });
   $('zavrit-hledat').addEventListener('click', () => okno.close());
   okno.addEventListener('click', (e) => {
