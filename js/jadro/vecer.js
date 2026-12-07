@@ -2,7 +2,7 @@
 // Všechny meze jsou z data/pravidla.json, tady se žádné nezavádějí.
 
 import { RAD, pozorovatel } from './efemerida.js';
-import { useky, prunik } from './pruchody.js';
+import { useky, prunik, vrchol } from './pruchody.js';
 import { poledne, posunDen } from './cas.js';
 
 export const PLANETY = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'];
@@ -22,14 +22,23 @@ export function nadMezi(efem, misto, teleso, mez) {
 export const obzorMesice = (pravidla) =>
   (km) => -pravidla.moon.refraction - Math.asin(pravidla.moon.radius_km / km) / RAD;
 
-/** Průchod nad mezí, který patří k noci: nejvíc se s ní kryje, jinak je jí nejblíž (při shodě dřívější). */
+/** Průchod nad mezí, který patří k noci: nejvíc se s ní kryje, jinak je jí nejblíž (při shodě na půl hodiny dřívější). */
 function keNoci(seznam, od, do_) {
   let nej = null, skore = -Infinity;
   for (const u of seznam) {
     const s = Math.min(u[1], do_) - Math.max(u[0], od);
-    if (s > skore + 1) { nej = u; skore = s; }
+    if (s > skore + 1800) { nej = u; skore = s; }
   }
   return nej;
+}
+
+/** Nejvyšší poloha v úseku; delší než den (těleso nezapadá) se omezí na den kolem středu noci. */
+function kulminace(vyska, [a, b], stred) {
+  if (b - a > DEN) { a = stred - DEN / 2; b = stred + DEN / 2; }
+  let t = a;
+  for (let u = a; u <= b; u += 600) if (vyska(u) > vyska(t)) t = u;
+  t = vrchol(vyska, Math.max(a, t - 600), Math.min(b, t + 600));
+  return { cas: t, alt: vyska(t) };
 }
 
 export function vecer(efem, pravidla, mistoZem, datum) {
@@ -56,16 +65,23 @@ export function vecer(efem, pravidla, mistoZem, datum) {
   const mesic = { nadObzorem: useky(vyska('moon', obzorMesice(pravidla)), od, do_), ...efem.mesic(stred) };
 
   const tma = P.sun_below === S.civil ? slunce.obcansky : podMezi(P.sun_below);
+  const obzor = { sun: S.rise_set, moon: obzorMesice(pravidla) };
   const telesa = {};
   for (const k of TELESA) {
     const f = vyska(k, P.min_altitude), a = od - DEN / 2, b = do_ + DEN / 2;
     const nad = useky(f, a, b);
-    const u = keNoci(nad, stred - DEN / 4, stred + DEN / 4);
+    const kraje = (useku) => {
+      const u = keNoci(useku, stred - DEN / 4, stred + DEN / 4);
+      // kraj null = začátek nebo konec neleží v prohledaných dvou dnech
+      return { u, meze: u && [u[0] === a ? null : u[0], u[1] === b ? null : u[1]] };
+    };
+    const pruchod = kraje(useky(vyska(k, obzor[k] ?? -pravidla.moon.refraction), a, b));
     const mag = efem.jasnost(k, stred);
     const jasna = mag !== null && (P.always.includes(k) || mag <= P.mag_limit);
     telesa[k] = {
-      // kraj null = začátek nebo konec neleží v prohledaných dvou dnech
-      nad: u && [u[0] === a ? null : u[0], u[1] === b ? null : u[1]],
+      nadObzorem: pruchod.meze,
+      kulminace: pruchod.u && kulminace(vyska(k, 0), pruchod.u, stred),
+      nad: kraje(nad).meze,
       viditelna: jasna ? prunik(nad, tma).filter(([p, q]) => q - p >= NEJKRATSI) : [],
     };
   }

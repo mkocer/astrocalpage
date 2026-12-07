@@ -74,6 +74,16 @@ const nezalamuj = (s) => s.replace(/ %/g, '\u00a0%').replace(/ (od|do|v) (?=\d)/
 export const shrnuti = (v, jmena, tz) =>
   [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz)].filter(Boolean).map(nezalamuj);
 
+/** Časy soumraků: [název, večer, ráno], chybějící čas je null. */
+export function soumraky(v, tz) {
+  const radky = [['západ a východ Slunce', 'podObzorem'], ['občanský soumrak', 'obcansky'],
+    ['nautický soumrak', 'nauticky'], ['astronomický soumrak', 'noc']];
+  return radky.map(([nazev, k]) => {
+    const u = [...v.slunce[k]].sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
+    return [nazev, u && u[0] > v.od ? hodiny(u[0], tz) : null, u && u[1] < v.do ? hodiny(u[1], tz) : null];
+  });
+}
+
 /** Doba nad mezní výškou do tabulky. */
 export function dobaNad(nad, tz) {
   if (!nad) return 'nevystoupí';

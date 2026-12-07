@@ -66,8 +66,8 @@ function telesa(s, r, polohy, vybrane, uhel, meze) {
 /**
  * polohy: {těleso: {alt, az}}, mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]]
  */
-export function cifernik({ polohy, vybrane, mesic, udaje, sirka }) {
-  const r = Math.min(NEJVETSI, Math.floor((sirka - 2 * OKRAJ - POPISKY) / (2 + POSUN)));
+export function cifernik({ polohy, vybrane, mesic, udaje, sirka, nejvyse = Infinity }) {
+  const r = Math.min(NEJVETSI, Math.max(100, nejvyse / 2 - OKRAJ), Math.floor((sirka - 2 * OKRAJ - POPISKY) / (2 + POSUN)));
   const x0 = (sirka + POPISKY - r * (2 + POSUN)) / 2;
   const v = [x0 + r, r + OKRAJ], a = [v[0] + POSUN * r, v[1]];
   const vyska = 2 * (r + OKRAJ), p = polohy[vybrane];

@@ -46,7 +46,13 @@ export function hodiny(cas, tz) {
   return `${m.h}:${String(m.min).padStart(2, '0')}`;
 }
 
-const DNY = ['neděle', 'pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota'];
+/** Posun pásma proti UTC v minutách. */
+export function posunPasma(cas, tz) {
+  const m = mistni(cas, tz);
+  return Math.round((Date.UTC(m.rok, m.mesic - 1, m.den, m.h, m.min, m.s) / 1000 - Math.floor(cas)) / 60);
+}
+
+const DNY = ['ne', 'po', 'út', 'st', 'čt', 'pá', 'so'];
 export function popisDne(d) {
   const den = new Date(Date.UTC(d.rok, d.mesic - 1, d.den)).getUTCDay();
   return `${DNY[den]} ${d.den}. ${d.mesic}. ${d.rok}`;

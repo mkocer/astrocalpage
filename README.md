@@ -38,6 +38,15 @@ Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 | `data` | data z projektu astrocal, ručně se neupravují |
 | `tests` | testy a kontrolní výsledky |
 
+## Vydání
+
+Web funguje i bez připojení, soubory drží service worker `sw.js`. Při každé změně je potřeba zvýšit číslo verze
+v `sw.js` i ve `version.js` a nový soubor zapsat do seznamu v `sw.js`. Úplnost seznamu a shodu čísel hlídají testy.
+
+## Inspirace
+
+Hlavní pohled je inspirovaný programem [Planetarium](https://www.aho.ch/pilotplanets/) pro PalmOS (Andreas Hofer).
+
 ## Licence
 
 Kód je pod licencí [MIT](LICENSE), texty, grafika a data kalendáře pod

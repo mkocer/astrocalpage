@@ -1,0 +1,53 @@
+// Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
+// Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
+
+const VERZE = '1';
+const CACHE = `astrocal-${VERZE}`;
+const SOUBORY = [
+  'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
+  'ikony/ikona-180.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png',
+  'js/main.js', 'js/data.js',
+  'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/mista.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
+  'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',
+  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/misto.js',
+  'data/pravidla.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/mista-cr.json',
+];
+// velký soubor se uloží až při prvním použití a pak se přenáší i do dalších verzí
+const NA_VYZADANI = ['data/mista-evropa.json'];
+
+const adresa = (s) => new URL(s, self.registration.scope).href;
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const seznam = [...SOUBORY];
+    for (const s of NA_VYZADANI) if (await caches.match(adresa(s))) seznam.push(s);
+    const cache = await caches.open(CACHE);
+    await cache.addAll(seznam.map((s) => new Request(adresa(s), { cache: 'reload' })));
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const k of await caches.keys()) if (k.startsWith('astrocal-') && k !== CACHE) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('message', (e) => {
+  if (e.data === 'aktualizuj') self.skipWaiting();
+});
+
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
+  const cesta = url.pathname.slice(new URL(self.registration.scope).pathname.length) || 'index.html';
+  if (!SOUBORY.includes(cesta) && !NA_VYZADANI.includes(cesta)) return;
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const ulozene = await cache.match(adresa(cesta));
+    if (ulozene) return ulozene;
+    const o = await fetch(adresa(cesta), { cache: 'no-cache' });
+    if (o.ok) await cache.put(adresa(cesta), o.clone()).catch(() => {});
+    return o;
+  })());
+});

@@ -1,0 +1,16 @@
+{
+  "name": "astrocal – obloha dnes večer",
+  "short_name": "astrocal",
+  "description": "Kde jsou Měsíc a planety, kdy bude tma a co je vidět.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1D2550",
+  "theme_color": "#1D2550",
+  "icons": [
+    { "src": "ikony/ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "ikony/ikona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "ikony/ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

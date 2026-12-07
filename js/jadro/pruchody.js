@@ -12,7 +12,7 @@ function koren(f, a, b) {
 }
 
 /** Místo největší hodnoty z·f v úseku a–b. */
-function vrchol(f, a, b, z) {
+export function vrchol(f, a, b, z = 1) {
   for (let i = 0; i < 30; i++) {
     const u = a + (b - a) * 0.382, w = a + (b - a) * 0.618;
     if (z * f(u) > z * f(w)) b = w; else a = u;

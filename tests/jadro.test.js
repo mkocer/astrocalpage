@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
-import { mistni, poledne, posunDen, denVecera, hodiny, popisDne } from '../js/jadro/cas.js';
+import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma } from '../js/jadro/cas.js';
 import { nadMezi, obzorMesice, vecer, TELESA } from '../js/jadro/vecer.js';
-import { shrnuti, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
+import { shrnuti, soumraky, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../js/jadro/popis.js';
+import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto } from '../js/jadro/mista.js';
 import { rozmisti } from '../js/kresba/cifernik.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -88,7 +89,7 @@ test('místní čas a změna času', () => {
   assert.deepEqual(denVecera(iso('2027-01-01T11:00Z'), tz), d(2027, 1, 1));
   assert.equal(hodiny(iso('2026-12-20T23:04:40Z'), tz), '0:05');
   assert.equal(mistni(iso('2026-12-20T12:00Z'), 'Atlantic/Reykjavik').h, 12);
-  assert.equal(popisDne(d(2026, 12, 20)), 'neděle 20. 12. 2026');
+  assert.equal(popisDne(d(2026, 12, 20)), 'ne 20. 12. 2026');
 });
 
 test('večer 20. 12. 2026 v Českých Budějovicích', () => {
@@ -190,4 +191,65 @@ test('zápis rektascenze, deklinace a vzdálenosti, rozestup v mezích', () => {
   const v = rozmisti([-5, -5, -6, -100], 10, [-176, -4]).sort((a, b) => a - b);
   assert.ok(v[0] >= -176 && v[3] <= -4);
   for (let i = 1; i < 4; i++) assert.ok(v[i] - v[i - 1] > 9.8);
+});
+
+test('východ, kulminace a západ', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json'));
+  const v = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
+  const m = v.telesa.moon.nadObzorem;
+  assert.ok(Math.abs(m[0] - iso('2026-12-20T12:52:07+01:00')) <= 1 && Math.abs(m[1] - iso('2026-12-21T04:52:45+01:00')) <= 1);
+  // pravé poledne a polední výška z kalendáře astrocal
+  const s = v.telesa.sun.kulminace;
+  assert.ok(Math.abs(s.cas - iso('2026-12-20T11:59:38+01:00')) < 60 && Math.abs(s.alt - 17.59) < 0.02);
+  for (const k of ['mercury', 'venus', 'mars', 'jupiter', 'saturn']) {
+    const { nadObzorem: [a, b], kulminace: n } = v.telesa[k];
+    assert.ok(a < n.cas && n.cas < b);
+    assert.ok(Math.abs(efem.poloha(v.misto, k, n.cas).az - 180) < 0.5, k);
+  }
+  assert.deepEqual(soumraky(v, CB.tz).map((r) => r.slice(1)),
+    [['16:07', '7:53'], ['16:44', '7:16'], ['17:25', '6:35'], ['18:03', '5:57']]);
+  const tromso = { lat: 69.65, lon: 18.96, elevation_m: 10, tz: 'Europe/Oslo' };
+  const leto = vecer(efem, pravidla, tromso, { rok: 2026, mesic: 6, den: 21 });
+  assert.deepEqual(leto.telesa.sun.nadObzorem, [null, null]);
+  assert.ok(Math.abs(leto.telesa.sun.kulminace.alt - 43.8) < 0.2);
+  const zima = vecer(efem, pravidla, tromso, { rok: 2026, mesic: 12, den: 21 });
+  assert.equal(zima.telesa.sun.nadObzorem, null);
+  assert.equal(zima.telesa.sun.kulminace, null);
+});
+
+test('hledání míst', () => {
+  const cr = obceCr(cti('data/mista-cr.json'));
+  const staty = new Intl.DisplayNames('cs', { type: 'region' });
+  const eu = mestaEvropy(cti('data/mista-evropa.json'), (k) => staty.of(k));
+  const prvni = (t) => hledej([cr, eu], t)[0]?.name;
+  assert.equal(normalizuj('  Łódź, Tromsø-İzmir ß '), 'lodz tromso izmir ss');
+  assert.equal(prvni('ceske bud'), 'České Budějovice');
+  assert.equal(prvni('praha'), 'Praha');
+  assert.equal(prvni('CHVALŠINY'), 'Chvalšiny');
+  assert.equal(prvni('wien'), 'Vídeň');
+  assert.equal(prvni('tromso'), 'Tromsø');
+  assert.equal(prvni('xyzxyz'), undefined);
+  assert.deepEqual(hledej([cr, eu], '  '), []);
+  // stejnojmenné obce v jednom okrese jdou rozlišit
+  const b = hledej([cr], 'březina', 50).filter((m) => m.name === 'Březina').map((m) => m.kde);
+  assert.equal(new Set(b).size, b.length);
+  assert.ok([...cr, ...eu].every(platneMisto));
+});
+
+test('místo ze souřadnic', () => {
+  const cr = obceCr(cti('data/mista-cr.json')), eu = mestaEvropy(cti('data/mista-evropa.json'), (k) => k);
+  const z = (lat, lon, vyska) => zeSouradnic([cr, eu], { lat, lon, vyska }, 'GPS', 'Europe/Prague');
+  assert.equal(nejblizsi([cr, eu], 48.8545, 14.211).misto.name, 'Chvalšiny');
+  assert.equal(z(48.8545, 14.211).name, 'Chvalšiny (GPS)');
+  assert.equal(z(48.8545, 14.211, 700).elevation_m, 700);
+  assert.equal(z(64.14, -21.9).tz, 'Atlantic/Reykjavik');
+  const more = z(45, -30);
+  assert.ok(more.pasmoOdhad && more.tz === 'Europe/Prague' && more.elevation_m === 0 && platneMisto(more));
+  assert.equal(nejblizsi([], 50, 15).misto, null);
+  assert.ok(platneMisto(zeSouradnic([], { lat: 50, lon: 15 }, 'GPS', 'Europe/Prague')));
+  assert.equal(cislo('48,85', -90, 90), 48.85);
+  assert.equal(cislo('−9.14°', -180, 180), -9.14);
+  for (const s of ['', '95', 'abc', '4 8']) assert.equal(cislo(s, -90, 90), null);
+  assert.ok(!platneMisto(null) && !platneMisto({ name: 'x', lat: 1, lon: 1, elevation_m: 0, tz: 'Nic/Nikde' }));
+  assert.equal(posunPasma(iso('2026-07-01T00:00Z'), 'Europe/Prague'), 120);
 });

@@ -9,13 +9,20 @@ Texty, grafiku a data smíte volně sdílet, upravovat i použít ve výuce, pok
 
 ## Převzatá díla a data
 
-Web nepoužívá cizí knihovny, písma ani obrázky. Data ve složkách `data/` a `tests/data/` vypočítal projekt
+Web nepoužívá cizí knihovny, písma ani obrázky. Data ve složkách `data/` a `tests/data/` připravil projekt
 astrocal z těchto zdrojů:
 
 - **Efemerida JPL DE440s** (NASA/JPL) přes knihovnu [Skyfield](https://rhodesmill.org/skyfield/) (MIT).
   Samotná efemerida ani knihovna tu nejsou.
 - **Meteorické roje**: údaje o aktivitě, frekvenci a radiantech z kalendáře
   [IMO](https://www.imo.net/) (Working List of Visual Meteor Showers).
+- **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
+  [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
+  RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).
+  Upraveno: výběr údajů, převod souřadnic, pořadí podle významu.
+- **Města Evropy** (`data/mista-evropa.json`): [GeoNames](https://www.geonames.org/), staženo 7. 12. 2026,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs). Upraveno: jen Evropa mimo ČR a Rusko,
+  bez městských čtvrtí, české názvy a ruční opravy.
 
 Cokoli dalšího převzatého se sem zapíše dřív, než se to na webu objeví, a to s autorem, verzí, licencí
 a odkazem.

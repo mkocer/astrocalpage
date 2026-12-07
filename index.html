@@ -4,63 +4,106 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1D2550">
-  <title>astrocal – dnes večer</title>
+  <title>astrocal – obloha dnes večer</title>
   <meta name="description" content="Kde jsou dnes večer Měsíc a planety, kdy bude tma a co je vidět.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="ikony/ikona-192.png">
+  <link rel="apple-touch-icon" href="ikony/ikona-180.png">
   <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/ui/aktualizace.js"></script>
   <script type="module" src="js/main.js"></script>
 </head>
-<body>
+<body data-pohled="kompas">
   <header>
-    <div>
-      <h1 id="misto">Dnes večer</h1>
-      <p id="datum"></p>
+    <div class="radek">
+      <h1><button type="button" id="misto" aria-haspopup="dialog"><span id="misto-nazev">Místo</span><svg viewBox="0 0 12 8" width="12" height="8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button></h1>
+      <p id="cas"></p>
     </div>
-    <p id="cas"></p>
+    <div class="radek">
+      <button type="button" id="predchozi" class="sipka" aria-label="Předchozí den"><svg viewBox="0 0 8 12" width="10" height="15" aria-hidden="true"><path d="M6.5 1l-5 5 5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+      <p id="datum" aria-live="polite"></p>
+      <button type="button" id="dalsi" class="sipka" aria-label="Další den"><svg viewBox="0 0 8 12" width="10" height="15" aria-hidden="true"><path d="M1.5 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+      <button type="button" id="ted">Teď</button>
+      <button type="button" id="napoveda-otevrit" class="sipka" aria-label="Nápověda" aria-haspopup="dialog">?</button>
+    </div>
   </header>
   <main>
+    <p id="nova-verze" role="status" hidden>Je připravená nová verze. <button type="button" id="nacist-verzi">Načíst</button></p>
     <p id="hlaseni" role="alert" hidden></p>
     <noscript><p>Stránka počítá polohy těles v prohlížeči a potřebuje zapnutý JavaScript.</p></noscript>
     <div id="dnes" hidden>
-      <section class="obloha" aria-label="Poloha těles">
+      <section class="pohled-kompas" aria-label="Kompas">
         <div id="detail">
           <p><span>výška</span><strong id="d-vyska"></strong></p>
           <h2 id="d-nazev"></h2>
           <p><span>azimut</span><strong id="d-azimut"></strong></p>
         </div>
         <div id="cifernik"></div>
-        <p class="hvezdny">místní hvězdný čas <strong id="hvezdny"></strong></p>
-      </section>
-      <section class="noc" aria-label="Průběh noci">
+        <p class="hvezdny"><span id="pasmo"></span><span>místní hvězdný čas <strong id="hvezdny"></strong></span></p>
         <div id="pas" role="slider" tabindex="0" aria-label="Čas" aria-valuemin="0" aria-valuemax="1440" aria-valuenow="0">
           <div id="pas-kresba"></div>
           <div id="ukazatel"></div>
         </div>
-        <div class="tlacitka">
-          <button type="button" id="predchozi">Předchozí den</button>
-          <button type="button" id="ted">Teď</button>
-          <button type="button" id="dalsi">Další den</button>
-        </div>
-        <div id="shrnuti"></div>
       </section>
-      <section class="prehled" aria-label="Tělesa">
-        <table>
-          <thead><tr><th scope="col">těleso</th><th scope="col">výška</th><th scope="col">azimut</th><th scope="col" id="mez"></th></tr></thead>
+      <section class="pohled-noc" aria-label="Noc">
+        <div id="shrnuti"></div>
+        <table class="t-soumraky">
+          <thead><tr><td></td><th scope="col">večer</th><th scope="col">ráno</th></tr></thead>
+          <tbody id="soumraky"></tbody>
+        </table>
+        <table class="t-telesa">
+          <thead><tr><th scope="col">těleso</th><th scope="col">východ</th><th scope="col">nejvýš</th><th scope="col">západ</th><th scope="col" id="mez" class="siroke"></th></tr></thead>
           <tbody id="telesa"></tbody>
         </table>
-        <details>
-          <summary>Jak číst kolo, půlkruh a pás</summary>
-          <ul id="symboly"></ul>
-          <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
-          <p><strong>Půlkruh výšky:</strong> vlevo je obzor (0°), nahoře zenit (90°), dole nadir (−90°). Postavte telefon svisle bokem k tělesu, levým okrajem k němu, a paprsek ukáže, jak vysoko nad obzorem je. Tělesa pod obzorem jsou ztlumená.</p>
-          <p>Čárka na obvodu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol nebo na řádek tabulky.</p>
-          <p><strong>Uvnitř kola</strong> je rektascenze α a deklinace δ vybraného tělesa k dnešnímu ekvinokciu, jeho jasnost a vzdálenost. Kotouč ukazuje fázi Měsíce a jeho natočení tak, jak ho právě vidíte na obloze.</p>
-          <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
-          <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Tahem po pásu měníte čas.</p>
-          <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
-        </details>
+        <footer>© Michal Kočer 2026. Výpočet astrocal, efemerida JPL DE440s. Obce © ČÚZK, města GeoNames, obojí <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>, upraveno.</footer>
       </section>
     </div>
   </main>
-  <footer>© Michal Kočer 2026 · výpočet astrocal, efemerida JPL DE440s</footer>
+  <nav id="pohledy" aria-label="Pohledy"><a href="#kompas">Kompas</a><a href="#noc">Noc</a></nav>
+
+  <dialog id="okno-mista" aria-labelledby="nadpis-mista">
+    <div class="hlava"><h2 id="nadpis-mista">Místo</h2><button type="button" id="zavrit-misto">Zavřít</button></div>
+    <button type="button" id="gps" class="siroke-tlacitko">Použít moji polohu</button>
+    <form id="hledani" role="search">
+      <label for="hledat">Obec v Česku nebo město v Evropě</label>
+      <input id="hledat" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+    </form>
+    <p id="stav-mista" role="status"></p>
+    <ul id="nalezene"></ul>
+    <details>
+      <summary>Zadat souřadnice</summary>
+      <form id="souradnice">
+        <label>Šířka (°)<input id="lat" autocomplete="off" placeholder="48,85"></label>
+        <label>Délka (°)<input id="lon" autocomplete="off" placeholder="14,21"></label>
+        <label>Výška (m)<input id="vyska" autocomplete="off" placeholder="nepovinná"></label>
+        <button type="submit" class="siroke-tlacitko">Použít souřadnice</button>
+      </form>
+      <p>Jižní šířka a západní délka se píší se znaménkem minus.</p>
+    </details>
+    <p class="zdroj">Místo se ukládá jen v tomto zařízení. Obce © ČÚZK, města GeoNames, CC BY 4.0, upraveno.</p>
+  </dialog>
+
+  <dialog id="napoveda" aria-labelledby="nadpis-napovedy">
+    <div class="hlava"><h2 id="nadpis-napovedy">Jak číst obrazovku</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
+    <ul id="symboly"></ul>
+    <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
+    <p><strong>Půlkruh výšky:</strong> vlevo je obzor (0°), nahoře zenit (90°), dole nadir (−90°). Postavte telefon svisle bokem k tělesu, levým okrajem k němu, a paprsek ukáže, jak vysoko nad obzorem je. Tělesa pod obzorem jsou ztlumená.</p>
+    <p>Čárka na obvodu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol nebo na řádek tabulky v pohledu Noc.</p>
+    <p><strong>Uvnitř kola</strong> je rektascenze α a deklinace δ vybraného tělesa k dnešnímu ekvinokciu, jeho jasnost a vzdálenost. Kotouč ukazuje fázi Měsíce a jeho natočení tak, jak ho právě vidíte na obloze.</p>
+    <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
+    <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Barevné čáry ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Tahem po pásu měníte čas.</p>
+    <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
+    <h2>O aplikaci</h2>
+    <p>Aplikace je inspirovaná programem <a href="https://www.aho.ch/pilotplanets/">Planetarium pro PalmOS</a>, jehož autorem je Andreas Hofer. Z něj pochází nápad ukázat směr na kole azimutu a výšku na půlkruhu. Kresba, výpočty i program jsou vlastní.</p>
+    <p>Za data a nástroje děkujeme:</p>
+    <ul class="podekovani">
+      <li><a href="https://ssd.jpl.nasa.gov/planets/eph_export.html">JPL DE440s</a>, efemerida Slunce, Měsíce a planet (NASA/JPL)</li>
+      <li><a href="https://rhodesmill.org/skyfield/">Skyfield</a>, astronomické výpočty v Pythonu (Brandon Rhodes, licence MIT), a <a href="https://numpy.org/">NumPy</a> (licence BSD)</li>
+      <li><a href="https://cuzk.gov.cz/">ČÚZK</a>, obce a nadmořské výšky z RÚIAN a DMR 5G (© ČÚZK, CC BY 4.0, upraveno)</li>
+      <li><a href="https://www.geonames.org/">GeoNames</a>, města Evropy (CC BY 4.0, upraveno)</li>
+    </ul>
+    <p>Tabulky poloh připravuje projekt astrocal, výšky, azimuty a časy pro vaše místo z nich počítá prohlížeč. Zdrojový kód a licence jsou na <a href="https://github.com/mkocer/astrocalpage">GitHubu</a>.</p>
+    <p>© Michal Kočer 2026, verze <span id="verze"></span></p>
+  </dialog>
 </body>
 </html>

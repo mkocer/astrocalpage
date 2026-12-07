@@ -1,19 +1,24 @@
-// Obrazovka „Dnes večer“: kruhy, pás s posunem času, tabulka těles.
+// Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
-import { ROKY, efemerida, pravidla as nactiPravidla, VYCHOZI_MISTO } from '../data.js';
-import { denVecera, hodiny, popisDne, posunDen } from '../jadro/cas.js';
+import { ROKY, efemerida, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
+import { denVecera, hodiny, popisDne, posunDen, posunPasma } from '../jadro/cas.js';
 import { vecer, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
-import { shrnuti, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../jadro/popis.js';
+import { shrnuti, soumraky, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
+import { vyberMista } from './misto.js';
+import { VERZE } from '../../version.js';
 
 const $ = (id) => document.getElementById(id);
 const ted = () => Date.now() / 1000;
+const VEDLE_SEBE = '(min-width: 60rem)';   // stejně v css/style.css
 const PORADI = [...TELESA.slice(1), 'sun'];
 
-const misto = VYCHOZI_MISTO;
+const POHLEDY = ['kompas', 'noc'];
+
+let misto = ulozeneMisto();
 let pravidla, efem, noc;
 let cas = ted(), zive = true;     // zive = čas běží podle hodin
 let vybrane = null;
@@ -64,9 +69,22 @@ function kresliNoc() {
     p.textContent = veta;
     return p;
   }));
-  $('pas-kresba').innerHTML = pas(noc, misto.tz, $('pas').clientWidth);
+  kresliPas();
   $('pas').setAttribute('aria-valuemax', Math.round((noc.do - noc.od) / 60));
-  for (const k of TELESA) $(`nad-${k}`).textContent = dobaNad(noc.telesa[k].nad, misto.tz);
+  $('soumraky').innerHTML = soumraky(noc, misto.tz).map(([nazev, vecerni, ranni]) =>
+    `<tr><th scope="row">${nazev}</th><td>${vecerni ?? '–'}</td><td>${ranni ?? '–'}</td></tr>`).join('');
+  for (const k of TELESA) {
+    const { nadObzorem: o, kulminace: n, nad } = noc.telesa[k], h = (t) => (t ? hodiny(t, misto.tz) : '–');
+    $(`vychod-${k}`).textContent = o ? h(o[0]) : '–';
+    $(`vrchol-${k}`).textContent = n ? `${h(n.cas)} ${stupne(n.alt)}` : 'nevychází';
+    $(`zapad-${k}`).textContent = o ? h(o[1]) : '–';
+    $(`nad-${k}`).textContent = dobaNad(nad, misto.tz);
+  }
+}
+
+function kresliPas() {
+  const sirka = $('pas').clientWidth;   // ve skrytém pohledu je nula
+  if (sirka) $('pas-kresba').innerHTML = pas(noc, misto.tz, sirka);
 }
 
 function kresliCas() {
@@ -82,8 +100,6 @@ function kresliCas() {
   $('pas').setAttribute('aria-valuetext', h);
 
   for (const k of TELESA) {
-    $(`alt-${k}`).textContent = stupne(polohy[k].alt);
-    $(`az-${k}`).textContent = azimut(polohy[k].az);
     const radek = $(`radek-${k}`);
     radek.classList.toggle('vybrany', k === vybrane);
     radek.querySelector('button').setAttribute('aria-pressed', k === vybrane);
@@ -96,9 +112,13 @@ function kresliCas() {
   $('d-azimut').textContent = `${azimut(p.az)} ${smer(p.az)}`;
   $('hvezdny').textContent = hodinovyUhel(efem.mistniHvezdnyCas(noc.misto, cas));
 
+  const posun = posunPasma(cas, misto.tz), jine = posun !== -new Date(cas * 1000).getTimezoneOffset();
+  $('pasmo').textContent = jine ? `čas místa, ${pasmoText(posun)}` : '';
+
+  if (!$('cifernik').clientWidth) return;
   const faze = efem.mesic(cas);
   $('cifernik').innerHTML = cifernik({
-    polohy, vybrane, sirka: $('cifernik').clientWidth,
+    polohy, vybrane, sirka: $('cifernik').clientWidth, nejvyse: innerHeight - 60,
     mesic: {
       osvetleni: faze.osvetleni,
       natoceni: smerNaObloze(polohy.moon, polohy.sun),
@@ -109,6 +129,11 @@ function kresliCas() {
       mag === null ? ['', vzdalenost(p.km)] : [magnituda(mag), vzdalenost(p.km)],
     ],
   });
+}
+
+function pasmoText(min) {
+  const m = Math.abs(min);
+  return `UTC${min < 0 ? '−' : '+'}${Math.floor(m / 60)}${m % 60 ? `:${String(m % 60).padStart(2, '0')}` : ''}`;
 }
 
 function posunCas(novy) {
@@ -135,11 +160,29 @@ function vyber(k) {
   kresliCas();
 }
 
+function nastavMisto(m) {
+  misto = m;
+  ulozMisto(m);
+  $('misto-nazev').textContent = m.name;
+  if (zive) { noc = null; naTed(); } else nastavDen(denVecera(cas, m.tz), cas);
+}
+
+/** Pohled podle adresy (#noc), aby fungovalo tlačítko Zpět. */
+function pohled() {
+  const p = POHLEDY.find((x) => location.hash === `#${x}`) ?? POHLEDY[0];
+  document.body.dataset.pohled = p;
+  for (const a of $('pohledy').children) {
+    if (a.hash === `#${p}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
+  scrollTo(0, 0);
+  if (noc) { kresliPas(); kresliCas(); }
+}
+
 function tabulka() {
   $('mez').textContent = `nad ${pravidla.planets.min_altitude}°`;
   $('telesa').innerHTML = PORADI.map((k) => `<tr id="radek-${k}" data-teleso="${k}">`
     + `<th scope="row"><button type="button">${ikona(k)}${pravidla.names[k]}</button></th>`
-    + `<td id="alt-${k}"></td><td id="az-${k}"></td><td id="nad-${k}"></td></tr>`).join('');
+    + `<td id="vychod-${k}"></td><td id="vrchol-${k}"></td><td id="zapad-${k}"></td><td id="nad-${k}" class="siroke"></td></tr>`).join('');
   $('symboly').innerHTML = TELESA.map((k) => `<li>${ikona(k)}${pravidla.names[k]}</li>`).join('');
 }
 
@@ -150,6 +193,12 @@ function ovladani() {
       if (k) vyber(k);
     });
   }
+  $('telesa').addEventListener('click', () => { if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas'; });
+  addEventListener('hashchange', pohled);
+  vyberMista($('misto'), nastavMisto);
+  $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());
+  $('napoveda-zavrit').addEventListener('click', () => $('napoveda').close());
+
   $('predchozi').addEventListener('click', () => jinyDen(-1));
   $('dalsi').addEventListener('click', () => jinyDen(1));
   $('ted').addEventListener('click', naTed);
@@ -188,7 +237,9 @@ function ovladani() {
 }
 
 export async function spust() {
-  $('misto').textContent = misto.name;
+  $('misto-nazev').textContent = misto.name;
+  $('verze').textContent = VERZE;
+  pohled();
   try {
     pravidla = await nactiPravidla();
   } catch (e) {
