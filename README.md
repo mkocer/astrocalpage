@@ -33,7 +33,7 @@ Stránka je pak na adrese <http://localhost:8000>.
 node --test tests/*.test.js
 ```
 
-Testy porovnávají výpočet na webu s výsledky Skyfieldu z projektu astrocal (9 míst v Evropě, roky 2026 a 2027,
+Testy porovnávají výpočet na webu s výsledky Skyfieldu z projektu astrocal (9 míst v Evropě, roky 2026, 2027 a 2035,
 hvězdy a objekty, vymyšlené komety).
 Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 
@@ -55,8 +55,9 @@ Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 Web funguje i bez připojení, soubory drží service worker `sw.js`. Při každé změně je potřeba zvýšit číslo verze
 v `sw.js` i ve `version.js` a nový soubor zapsat do seznamu v `sw.js`. Úplnost seznamu a shodu čísel hlídají testy.
 
-Data jsou připravená pro roky 2026 a 2027. Další rok se vytvoří v projektu astrocal (`make web`), zkopíruje do `data`
-a doplní do `ROKY` v `js/data.js` a do seznamu v `sw.js`.
+Data jsou připravená pro roky 2025 až 2035. Letošní a příští rok si zařízení stáhne vždy, ostatní až při otevření,
+pak zůstanou i bez připojení. Další rok se vytvoří v projektu astrocal (`make web` se všemi roky ve `WEB_ROKY`, protože
+`objekty.json` má polohy pro každý z nich), zkopíruje do `data` a doplní do `ROKY` v `js/data.js` a do seznamu v `sw.js`.
 
 ## Inspirace
 

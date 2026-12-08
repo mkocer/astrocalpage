@@ -69,6 +69,13 @@ test('service worker: instalace, práce bez sítě a výměna verze', async () =
   await prvni('install');
   await prvni('activate');
   assert.ok(stazeno.every(([, c]) => c === 'reload'), 'instalace musí obejít mezipaměť prohlížeče');
+  const rok = new Date().getFullYear(), ulozeno = (k, r) => uloziste.get(k).has(`${scope}data/polohy-${r}.json`);
+  for (const r of [rok, rok + 1]) assert.equal(ulozeno(`astrocal-${VERZE}`, r), ROKY.includes(r), `${r} musí být k dispozici hned`);
+  const vzdaleny = ROKY.findLast((r) => r > rok + 1);
+  if (vzdaleny) {
+    assert.ok(!ulozeno(`astrocal-${VERZE}`, vzdaleny), 'vzdálené roky se nestahují předem');
+    await prvni('fetch', dej(`data/polohy-${vzdaleny}.json`));
+  }
   await prvni('fetch', dej('data/mista-evropa.json'));
   sit = false;
   for (const s of ['', 'index.html', 'js/main.js?x=1', 'data/mista-evropa.json']) assert.ok((await prvni('fetch', dej(s))).ok, s);
@@ -82,6 +89,7 @@ test('service worker: instalace, práce bez sítě a výměna verze', async () =
   assert.equal(preskoceno, 2, 'nová verze nesmí čekat na zavření stránek');
   assert.deepEqual([...uloziste.keys()], ['astrocal-x']);
   assert.ok(uloziste.get('astrocal-x').has(`${scope}data/mista-evropa.json`));
+  if (vzdaleny) assert.ok(ulozeno('astrocal-x', vzdaleny), 'otevřený rok zůstane i v další verzi');
 });
 
 test('noční režim přebarví všechno a nesvítí modře', () => {

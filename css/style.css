@@ -130,6 +130,8 @@ a { color: inherit; }
 svg { display: block; }
 svg text { fill: var(--svetly); font-family: inherit; }
 #cifernik, #pas-kresba { overflow: hidden; }
+/* dvě klepnutí přepínají, nemají přibližovat stránku ani označovat text */
+#cifernik { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .plocha { fill: var(--hlubina); }
 .zem { fill: var(--zem); }
 .mezera { fill: var(--noc); }

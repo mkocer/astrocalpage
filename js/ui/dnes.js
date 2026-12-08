@@ -1,6 +1,6 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
-import { ROKY, efemerida, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
+import { ROKY, efemerida, pripravRoky, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, castDne, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
@@ -22,7 +22,9 @@ const PORADI = [...TELESA.slice(1), 'sun'];
 
 const KOMET_V_SEZNAMU = 20;
 const STARE_DRAHY = 30;   // dní
+const DALEKO_OD_DRAHY = 365;   // dní od stažení, pak už poruchy planet mohou kometu posunout o hodně
 const NOVY_ZACATEK = 2 * 3600 * 1000;   // ms
+const DVE_KLEPNUTI = 400;   // ms
 const POHLEDY = ['kompas', 'noc'];
 
 let misto = ulozeneMisto();
@@ -62,7 +64,9 @@ async function nastavDen(datum, novyCas) {
     efem = e;
   } catch (e) {
     console.error(e);
-    if (moje === pozadavek) chyba('Data se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.');
+    if (moje !== pozadavek) return;
+    chyba(`Data pro rok ${datum.rok} se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.`);
+    if (noc) $('datum-vyber').value = doIso(noc.datum);
     return;
   }
   noc = vecer(efem, pravidla, misto, datum);
@@ -99,11 +103,14 @@ function seznamKomet() {
 /** Odhad bez znaménka plus, komety bývají slabé a v kole je málo místa. */
 const odhadJasnosti = (mag) => magnituda(mag).replace('+', '');
 
+const dalekoOdDrahy = () => (Math.abs(cas - komety.stazeno) > DALEKO_OD_DRAHY * 86400
+  ? ' Nastavené datum je od stažení dál než rok, poloha může být hodně nepřesná.' : '');
+
 function stavKomet() {
   if (!komety) return null;
   const dni = Math.floor((ted() - komety.stazeno) / 86400);
   return `Dráhy stažené ${den(komety.stazeno, misto.tz)}${dni > STARE_DRAHY ? `, už jsou ${dni} dní staré a polohy nemusí sedět` : ''}. `
-    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Skutečná jasnost se může lišit o několik magnitud.`;
+    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Skutečná jasnost se může lišit o několik magnitud.${dalekoOdDrahy()}`;
 }
 
 function kresliNoc() {
@@ -160,7 +167,7 @@ function popisObjektu(polohy) {
   if (objekt.draha) {
     const k = kometa(efem, objekt.draha, cas), au = (x) => `${x.toFixed(2).replace('.', ',')}\u00a0au`;
     return `<p>Kometa, od Slunce ${au(k.odSlunce)}, přísluní ${den(prisluni(objekt.draha), misto.tz)}. `
-      + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.</p>`;
+      + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.${dalekoOdDrahy()}</p>`;
   }
   const prejdi = (o, text, trida) => `<button type="button" class="${trida}" data-klic="${o.klic}">${text}</button>`;
   if (objekt.druh === 'constellation') {
@@ -323,11 +330,15 @@ function ovladani() {
     vyber(k);
     scrollTo(0, 0);
   });
-  // klepnutí do půlkruhu nebo do kola ho dá dopředu, i když míří na těleso
+  // jedno klepnutí vybere těleso, dvě rychlá dají půlkruh nebo kolo dopředu;
+  // událost dblclick nestačí, kresba se po prvním klepnutí vymění a na iPhonu nemusí přijít
+  let minule = null;
   $('cifernik').addEventListener('click', (e) => {
     const c = e.target.closest('[data-cast]')?.dataset.cast, k = e.target.closest('[data-teleso]')?.dataset.teleso;
-    if (c) vpredu = c;
-    if (k) vyber(k); else if (c) kresliCas();
+    const dvojite = c && minule?.c === c && e.timeStamp - minule.cas < DVE_KLEPNUTI
+      && Math.hypot(e.clientX - minule.x, e.clientY - minule.y) < 30;
+    minule = dvojite ? null : { c, cas: e.timeStamp, x: e.clientX, y: e.clientY };
+    if (dvojite) { vpredu = c; kresliCas(); } else if (k) vyber(k);
   });
   $('telesa').addEventListener('click', (e) => {
     const k = e.target.closest('[data-teleso]')?.dataset.teleso;
@@ -418,4 +429,5 @@ export async function spust() {
   tabulka();
   ovladani();
   await nastavDen(denVecera(cas, misto.tz), cas);
+  pripravRoky(new Date().getFullYear());
 }

@@ -1,7 +1,7 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '0.76';
+const VERZE = '0.8';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
@@ -10,17 +10,28 @@ const SOUBORY = [
   'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/komety.js', 'js/jadro/mista.js', 'js/jadro/objekty.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
   'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',
   'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js', 'js/ui/rezim.js',
-  'data/pravidla.json', 'data/objekty.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/mista-cr.json',
+  'data/pravidla.json', 'data/objekty.json', 'data/mista-cr.json',
 ];
-// velký soubor se uloží až při prvním použití a pak se přenáší i do dalších verzí
-const NA_VYZADANI = ['data/mista-evropa.json'];
+// uloží se až při prvním použití a pak se přenáší i do dalších verzí; letošní a příští rok se stáhne vždy
+const NA_VYZADANI = [
+  'data/mista-evropa.json',
+  'data/polohy-2025.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/polohy-2028.json',
+  'data/polohy-2029.json', 'data/polohy-2030.json', 'data/polohy-2031.json', 'data/polohy-2032.json',
+  'data/polohy-2033.json', 'data/polohy-2034.json', 'data/polohy-2035.json',
+];
+/** Letošní a příští rok; den po Novém roce ještě i loňský kvůli silvestrovské noci. */
+const letos = () => {
+  const r = new Date().getFullYear();
+  return [...new Set([new Date(Date.now() - 2 * 86400e3).getFullYear(), r, r + 1])].map((x) => `data/polohy-${x}.json`);
+};
 
 const adresa = (s) => new URL(s, self.registration.scope).href;
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const seznam = [...SOUBORY];
-    for (const s of NA_VYZADANI) if (await caches.match(adresa(s))) seznam.push(s);
+    const roky = letos();
+    for (const s of NA_VYZADANI) if (roky.includes(s) || await caches.match(adresa(s))) seznam.push(s);
     const cache = await caches.open(CACHE);
     await cache.addAll(seznam.map((s) => new Request(adresa(s), { cache: 'reload' })));
     // nečekat na zavření stránek: otevřená stránka má všechny skripty načtené a další otevření bude celé nové

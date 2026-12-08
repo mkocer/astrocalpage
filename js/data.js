@@ -5,7 +5,7 @@ import { objekty } from './jadro/objekty.js';
 import { kometyZeSouboru } from './jadro/komety.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
-export const ROKY = [2026, 2027];
+export const ROKY = [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035];
 
 async function json(jmeno) {
   const o = await fetch(new URL(`../data/${jmeno}`, import.meta.url));
@@ -26,6 +26,10 @@ function jednou(klic, nacti) {
 
 /** Tabulka poloh pro rok. */
 export const efemerida = (rok) => jednou(rok, async () => new Efemerida(await json(`polohy-${rok}.json`)));
+/** Letošní a příští rok dopředu, aby je service worker uložil a aplikace fungovala bez připojení i po Novém roce. */
+export async function pripravRoky(rok) {
+  for (const r of [rok, rok + 1]) if (ROKY.includes(r)) await fetch(new URL(`../data/polohy-${r}.json`, import.meta.url)).catch(() => {});
+}
 export const pravidla = () => json('pravidla.json');
 
 /** Hvězdy, deep-sky objekty a souhvězdí. */
