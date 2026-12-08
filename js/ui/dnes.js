@@ -353,7 +353,7 @@ function ovladani() {
   hledac($('hledat-objekt'), () => ({
     efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,
     objekty: [
-      ...PORADI.map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'planety', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
+      ...PORADI.map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'telesa', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
       ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), teleso: bod(o, noc.datum.rok) })),
       ...seznamKomet(),
     ],

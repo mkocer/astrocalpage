@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
  */
 export function hledac(tlacitko, stav, zvoleno, stahni) {
   const okno = $('okno-hledat'), pole = $('hledat-text'), skupiny = $('hledat-skupiny');
-  let skupina = 'planety', nyni = null;
+  let skupina = 'telesa', nyni = null;
 
   function vypis() {
     const { efem, pravidla, misto, cas, tz, vybrane, objekty } = nyni, text = pole.value.trim();

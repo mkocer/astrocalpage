@@ -5,7 +5,7 @@ dlouho bude tma. Vychází z astronomického kalendáře **astrocal** a běží 
 
 - **Kompas:** kolo azimutu a půlkruh výšky, fáze Měsíce, hvězdný čas a večerní pás, na kterém se posouvá čas.
 - **Noc:** soumraky, shrnutí noci, východy a západy.
-- **Co hledat:** planety, hvězdy, souhvězdí, deep-sky objekty a komety.
+- **Co hledat:** Slunce, Měsíc a planety, hvězdy, souhvězdí, deep-sky objekty a komety.
 - Místo v Česku i v Evropě podle názvu, GPS nebo souřadnic, noční červený režim, provoz bez připojení.
 
 Web je statický (HTML, CSS, JavaScript) bez sestavování a cizích knihoven. Nic neposílá, jen na klepnutí stáhne dráhy
