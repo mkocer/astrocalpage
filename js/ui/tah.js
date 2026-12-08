@@ -3,7 +3,9 @@
 
 const KRAJ = 10;             // px od konce pásu
 const PODRZENI = 500;        // ms na kraji, než se pás rozjede
-const RYCHLOST = 2 / 24000;  // pásu za ms, tedy 2 hodiny za vteřinu
+const HODINA = 1 / 24000;    // pásu za ms, tedy hodina za vteřinu
+const RYCHLOST = 2, NEJVYS = 6;   // hodin za vteřinu na začátku a po zrychlení
+const ROVNOMERNE = 3000;     // ms, než pás začne zrychlovat, každou vteřinu o hodinu za vteřinu
 const DOJEZD = 250;          // ms
 
 /**
@@ -28,7 +30,8 @@ export function tahPasu(pas, { nastav, posunuto, priprav, vedle }) {
       // za jízdy je ukazatel přesně na konci pásu, aby bylo vidět vždy jen den, ze kterého se jede, a ten nový
       jede = true;
       podil = kraj > 0 ? 1 : 0;
-      posun += kraj * RYCHLOST * Math.min(100, t - minule);
+      const rychlost = Math.min(NEJVYS, RYCHLOST + Math.max(0, t - zacatek - ROVNOMERNE) / 1000);
+      posun += kraj * rychlost * HODINA * Math.min(100, t - minule);
       minule = t;
       ukaz();
     };
