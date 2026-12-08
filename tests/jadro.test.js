@@ -499,8 +499,10 @@ test('hodiny jdou stejně jako telefon', () => {
 test('roky na sebe navazují a objekty mají polohu pro každý', () => {
   const m = pozorovatel(CB.lat, CB.lon, CB.elevation_m), efem = ROKY.map((r) => new Efemerida(cti(`data/polohy-${r}.json`)));
   const seznam = objekty(cti('data/objekty.json'));
+  assert.deepEqual(ROKY, cti('data/objekty.json').years);
   ROKY.forEach((rok, i) => {
     if (i) assert.equal(rok, ROKY[i - 1] + 1);
+    assert.equal(cti(`data/polohy-${rok}.json`).year, rok);
     for (const o of seznam) { const b = bod(o, rok); assert.ok(b.ra >= 0 && b.ra < 24 && Math.abs(b.dec) <= 90, `${o.klic} ${rok}`); }
     if (i) for (const k of TELESA) {
       const t = iso(`${rok}-01-01T00:30Z`);

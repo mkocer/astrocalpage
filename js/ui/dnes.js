@@ -415,6 +415,7 @@ function ovladani() {
 export async function spust() {
   $('misto-nazev').textContent = misto.name;
   $('verze').textContent = VERZE;
+  $('obdobi').textContent = `${ROKY[0]} až ${ROKY[ROKY.length - 1]}`;
   pohled();
   try {
     pravidla = await nactiPravidla();

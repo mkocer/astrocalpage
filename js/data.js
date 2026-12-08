@@ -5,6 +5,7 @@ import { objekty } from './jadro/objekty.js';
 import { kometyZeSouboru } from './jadro/komety.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
+// stejné roky uvádí astrocal v data/objekty.json (years), shodu hlídá test
 export const ROKY = [2025, 2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035];
 
 async function json(jmeno) {
