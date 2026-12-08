@@ -83,6 +83,12 @@ export function zbyva({ tma, zmena }, cas, tz) {
   return [tma ? 'do rána zbývá' : 'do večera zbývá', `${h ? `${h} h ` : ''}${min % 60} min`, hodiny(zmena, tz)];
 }
 
+/** Názvy částí dne; druhé slovo se na úzkém displeji vynechá. */
+export const CASTI_DNE = {
+  den: ['den'], obcansky: ['občanský', 'soumrak'], nauticky: ['nautický', 'soumrak'], astronomicky: ['astronom.', 'soumrak'],
+  noc: ['tma'], mesicnoc: ['noc', 's Měsícem'],
+};
+
 /** Časy soumraků: [název, večer, ráno], chybějící čas je null. */
 export function soumraky(v, tz) {
   const radky = [['západ a východ Slunce', 'podObzorem'], ['občanský soumrak', 'obcansky'],

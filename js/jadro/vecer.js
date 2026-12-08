@@ -107,6 +107,15 @@ export function vecer(efem, pravidla, mistoZem, datum) {
   return { datum, od, do: do_, misto, slunce, tma, zmeny, nejhloub, mesic, telesa };
 }
 
+/** Část dne v daném čase, stejné úseky jako barvy na pásu. */
+export function castDne(v, cas) {
+  const je = (useky) => useky.some(([a, b]) => cas >= a && cas <= b), s = v.slunce;
+  if (je(s.noc)) return je(v.mesic.nadObzorem) ? 'mesicnoc' : 'noc';
+  if (je(s.nauticky)) return 'astronomicky';
+  if (je(s.obcansky)) return 'nauticky';
+  return je(s.podObzorem) ? 'obcansky' : 'den';
+}
+
 /** Dá se v daném čase pozorovat a kdy se to změní (null = nejméně den ne). */
 export function pozorovani(v, cas) {
   const dalsi = v.zmeny.find((z) => z.cas > cas);

@@ -160,12 +160,22 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 #hledat-objekt { display: flex; align-items: center; gap: .4rem; min-height: 44px; padding: 0 .25rem; font-weight: 600; background: none; border: 0; }
 #hledat-objekt svg { flex: none; }
 #hledat-objekt.dlouhy { font-size: 1.15rem; }
-.hvezdny { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: 1rem; padding: .3rem var(--okraj) .5rem; color: var(--popis); }
+.hvezdny { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: .5rem; padding: .3rem var(--okraj) .5rem; color: var(--popis); }
 .hvezdny strong { color: var(--svetly); font-weight: 400; font-variant-numeric: tabular-nums; }
+
+#pasmo:empty, #cast-dodatek:empty { display: none; }
+#cast-dne { display: flex; align-items: center; gap: .3rem; padding: .1rem .55rem; color: var(--svetly); font-size: .9rem; white-space: nowrap; border: 1px solid var(--astronomicky); border-radius: 1rem; }
+#cast-dne svg { flex: none; color: var(--zlato); }
+#cast-dne[data-cast="den"] { background: var(--pas-den); }
+#cast-dne[data-cast="obcansky"] { background: var(--pas-obcansky); }
+#cast-dne[data-cast="nauticky"] { background: var(--pas-nauticky); }
+#cast-dne[data-cast="astronomicky"] { background: var(--pas-astronomicky); }
+#cast-dne[data-cast="noc"] { background: var(--pas-noc); }
+#cast-dne[data-cast="mesicnoc"] { background: var(--pas-mesicnoc); }
 
 /* pás */
 #pas { position: relative; margin: 0 var(--okraj); touch-action: pan-y; cursor: ew-resize; padding-bottom: 18px; user-select: none; -webkit-user-select: none; }
-#ukazatel { position: absolute; left: -1px; top: 20px; width: 2.5px; height: 80px; background: var(--zlato); pointer-events: none; }
+#ukazatel { position: absolute; left: -1px; top: 20px; width: 2.5px; height: 92px; background: var(--zlato); pointer-events: none; }
 #ukazatel::after { content: ""; position: absolute; left: -8px; bottom: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--zlato); }
 .p-den { fill: var(--pas-den); }
 .p-obcansky { fill: var(--pas-obcansky); }
@@ -174,6 +184,7 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 .p-noc { fill: var(--pas-noc); }
 .p-mesicnoc { fill: var(--pas-mesicnoc); }
 .cara { stroke-width: 3.5; stroke-linecap: round; }
+.znacka { filter: drop-shadow(0 0 1px var(--inkoust)) drop-shadow(0 0 1px var(--inkoust)); }
 .lem { stroke: var(--inkoust); stroke-width: 5.5; stroke-linecap: round; }
 
 .zbyva { display: flex; justify-content: space-between; gap: 1rem; margin: .5rem var(--okraj) 0; color: var(--popis); font-variant-numeric: tabular-nums; }
@@ -260,6 +271,9 @@ summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointe
 .podekovani li + li { margin-top: .35rem; }
 #symboly { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: .25rem 0 0; padding: 0; list-style: none; }
 #symboly li { display: flex; align-items: center; gap: .4rem; }
+
+/* štítek části dne a hvězdný čas se musí vejít na jeden řádek, jinak by při tahu pás poskakoval */
+@media (max-width: 23rem) { #cast-dodatek { display: none; } }
 
 @media (max-width: 22rem) {
   :root { --okraj: .6rem; }

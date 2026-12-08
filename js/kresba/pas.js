@@ -3,11 +3,12 @@
 import { prunik } from '../jadro/pruchody.js';
 import { mistni } from '../jadro/cas.js';
 import { PLANETY } from '../jadro/vecer.js';
-import { BARVY } from './symboly.js';
+import { BARVY, symbol } from './symboly.js';
 
-export const PAS = { nahore: 24, vyska: 70 };
+export const PAS = { nahore: 24, vyska: 82 };
+const ZNACKA = 14;   // místo pro značku tělesa před čarou
 
-/** navic: {viditelna, barva} přidá pod planety řádek vybraného objektu. */
+/** navic: {viditelna, druh} přidá pod planety řádek vybraného objektu. */
 export function pas(v, tz, sirka, navic = null) {
   const x = (t) => (t - v.od) / (v.do - v.od) * sirka;
   const { nahore: y, vyska: h } = PAS;
@@ -19,13 +20,18 @@ export function pas(v, tz, sirka, navic = null) {
     + plochy(v.slunce.nauticky, 'p-astronomicky') + plochy(v.slunce.noc, 'p-noc')
     + plochy(prunik(v.slunce.noc, v.mesic.nadObzorem), 'p-mesicnoc');
 
-  const radky = PLANETY.map((k) => ({ viditelna: v.telesa[k].viditelna, barva: BARVY[k] }));
+  const radky = PLANETY.map((k) => ({ viditelna: v.telesa[k].viditelna, druh: k }));
   if (navic) radky.push(navic);
-  radky.forEach(({ viditelna, barva }, i) => {
-    const py = y + (navic ? 7.5 + i * 11 : 9 + i * 13);
+  radky.forEach(({ viditelna, druh }, i) => {
+    const py = y + (navic ? 8.5 + i * 13 : 9 + i * 16);
+    let konec = 0;
     for (const [a, b] of prunik(viditelna, [[v.od, v.do]])) {
-      const d = `M${(x(a) + 2).toFixed(1)} ${py}H${(x(b) - 2).toFixed(1)}`;
-      o += `<path d="${d}" class="lem"/><path d="${d}" style="stroke:${barva}" class="cara"/>`;
+      // u levého kraje pásu nebo těsně za předchozí čarou začne čára až za značkou
+      const zacatek = Math.max(x(a), konec + ZNACKA);
+      const d = `M${(zacatek + 2).toFixed(1)} ${py}H${Math.max(zacatek + 2.1, x(b) - 2).toFixed(1)}`;
+      o += `<path d="${d}" class="lem"/><path d="${d}" style="stroke:${BARVY[druh]}" class="cara"/>`
+        + `<g class="znacka">${symbol(druh, zacatek - ZNACKA / 2, py, 0.6, 1.4)}</g>`;
+      konec = x(b);
     }
   });
 

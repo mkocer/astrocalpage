@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doIso, zIso, naHodinach } from '../js/jadro/cas.js';
-import { nadMezi, obzorMesice, vecer, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
+import { nadMezi, obzorMesice, vecer, castDne, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
@@ -280,6 +280,21 @@ test('kolik zbývá do rána a do večera', () => {
   assert.equal(text(sever, zima, '2026-12-21T15:00+01:00')[0], 'Pozorovat se dá celý den.');
 });
 
+test('část dne odpovídá výšce Slunce a Měsíci', () => {
+  const efem = new Efemerida(cti('data/polohy-2026.json')), S = pravidla.sun, videne = new Set();
+  for (const den of [8, 20]) {
+    const v = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den });
+    for (let t = v.od; t < v.do; t += 600) {
+      const { alt } = efem.poloha(v.misto, 'sun', t), cast = castDne(v, t);
+      const mesic = v.mesic.nadObzorem.some(([a, b]) => t >= a && t <= b);
+      assert.equal(cast, alt >= S.rise_set ? 'den' : alt >= S.civil ? 'obcansky' : alt >= S.nautical ? 'nauticky'
+        : alt >= S.astronomical ? 'astronomicky' : mesic ? 'mesicnoc' : 'noc');
+      videne.add(cast);
+    }
+  }
+  assert.equal(videne.size, 6);
+});
+
 test('pevný bod na obloze: Polárka, Sirius a jižní hvězda', () => {
   const efem = new Efemerida(cti('data/polohy-2026.json'));
   const v = vecer(efem, pravidla, CB, { rok: 2026, mesic: 12, den: 20 });
@@ -490,7 +505,7 @@ test('náhodná místa a noci: žádný nesmysl v textu ani v kresbě', () => {
     const t = v.od + nahoda() * (v.do - v.od), q = prubeh(e, pravidla, v, bod(o, rok)), polohy = { [o.klic]: e.poloha(v.misto, bod(o, rok), t) };
     for (const k of TELESA) polohy[k] = e.poloha(v.misto, k, t);
     const vse = [...shrnuti(v, pravidla.names, misto.tz), ...zbyva(pozorovani(v, t), t, misto.tz), obzorText(naObzoru(e, pravidla, v.misto, bod(o, rok), t), misto.tz),
-      pas(v, misto.tz, 358, { viditelna: q.viditelna, barva: 'red' }),
+      pas(v, misto.tz, 358, { viditelna: q.viditelna, druh: o.druh }),
       cifernik({ polohy, vybrane: o.klic, druhy: { [o.klic]: o.druh }, mesic: { osvetleni: 0.5, natoceni: 10, popis: '' }, udaje: [['', ''], ['', '']], sirka: 390 })].join('|');
     assert.ok(!/NaN|undefined|null|Infinity/.test(vse), `${misto.lat} ${misto.lon} ${JSON.stringify(v.datum)}`);
   }

@@ -2,12 +2,12 @@
 
 import { ROKY, efemerida, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
-import { vecer, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
+import { vecer, castDne, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
 import { normalizuj } from '../jadro/mista.js';
 import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
-import { shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
+import { CASTI_DNE, shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
@@ -181,7 +181,7 @@ function popisObjektu(polohy) {
 
 function kresliPas() {
   const sirka = $('pas').clientWidth;   // ve skrytém pohledu je nula
-  if (sirka) $('pas-kresba').innerHTML = pas(noc, misto.tz, sirka, objekt && { viditelna: objektNoc.viditelna, barva: BARVY[objekt.druh] });
+  if (sirka) $('pas-kresba').innerHTML = pas(noc, misto.tz, sirka, objekt && { viditelna: objektNoc.viditelna, druh: objekt.druh });
 }
 
 function kresliCas() {
@@ -213,6 +213,10 @@ function kresliCas() {
   $('d-vyska').textContent = stupne(p.alt);
   $('d-azimut').textContent = `${azimut(p.az)} ${smer(p.az)}`;
   $('hvezdny').textContent = hodinovyUhel(efem.mistniHvezdnyCas(noc.misto, cas));
+
+  const cast = castDne(noc, cas);
+  $('cast-dne').dataset.cast = cast;
+  [$('cast-nazev').textContent, $('cast-dodatek').textContent] = [CASTI_DNE[cast][0], CASTI_DNE[cast][1] ?? ''];
 
   const posun = posunPasma(cas, misto.tz), jine = posun !== -new Date(cas * 1000).getTimezoneOffset();
   $('pasmo').textContent = jine ? `čas místa, ${pasmoText(posun)}` : '';
