@@ -21,6 +21,7 @@ const VEDLE_SEBE = '(min-width: 60rem)';   // stejně v css/style.css
 const PORADI = [...TELESA.slice(1), 'sun'];
 
 const KOMET_V_SEZNAMU = 20;
+const SLABA_KOMETA = 6;   // mag; slabší bude i v triedru sotva vidět, protože se její světlo rozloží do plochy
 const STARE_DRAHY = 30;   // dní
 const DALEKO_OD_DRAHY = 365;   // dní od stažení, pak už poruchy planet mohou kometu posunout o hodně
 const NOVY_ZACATEK = 2 * 3600 * 1000;   // ms
@@ -95,7 +96,8 @@ function seznamKomet() {
     .map(({ draha, mag }, i) => ({
       klic: `kometa ${draha.nazev}`, nazev: draha.nazev, druh: 'comet', draha, hledat: hledatKometu(draha),
       skupina: i < KOMET_V_SEZNAMU ? 'komety' : 'ostatni',
-      popis: mag === null ? 'jasnost neznámá' : `odhad ${odhadJasnosti(mag)}`,
+      slaby: mag === null || mag > SLABA_KOMETA,
+      popis: mag === null ? 'jasnost neznámá' : `odhad ${odhadJasnosti(mag)}${mag > SLABA_KOMETA ? ', slabá' : ''}`,
       get teleso() { return kometaNoci(efem, draha, noc); },
     }));
 }
@@ -110,7 +112,7 @@ function stavKomet() {
   if (!komety) return null;
   const dni = Math.floor((ted() - komety.stazeno) / 86400);
   return `Dráhy stažené ${den(komety.stazeno, misto.tz)}${dni > STARE_DRAHY ? `, už jsou ${dni} dní staré a polohy nemusí sedět` : ''}. `
-    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Skutečná jasnost se může lišit o několik magnitud.${dalekoOdDrahy()}`;
+    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Ztlumené jsou slabší než ${SLABA_KOMETA}\u00a0mag nebo s neznámou jasností, ty nejspíš neuvidíte pořádně ani triedrem. Skutečná jasnost se může lišit o několik magnitud.${dalekoOdDrahy()}`;
 }
 
 function kresliNoc() {

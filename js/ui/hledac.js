@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 
 /**
  * stav() vrací {efem, pravidla, misto, cas, tz, vybrane, objekty, komety: text o stažení, nebo null}, kde objekt má klic, nazev, popis, druh, skupina,
- * hledat a teleso (klíč tabulky nebo pevný bod); zvoleno(klic) se zavolá po výběru,
+ * hledat, teleso (klíč tabulky nebo pevný bod) a případně slaby (řádek se ztlumí); zvoleno(klic) se zavolá po výběru,
  * stahni() stáhne dráhy komet.
  */
 export function hledac(tlacitko, stav, zvoleno, stahni) {
@@ -23,7 +23,7 @@ export function hledac(tlacitko, stav, zvoleno, stahni) {
     const radky = vyber.map((o) => ({
       ...o, ...efem.poloha(misto, o.teleso, cas), obzor: naObzoru(efem, pravidla, misto, o.teleso, cas),
     }));
-    const html = (o) => `<li><button type="button" data-klic="${o.klic}"${o.klic === vybrane ? ' aria-current="true"' : ''}>${ikona(o.druh)}`
+    const html = (o) => `<li><button type="button"${o.slaby ? ' class="slaby"' : ''} data-klic="${o.klic}"${o.klic === vybrane ? ' aria-current="true"' : ''}>${ikona(o.druh)}`
       + `<span class="nazev">${o.nazev}</span><span class="kde">${stupne(o.alt)} ${smer(o.az)}</span>`
       + `<span class="popis-objektu">${o.popis}</span><span class="kdy">${obzorText(o.obzor, tz)}</span></button></li>`;
     const presne = (a, b) => Boolean(b.presne) - Boolean(a.presne);
