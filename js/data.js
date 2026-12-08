@@ -31,6 +31,9 @@ export const efemerida = (rok) => jednou(rok, async () => new Efemerida(await js
 export async function pripravRoky(rok) {
   for (const r of [rok, rok + 1]) if (ROKY.includes(r)) await fetch(new URL(`../data/polohy-${r}.json`, import.meta.url)).catch(() => {});
 }
+/** Novy a úplňky za všechny roky, časy v sekundách. */
+export const fazeMesice = () => jednou('faze', async () => (await Promise.all(ROKY.map((r) => json(`jevy-${r}.json`))))
+  .flatMap((d) => d.moon_phases).filter((f) => f.phase === 'new' || f.phase === 'full').map((f) => ({ ...f, cas: Date.parse(f.time) / 1000 })));
 export const pravidla = () => json('pravidla.json');
 
 /** Hvězdy, deep-sky objekty a souhvězdí. */

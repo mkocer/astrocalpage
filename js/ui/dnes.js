@@ -1,13 +1,13 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
-import { ROKY, efemerida, pripravRoky, nebeskeObjekty, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
+import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, ulozeneKomety, stahniKomety, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, castDne, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
 import { normalizuj } from '../jadro/mista.js';
 import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
-import { CASTI_DNE, shrnuti, soumraky, zbyva, dobaNad, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
+import { CASTI_DNE, shrnuti, soumraky, zbyva, dobaNad, udajeMesice, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
@@ -38,6 +38,7 @@ let vpredu = 'azimut';            // která část ciferníku leží nahoře
 let objekty = [];                 // hvězdy, deep-sky objekty a souhvězdí
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
 let telesoObjektu = null;         // totéž pro výpočet polohy
+let faze = null;                  // novy a úplňky
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
 let tah, posunPasu = 0;           // posun pásu při tahu přes konec dne, v délkách pásu
 const vedlejsi = new Map();       // noci připravené pro tah: datum → {misto, efem, noc}
@@ -153,17 +154,19 @@ function casyTelesa(k) {
   };
 }
 
-/** Údaje vybraného tělesa pod pásem; u Slunce i soumraky. */
+/** Údaje vybraného tělesa pod pásem; u Slunce i soumraky, u Měsíce stáří, nov a úplněk. */
 function kresliUdaje(polohy) {
   const u = casyTelesa(vybrane), slunce = vybrane === 'sun';
   const polozky = [['východ', u.vychod], ['nejvýš', u.vrchol], ['západ', u.zapad]];
   if (!slunce) polozky.push([`nad ${pravidla.planets.min_altitude}°`, u.nad]);
-  let o = `<dl>${polozky.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  const radek = (p) => `<dl>${p.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+  let o = radek(polozky);
+  if (vybrane === 'moon' && faze) o += radek(udajeMesice(faze, noc.od, cas, misto.tz));
   if (slunce) {
     const s = soumraky(noc, misto.tz).slice(1);
-    const radek = (nazev, i) => `<tr><th scope="row">${nazev}</th>${s.map((x) => `<td>${x[i] ?? '–'}</td>`).join('')}</tr>`;
+    const soumrak = (nazev, i) => `<tr><th scope="row">${nazev}</th>${s.map((x) => `<td>${x[i] ?? '–'}</td>`).join('')}</tr>`;
     o += `<table><thead><tr><th scope="col">soumrak</th>${s.map(([n]) => `<th scope="col">${n.replace(' soumrak', '')}</th>`).join('')}</tr></thead>`
-      + `<tbody>${radek('večer', 1)}${radek('ráno', 2)}</tbody></table>`;
+      + `<tbody>${soumrak('večer', 1)}${soumrak('ráno', 2)}</tbody></table>`;
   }
   if (!pravidla.names[vybrane]) o += popisObjektu(polohy);
   // beze změny nepřekreslovat, ať tlačítka neztratí fokus a klepnutí
@@ -486,4 +489,7 @@ export async function spust() {
   ovladani();
   await nastavDen(denVecera(cas, misto.tz), cas);
   pripravRoky(new Date().getFullYear());
+  // bez fází aplikace funguje dál, jen u Měsíce chybí řádek
+  faze = await fazeMesice().catch((e) => { console.error(e); return null; });
+  if (faze && noc) kresliCas();
 }

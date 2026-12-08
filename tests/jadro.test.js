@@ -6,7 +6,7 @@ import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doIso, zIso, naHodinach } from '../js/jadro/cas.js';
 import { nadMezi, obzorMesice, vecer, castDne, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
-import { shrnuti, soumraky, zbyva, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
+import { shrnuti, soumraky, zbyva, udajeMesice, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
 import { pas } from '../js/kresba/pas.js';
@@ -396,6 +396,26 @@ test('vzdálenost Slunce v přísluní a odsluní', () => {
     return vzdalenostSlunce(km);
   });
   assert.deepEqual(text, ['147,1 mil. km', '152,1 mil. km']);
+});
+
+test('stáří Měsíce, nejbližší nov a úplněk', () => {
+  const faze = ROKY.flatMap((r) => cti(`data/jevy-${r}.json`).moon_phases).map((f) => ({ ...f, cas: iso(f.time) }));
+  const udaje = (od, cas = od) => udajeMesice(faze, iso(od), iso(cas), 'Europe/Prague');
+  // nov 9. 12. v 0:52 UTC zůstává celou noc, i když už nastal, a stáří začne od nuly
+  assert.deepEqual(udaje('2026-12-08T11:00:00Z'), [['stáří', '29,2 dne'], ['nov', '9. 12. 1:52'], ['superúplněk', '24. 12. 2:28']]);
+  assert.deepEqual(udaje('2026-12-08T11:00:00Z', '2026-12-09T03:16:00Z')[0], ['stáří', '0,1 dne']);
+  assert.deepEqual(udaje('2026-12-08T11:00:00Z', '2026-12-09T03:16:00Z')[1], ['nov', '9. 12. 1:52']);
+  // přes Nový rok, dřívější jev je první
+  assert.deepEqual(udaje('2026-12-31T11:00:00Z').map(([a]) => a), ['stáří', 'nov', 'superúplněk']);
+  assert.equal(udaje('2025-12-31T11:00:00Z')[1].join(' '), 'úplněk 3. 1. 11:03');
+  // kraje dat
+  assert.equal(udaje('2025-01-05T11:00:00Z')[0][1], '–');
+  assert.deepEqual(udaje('2035-12-31T11:00:00Z').slice(1), [['nov', '–'], ['úplněk', '–']]);
+  // stáří nikdy nepřesáhne nejdelší synodický měsíc
+  for (let t = iso('2025-02-01T00:00:00Z'); t < iso('2035-12-31T00:00:00Z'); t += 86400) {
+    const [[, s]] = udajeMesice(faze, t, t, 'UTC');
+    assert.ok(parseFloat(s.replace(',', '.')) <= 29.9, s);
+  }
 });
 
 test('datum ze systémového výběru', () => {

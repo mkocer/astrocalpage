@@ -105,6 +105,22 @@ export function den(cas, tz) {
   return `${m.den}. ${m.mesic}. ${m.rok}`;
 }
 
+/**
+ * Stáří Měsíce (dny od novu) v daném čase a nejbližší nov a úplněk od začátku zobrazené noci: [název, text].
+ * Co už data nepokrývají, je pomlčka.
+ */
+export function udajeMesice(faze, od, cas, tz) {
+  const nov = faze.filter((f) => f.phase === 'new' && f.cas <= cas).at(-1);
+  // stejné zaokrouhlení na minuty u data i hodin
+  const kdyJe = (f) => { const m = mistni(f.cas + 30, tz); return `${m.den}. ${m.mesic}. ${hodiny(f.cas, tz)}`; };
+  const dalsi = ['new', 'full'].map((druh) => ({ druh, f: faze.find((f) => f.phase === druh && f.cas >= od) }))
+    .sort((a, b) => (a.f?.cas ?? Infinity) - (b.f?.cas ?? Infinity) || 0);
+  return [
+    ['stáří', nov ? `${cislo((cas - nov.cas) / 86400, 1)} dne` : '–'],
+    ...dalsi.map(({ druh, f }) => [druh === 'new' ? 'nov' : f?.super ? 'superúplněk' : 'úplněk', f ? kdyJe(f) : '–']),
+  ];
+}
+
 /** Kdy těleso vyjde nebo zapadne, pro seznam objektů. */
 export function obzorText({ nad, zmena }, tz) {
   if (zmena === null) return nad ? 'nezapadá' : 'nevychází';

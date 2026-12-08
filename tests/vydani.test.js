@@ -18,7 +18,7 @@ test('číslo verze je v sw.js a version.js stejné', () => {
 test('seznam souborů je úplný a všechny existují', () => {
   for (const s of soubory) assert.ok(fs.existsSync(new URL(s, koren)), s);
   const skripty = fs.readdirSync(new URL('js/', koren), { recursive: true }).filter((s) => s.endsWith('.js')).map((s) => `js/${s}`);
-  for (const s of [...skripty, ...ROKY.map((r) => `data/polohy-${r}.json`), ...[...cti('js/data.js').matchAll(/json\('([^']+)'\)/g)].map((m) => `data/${m[1]}`)]) assert.ok(soubory.includes(s), `v sw.js chybí ${s}`);
+  for (const s of [...skripty, ...ROKY.flatMap((r) => [`data/polohy-${r}.json`, `data/jevy-${r}.json`]), ...[...cti('js/data.js').matchAll(/json\('([^']+)'\)/g)].map((m) => `data/${m[1]}`)]) assert.ok(soubory.includes(s), `v sw.js chybí ${s}`);
   for (const [, s] of cti('index.html').matchAll(/(?:src|href)="([^"#:]+)"/g)) assert.ok(soubory.includes(s), `v sw.js chybí ${s}`);
 });
 
