@@ -177,6 +177,8 @@ svg .jih { fill: var(--zlato); font-size: 20px; }
 
 /* pás */
 #pas { position: relative; margin: 0 var(--okraj); touch-action: pan-y; cursor: ew-resize; padding-bottom: 18px; user-select: none; -webkit-user-select: none; }
+#pas-okno { position: relative; overflow: hidden; }
+#pas-vedle { position: absolute; inset: 0; }
 #ukazatel { position: absolute; left: -1px; top: 20px; width: 2.5px; height: 92px; background: var(--zlato); pointer-events: none; }
 #ukazatel::after { content: ""; position: absolute; left: -8px; bottom: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--zlato); }
 .p-den { fill: var(--pas-den); }

@@ -13,6 +13,7 @@ import { pas } from '../kresba/pas.js';
 import { ikona, BARVY } from '../kresba/symboly.js';
 import { vyberMista } from './misto.js';
 import { hledac } from './hledac.js';
+import { tahPasu } from './tah.js';
 import { VERZE } from '../../version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +39,8 @@ let objekty = [];                 // hvězdy, deep-sky objekty a souhvězdí
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
 let telesoObjektu = null;         // totéž pro výpočet polohy
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
+let tah, posunPasu = 0;           // posun pásu při tahu přes konec dne, v délkách pásu
+const vedlejsi = new Map();       // noci připravené pro tah: datum → {misto, efem, noc}
 let pozadavek = 0;                // aby pomalejší načtení nepřepsalo novější volbu
 
 const stejnyDen = (a, b) => a.rok === b.rok && a.mesic === b.mesic && a.den === b.den;
@@ -53,6 +56,8 @@ function vychoziTeleso(polohy) {
   return nad.sort((a, b) => polohy[b].alt - polohy[a].alt)[0] ?? 'moon';
 }
 
+const nenacteno = (rok) => `Data pro rok ${rok} se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.`;
+
 async function nastavDen(datum, novyCas) {
   if (!ROKY.includes(datum.rok)) {
     chyba(`Data jsou připravená jen pro roky ${ROKY[0]} až ${ROKY[ROKY.length - 1]}.`);
@@ -66,7 +71,7 @@ async function nastavDen(datum, novyCas) {
   } catch (e) {
     console.error(e);
     if (moje !== pozadavek) return;
-    chyba(`Data pro rok ${datum.rok} se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.`);
+    chyba(nenacteno(datum.rok));
     if (noc) $('datum-vyber').value = doIso(noc.datum);
     return;
   }
@@ -74,6 +79,7 @@ async function nastavDen(datum, novyCas) {
   cas = Math.max(noc.od, Math.min(noc.do, novyCas));
   chyba('');
   $('dnes').hidden = false;
+  tah.urovnej();
   kresliNoc();
   kresliCas();
 }
@@ -193,6 +199,15 @@ function kresliPas() {
   if (sirka) $('pas-kresba').innerHTML = pas(noc, misto.tz, sirka, objekt && { viditelna: objektNoc.viditelna, druh: objekt.druh });
 }
 
+/** Ukazatel času a při tahu přes konec dne i posunutý pás s vedlejším dnem. */
+function kresliPosun() {
+  const sirka = $('pas').clientWidth, x = (podil) => `translateX(${(podil - posunPasu) * sirka}px)`;
+  $('pas-kresba').style.transform = posunPasu ? x(0) : '';
+  $('pas-vedle').hidden = !posunPasu;
+  $('pas-vedle').style.transform = x(Math.sign(posunPasu));
+  $('ukazatel').style.transform = x((cas - noc.od) / (noc.do - noc.od));
+}
+
 function kresliCas() {
   const polohy = {};
   for (const k of TELESA) polohy[k] = efem.poloha(noc.misto, k, cas);
@@ -202,7 +217,7 @@ function kresliCas() {
   const h = naHodinach(cas, misto.tz);
   $('cas').textContent = h;
   $('ted').disabled = zive;
-  $('ukazatel').style.transform = `translateX(${(cas - noc.od) / (noc.do - noc.od) * $('pas').clientWidth}px)`;
+  kresliPosun();
   $('pas').setAttribute('aria-valuenow', Math.round((cas - noc.od) / 60));
   $('pas').setAttribute('aria-valuetext', h);
 
@@ -260,6 +275,48 @@ function posunCas(novy) {
   kresliCas();
 }
 
+/** Čas z klávesnice, přes konec pásu do vedlejšího dne. */
+function posunPresDen(novy) {
+  const datum = posunDen(noc.datum, novy > noc.do ? 1 : novy < noc.od ? -1 : 0);
+  if (stejnyDen(datum, noc.datum) || !ROKY.includes(datum.rok)) { posunCas(novy); return; }
+  zive = false;
+  nastavDen(datum, novy);
+}
+
+/** Spočítá vedlejší noc dopředu, aby se pás při přechodu nezastavil. */
+async function pripravVedlejsi(smer) {
+  const datum = posunDen(noc.datum, smer), klic = doIso(datum), m = misto;
+  if (!ROKY.includes(datum.rok) || vedlejsi.get(klic)?.misto === m) return;
+  try {
+    const e = await efemerida(datum.rok);
+    ulozVedlejsi({ misto: m, efem: e, noc: vecer(e, pravidla, m, datum) });
+  } catch (e) {
+    console.error(e);
+    chyba(nenacteno(datum.rok));
+  }
+}
+
+function ulozVedlejsi(v) {
+  const klic = doIso(v.noc.datum);
+  vedlejsi.delete(klic);
+  vedlejsi.set(klic, v);
+  if (vedlejsi.size > 4) vedlejsi.delete(vedlejsi.keys().next().value);
+}
+
+/** Přejde při tahu na připravenou vedlejší noc, dosavadní zůstane na pásu vedle ní. */
+function naVedlejsi(smer) {
+  const v = vedlejsi.get(doIso(posunDen(noc.datum, smer)));
+  if (v?.misto !== misto) return false;
+  pozadavek++;
+  ulozVedlejsi({ misto, efem, noc });
+  ({ efem, noc } = v);
+  $('pas-vedle').replaceChildren(...$('pas-kresba').childNodes);
+  chyba('');
+  kresliNoc();
+  setTimeout(() => pripravVedlejsi(smer), 100);
+  return true;
+}
+
 function naTed(jineMisto = false) {
   zive = true;
   const t = ted(), datum = denVecera(t, misto.tz);
@@ -313,7 +370,7 @@ function pohled() {
     if (a.hash === `#${p}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   scrollTo(0, 0);
-  if (noc) { kresliPas(); kresliCas(); }
+  if (noc) { tah.urovnej(); kresliPas(); kresliCas(); }
 }
 
 function tabulka() {
@@ -373,19 +430,15 @@ function ovladani() {
   vyberData();
 
   const p = $('pas');
-  const podlePrstu = (e) => {
-    const r = p.getBoundingClientRect();
-    posunCas(noc.od + (e.clientX - r.left) / r.width * (noc.do - noc.od));
-  };
-  p.addEventListener('pointerdown', (e) => {
-    if (e.button) return;
-    p.setPointerCapture(e.pointerId);
-    podlePrstu(e);
+  tah = tahPasu(p, {
+    nastav: (podil, posun) => { posunPasu = posun; posunCas(noc.od + podil * (noc.do - noc.od)); },
+    posunuto: (posun) => { posunPasu = posun; kresliPosun(); },
+    priprav: pripravVedlejsi,
+    vedle: naVedlejsi,
   });
-  p.addEventListener('pointermove', (e) => { if (p.hasPointerCapture(e.pointerId)) podlePrstu(e); });
   p.addEventListener('keydown', (e) => {
     const kroky = { ArrowLeft: -300, ArrowDown: -300, ArrowRight: 300, ArrowUp: 300, PageDown: -3600, PageUp: 3600 };
-    if (e.key in kroky) posunCas(cas + kroky[e.key]);
+    if (e.key in kroky) posunPresDen(cas + kroky[e.key]);
     else if (e.key === 'Home') posunCas(noc.od);
     else if (e.key === 'End') posunCas(noc.do);
     else return;
@@ -398,7 +451,7 @@ function ovladani() {
     const nova = Math.round(z.contentRect.width);
     if (!noc || !nova || nova === sirka) return;
     sirka = nova;
-    requestAnimationFrame(() => { kresliNoc(); kresliCas(); });
+    requestAnimationFrame(() => { tah.urovnej(); kresliNoc(); kresliCas(); });
   }).observe($('dnes'));
   // překreslit s každou novou minutou
   const minuta = () => {

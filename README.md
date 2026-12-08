@@ -14,7 +14,7 @@ komet z Minor Planet Center.
 ## Ovládání
 
 - Klepnutí na symbol vybere těleso, dvě rychlá klepnutí dají dopředu půlkruh výšky nebo kolo azimutu.
-- Tah po pásu mění čas, klepnutí na datum otevře kalendář, **Teď** se vrátí k současnosti.
+- Tah po pásu mění čas, podržení prstu na kraji pásu přejede do vedlejšího dne, klepnutí na datum otevře kalendář, **Teď** se vrátí k současnosti.
 - Jméno tělesa otevře seznam **Co hledat**, název místa nahoře výběr místa, půlené kolečko zapne červený režim.
 - Podrobný popis obrazovky je v aplikaci pod otazníkem.
 
