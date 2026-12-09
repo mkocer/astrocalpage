@@ -2,7 +2,7 @@
 
 Webová aplikace pro pozorování oblohy: kde je právě planeta, hvězda, hvězdokupa nebo kometa, jak je vysoko a jak
 dlouho bude tma. Běží na **[astro.nocta.cz](https://astro.nocta.cz)**, funguje v telefonu i v počítači a dá se přidat
-na plochu jako aplikace. Data jí připravuje astronomický kalendář **astrocal**.
+na plochu jako aplikace.
 
 <p>
   <img src="snimky/kompas.png" width="260" alt="Pohled Kompas: kolo azimutu a půlkruh výšky s Jupiterem, pod nimi večerní pás s viditelností planet">
@@ -55,31 +55,10 @@ Aplikace nemá účty, vlastní server ani měření návštěvnosti, výpočty 
 komet a zapnutý červený režim zůstávají jen v zařízení. Poloha z GPS se zjišťuje jen na klepnutí a nikam se neposílá.
 Stránku hostí GitHub Pages, dráhy komet se stahují z Minor Planet Center; oba uvidí jen IP adresu.
 
-## Rozdělení práce
-
-- **astrocal** je hlavní projekt. Připravuje polohy těles, pravidla viditelnosti, objekty, místa a kontrolní výsledky.
-- **astrocalpage** (toto repo, aplikace Astro Nocta) z nich v prohlížeči počítá výšky, azimuty a časy pro zvolené místo a řeší vzhled
-  a ovládání.
-
-Data a pravidla se tady neupravují. Jejich změna se udělá v projektu astrocal a sem se přenese.
-
-## Spuštění na počítači
-
-```
-python3 -m http.server 8000
-```
-
-Stránka je pak na adrese <http://localhost:8000>.
-
 ## Testy
 
-```
-node --test tests/*.test.js
-```
-
-Testy porovnávají výpočet na webu s výsledky Skyfieldu z projektu astrocal (9 míst v Evropě, roky 2026, 2027 a 2035,
-hvězdy a objekty, vymyšlené komety).
-Potřebují Node.js 20 nebo novější, nic se neinstaluje.
+`node --test tests/*.test.js` (Node.js 20 nebo novější, nic se neinstaluje). Testy porovnávají výpočet na webu
+s výsledky knihovny Skyfield pro 9 míst v Evropě, roky 2026, 2027 a 2035, hvězdy, objekty a vymyšlené komety.
 
 ## Struktura
 
@@ -89,7 +68,7 @@ Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 | `js/kresba` | ciferník, Měsíc, večerní pás a symboly jako SVG |
 | `js/ui` | obrazovky a ovládání |
 | `js/data.js` | načítání dat, úložiště v zařízení a stažení komet |
-| `data` | data z projektu astrocal, ručně se neupravují |
+| `data` | předpočítané polohy těles, objekty, místa a pravidla viditelnosti; ručně se neupravují |
 | `ikony` | ikona aplikace a favicona, vlastní kresba |
 | `snimky` | snímky obrazovky pro tento popis, aplikace je nepoužívá |
 | `zkousky` | zkušební stránka tisku plakátu, aplikace ji nepoužívá |
@@ -102,9 +81,8 @@ v `sw.js` i ve `version.js` a nový soubor zapsat do seznamu v `sw.js`. Úplnost
 Push do větve `main` web rovnou nasadí na GitHub Pages (vlastní doména je v souboru `CNAME`). Vydání má značku podle čísla verze, třeba `v1.0.0`.
 
 Data jsou připravená pro roky 2025 až 2035. Letošní a příští rok si zařízení stáhne vždy, ostatní až při otevření,
-pak zůstanou i bez připojení. Další rok se vytvoří v projektu astrocal (`make web` se všemi roky ve `WEB_ROKY`, protože
-`objekty.json` má polohy pro každý z nich), zkopíruje do `data` a doplní do `ROKY` v `js/data.js` a do seznamu v `sw.js`.
-Test hlídá, že `ROKY` odpovídají rokům v datech.
+pak zůstanou i bez připojení. Nový rok se doplní do `ROKY` v `js/data.js` a do seznamu v `sw.js`, shodu s daty hlídá
+test.
 
 ## Inspirace
 
