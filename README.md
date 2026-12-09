@@ -1,12 +1,24 @@
-# astrocalpage
+# Astro Nocta
 
 Webová aplikace pro pozorování oblohy: kde je právě planeta, hvězda, hvězdokupa nebo kometa, jak je vysoko a jak
-dlouho bude tma. Vychází z astronomického kalendáře **astrocal** a běží na <https://mkocer.github.io/astrocalpage/>.
+dlouho bude tma. Běží na **[astro.nocta.cz](https://astro.nocta.cz)**, funguje v telefonu i v počítači a dá se přidat
+na plochu jako aplikace. Data jí připravuje astronomický kalendář **astrocal**.
 
-- **Kompas:** kolo azimutu a půlkruh výšky, fáze Měsíce, hvězdný čas a večerní pás, na kterém se posouvá čas.
-- **Noc:** soumraky, shrnutí noci, východy a západy.
-- **Co hledat:** Slunce, Měsíc a planety, hvězdy, souhvězdí, deep-sky objekty a komety.
-- Místo v Česku i v Evropě podle názvu, GPS nebo souřadnic, noční červený režim, provoz bez připojení.
+<p>
+  <img src="snimky/kompas.png" width="260" alt="Pohled Kompas: kolo azimutu a půlkruh výšky s Jupiterem, pod nimi večerní pás s viditelností planet">
+  <img src="snimky/noc.png" width="260" alt="Pohled Noc: shrnutí noci, časy soumraků a tabulka východů a západů těles">
+  <img src="snimky/cervena.png" width="260" alt="Pohled Kompas v nočním červeném režimu">
+</p>
+
+*Kompas, Noc a noční červený režim; České Budějovice 10. 1. 2027 ve 21:00, na displeji 390 × 844 bodů.*
+
+- **Kompas:** kolo azimutu ukazuje, kterým směrem těleso hledat, půlkruh výšky, jak vysoko je. Uvnitř je fáze
+  Měsíce a údaje tělesa, pod nimi večerní pás od poledne do poledne s barvami soumraků a s dobou, kdy jsou planety
+  vidět. Tahem po pásu se mění čas.
+- **Noc:** shrnutí noci několika větami, časy soumraků a tabulka východů, nejvyšších poloh a západů.
+- **Co hledat:** Slunce, Měsíc a planety, jasné hvězdy, souhvězdí, deep-sky objekty pro triedr a komety, podle toho,
+  jestli jsou nad obzorem.
+- **Místo** v Česku i v Evropě podle názvu, GPS, mapy nebo souřadnic; noční červený režim; provoz bez připojení.
 
 Web je statický (HTML, CSS, JavaScript) bez sestavování a cizích knihoven. Nic neposílá, jen na klepnutí stáhne dráhy
 komet z Minor Planet Center.
@@ -14,9 +26,20 @@ komet z Minor Planet Center.
 ## Ovládání
 
 - Klepnutí na symbol vybere těleso, dvě rychlá klepnutí dají dopředu půlkruh výšky nebo kolo azimutu.
-- Tah po pásu mění čas, podržení prstu na kraji pásu přejede do vedlejšího dne, klepnutí na datum otevře kalendář, **Teď** se vrátí k současnosti.
+- Tah po pásu mění čas, podržení prstu na kraji pásu přejede do vedlejšího dne, klepnutí na datum otevře kalendář,
+  **Teď** se vrátí k současnosti.
 - Jméno tělesa otevře seznam **Co hledat**, název místa nahoře výběr místa, půlené kolečko zapne červený režim.
-- Podrobný popis obrazovky je v aplikaci pod otazníkem.
+- U Měsíce je i jeho stáří a nejbližší nov a úplněk.
+- Podrobná nápověda je v aplikaci pod otazníkem.
+
+## Přidání na plochu
+
+- **iPhone, Safari:** Sdílet (čtverec se šipkou, v novějším iOS pod třemi tečkami) → **Přidat na plochu**.
+- **iPhone, Chrome:** Sdílet v adresním řádku → **Přidat na plochu**.
+- **Android, Chrome:** tři tečky vpravo nahoře → **Přidat na plochu** nebo **Nainstalovat aplikaci**.
+
+Po prvním otevření aplikace funguje i bez připojení. Když je připravená nová verze, nabídne ji lištou s tlačítkem
+**Načíst**.
 
 ## Přesnost a omezení
 
@@ -28,13 +51,14 @@ komet z Minor Planet Center.
 
 ## Soukromí
 
-Aplikace nemá účty ani měření návštěvnosti. Zvolené místo, stažené dráhy komet a zapnutý červený režim zůstávají jen
-v zařízení. Poloha z GPS se zjišťuje jen na klepnutí a nikam se neposílá.
+Aplikace nemá účty, vlastní server ani měření návštěvnosti, výpočty dělá prohlížeč. Zvolené místo, stažené dráhy
+komet a zapnutý červený režim zůstávají jen v zařízení. Poloha z GPS se zjišťuje jen na klepnutí a nikam se neposílá.
+Stránku hostí GitHub Pages, dráhy komet se stahují z Minor Planet Center; oba uvidí jen IP adresu.
 
 ## Rozdělení práce
 
 - **astrocal** je hlavní projekt. Připravuje polohy těles, pravidla viditelnosti, objekty, místa a kontrolní výsledky.
-- **astrocalpage** (toto repo) z nich v prohlížeči počítá výšky, azimuty a časy pro zvolené místo a řeší vzhled
+- **astrocalpage** (toto repo, aplikace Astro Nocta) z nich v prohlížeči počítá výšky, azimuty a časy pro zvolené místo a řeší vzhled
   a ovládání.
 
 Data a pravidla se tady neupravují. Jejich změna se udělá v projektu astrocal a sem se přenese.
@@ -67,6 +91,7 @@ Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 | `js/data.js` | načítání dat, úložiště v zařízení a stažení komet |
 | `data` | data z projektu astrocal, ručně se neupravují |
 | `ikony` | ikona aplikace a favicona, vlastní kresba |
+| `snimky` | snímky obrazovky pro tento popis, aplikace je nepoužívá |
 | `zkousky` | zkušební stránka tisku plakátu, aplikace ji nepoužívá |
 | `tests` | testy a kontrolní výsledky |
 
@@ -74,7 +99,7 @@ Potřebují Node.js 20 nebo novější, nic se neinstaluje.
 
 Web funguje i bez připojení, soubory drží service worker `sw.js`. Při každé změně je potřeba zvýšit číslo verze
 v `sw.js` i ve `version.js` a nový soubor zapsat do seznamu v `sw.js`. Úplnost seznamu a shodu čísel hlídají testy.
-Push do větve `main` web rovnou nasadí na GitHub Pages. Vydání má značku podle čísla verze, třeba `v1.0.0`.
+Push do větve `main` web rovnou nasadí na GitHub Pages (vlastní doména je v souboru `CNAME`). Vydání má značku podle čísla verze, třeba `v1.0.0`.
 
 Data jsou připravená pro roky 2025 až 2035. Letošní a příští rok si zařízení stáhne vždy, ostatní až při otevření,
 pak zůstanou i bez připojení. Další rok se vytvoří v projektu astrocal (`make web` se všemi roky ve `WEB_ROKY`, protože
