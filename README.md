@@ -55,35 +55,6 @@ Aplikace nemá účty, vlastní server ani měření návštěvnosti, výpočty 
 komet a zapnutý červený režim zůstávají jen v zařízení. Poloha z GPS se zjišťuje jen na klepnutí a nikam se neposílá.
 Stránku hostí GitHub Pages, dráhy komet se stahují z Minor Planet Center; oba uvidí jen IP adresu.
 
-## Testy
-
-`node --test tests/*.test.js` (Node.js 20 nebo novější, nic se neinstaluje). Testy porovnávají výpočet na webu
-s výsledky knihovny Skyfield pro 9 míst v Evropě, roky 2026, 2027 a 2035, hvězdy, objekty a vymyšlené komety.
-
-## Struktura
-
-| Složka | Obsah |
-|---|---|
-| `js/jadro` | výpočet poloh, průchodů a průběhu noci, místní čas, slovní shrnutí; bez závislosti na prohlížeči |
-| `js/kresba` | ciferník, Měsíc, večerní pás a symboly jako SVG |
-| `js/ui` | obrazovky a ovládání |
-| `js/data.js` | načítání dat, úložiště v zařízení a stažení komet |
-| `data` | předpočítané polohy těles, objekty, místa a pravidla viditelnosti; ručně se neupravují |
-| `ikony` | ikona aplikace a favicona, vlastní kresba |
-| `snimky` | snímky obrazovky pro tento popis, aplikace je nepoužívá |
-| `zkousky` | zkušební stránka tisku plakátu, aplikace ji nepoužívá |
-| `tests` | testy a kontrolní výsledky |
-
-## Vydání
-
-Web funguje i bez připojení, soubory drží service worker `sw.js`. Při každé změně je potřeba zvýšit číslo verze
-v `sw.js` i ve `version.js` a nový soubor zapsat do seznamu v `sw.js`. Úplnost seznamu a shodu čísel hlídají testy.
-Push do větve `main` web rovnou nasadí na GitHub Pages (vlastní doména je v souboru `CNAME`). Vydání má značku podle čísla verze, třeba `v1.0.0`.
-
-Data jsou připravená pro roky 2025 až 2035. Letošní a příští rok si zařízení stáhne vždy, ostatní až při otevření,
-pak zůstanou i bez připojení. Nový rok se doplní do `ROKY` v `js/data.js` a do seznamu v `sw.js`, shodu s daty hlídá
-test.
-
 ## Inspirace
 
 Hlavní pohled je inspirovaný programem [Planetarium](https://www.aho.ch/pilotplanets/) pro PalmOS (Andreas Hofer).

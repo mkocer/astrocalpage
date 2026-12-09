@@ -3,14 +3,14 @@
 | Co | Licence | Uvádějte |
 |---|---|---|
 | **Zdrojový kód** (HTML, CSS, JavaScript) | [MIT](LICENSE) | © Michal Kočer |
-| **Texty, grafika a vypočtená data kalendáře** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs) | © Michal Kočer, astrocal |
+| **Texty, grafika a vypočtená data kalendáře** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs) | © Michal Kočer, astrocal (privátní projekt) |
 
 Texty, grafiku a data smíte volně sdílet, upravovat i použít ve výuce, pokud uvedete autora a licenci.
 
 ## Převzatá díla a data
 
-Web nepoužívá cizí knihovny, písma ani obrázky. Data ve složkách `data/` a `tests/data/` připravil projekt
-astrocal z těchto zdrojů:
+Web nepoužívá cizí knihovny, písma ani obrázky. Data ve složkách `data/` a `tests/data/` připravil privátní
+projekt astrocal z těchto zdrojů:
 
 - **Efemerida JPL DE440s** (NASA/JPL) přes knihovnu [Skyfield](https://rhodesmill.org/skyfield/) (MIT).
   Samotná efemerida ani knihovna tu nejsou.
