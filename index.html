@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1D2550">
   <meta name="color-scheme" content="dark">
   <script>try { if (localStorage.getItem('astrocal-cervena') === '1') document.documentElement.dataset.rezim = 'cervena'; } catch (e) { /* bez úložiště běžné barvy */ }</script>
-  <title>astrocal – obloha dnes večer</title>
+  <title>astro.nocta.cz – obloha dnes večer</title>
   <meta name="description" content="Kde jsou dnes večer Měsíc a planety, kdy bude tma a co je vidět.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="ikony/favicon-48.png" sizes="48x48" type="image/png">
@@ -126,21 +126,52 @@
   </dialog>
 
   <dialog id="napoveda" aria-labelledby="nadpis-napovedy">
-    <div class="hlava"><h2 id="nadpis-napovedy">Jak číst obrazovku</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
+    <div class="hlava"><h2 id="nadpis-napovedy">Nápověda</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
+    <p>Aplikace ukazuje, kde na obloze právě je Slunce, Měsíc, planeta, hvězda, objekt pro triedr nebo kometa, jak vysoko a jak dlouho bude tma. Pohled <strong>Kompas</strong> slouží k hledání na obloze, pohled <strong>Noc</strong> shrnuje celou noc.</p>
     <ul id="symboly"></ul>
+
+    <h2>Ovládání</h2>
+    <p><strong>Místo</strong> změníte klepnutím na jeho název vlevo nahoře: podle polohy telefonu, podle názvu obce v Česku nebo města v Evropě, z mapy nebo zadáním souřadnic.</p>
+    <p><strong>Den</strong> posunete šipkami vedle data, klepnutím na datum otevřete kalendář. <strong>Čas</strong> nastavíte tahem po pásu, a když prst na kraji pásu podržíte, pás se rozjede do dalšího nebo předchozího dne. Tlačítko <strong>Teď</strong> vrátí aktuální čas, který pak dál běží.</p>
+    <p><strong>Těleso</strong> vyberete klepnutím na jeho symbol, na řádek tabulky v pohledu Noc nebo ze seznamu <strong>Co hledat</strong>, který otevře jméno tělesa nad kolem. V seznamu jsou tělesa, hvězdy, souhvězdí, deep-sky objekty a komety, rozdělené podle toho, jestli jsou nad obzorem, a dají se hledat podle názvu i označení.</p>
+
+    <h2>Kompas</h2>
     <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
     <p><strong>Půlkruh výšky:</strong> vlevo je obzor (0°), nahoře zenit (90°), dole nadir (−90°). Postavte telefon svisle bokem k tělesu, levým okrajem k němu, a paprsek ukáže, jak vysoko nad obzorem je. Dvěma rychlými klepnutími na půlkruh ho dáte dopředu a uvidíte celý paprsek, dvěma klepnutími na kolo se vrátí dozadu. Stačí i jedno klepnutí na údaj výška nebo azimut nahoře. Tělesa pod obzorem jsou ztlumená, a když svítí Slunce, i všechna ostatní.</p>
-    <p>Čárka na obvodu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly. Těleso vyberete klepnutím na symbol, na řádek tabulky v pohledu Noc nebo ze seznamu, který otevře jméno tělesa nad kolem.</p>
+    <p>Čárka na obvodu ukazuje přesné místo. Symboly blízkých těles se rozestoupí, aby se nepřekrývaly.</p>
     <p><strong>Uvnitř kola</strong> je rektascenze α a deklinace δ vybraného tělesa k dnešnímu ekvinokciu, jeho jasnost a vzdálenost, u hvězdokup, mlhovin a galaxií místo vzdálenosti úhlová velikost. Kotouč ukazuje fázi Měsíce a jeho natočení tak, jak ho právě vidíte na obloze.</p>
     <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
-    <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Část dne v nastaveném čase je napsaná nad pásem vlevo na stejné barvě. Barevné čáry se značkou tělesa ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Poslední čára patří vybrané hvězdě nebo objektu. Tahem po pásu měníte čas. Když prst na kraji pásu podržíte, pás se rozjede do dalšího nebo předchozího dne. Odpočet pod pásem ukazuje, kolik z nastaveného času zbývá do konce nebo začátku pozorování. Pozorovat se dá, když je Slunce víc než 6° pod obzorem, tedy od konce občanského soumraku večer do jeho začátku ráno. Pod odpočtem jsou časy vybraného tělesa, u Slunce i soumraky, u Měsíce jeho stáří, tedy dny od posledního novu, a nejbližší nov a úplněk. Superúplněk je úplněk, při kterém je Měsíc blíž než 360 000 km.</p>
-    <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
+    <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Část dne v nastaveném čase je napsaná nad pásem vlevo na stejné barvě.</p>
+    <p>Barevné čáry se značkou tělesa ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Poslední čára patří vybrané hvězdě nebo objektu.</p>
+    <p><strong>Odpočet</strong> pod pásem ukazuje, kolik z nastaveného času zbývá do konce nebo začátku pozorování. Pozorovat se dá, když je Slunce víc než 6° pod obzorem, tedy od konce občanského soumraku večer do jeho začátku ráno.</p>
+    <p>Pod odpočtem jsou <strong>časy vybraného tělesa</strong>: východ, nejvyšší poloha, západ a doba nad 10°. U Slunce jsou tam i soumraky, u Měsíce jeho stáří, tedy dny od posledního novu, a nejbližší nov a úplněk. Superúplněk je úplněk, při kterém je Měsíc blíž než 360 000 km.</p>
     <p><strong>Souhvězdí</strong> se ukazuje jako jeden bod ve svém středu, ve skutečnosti zabírá velký kus oblohy. Místo jasnosti má plochu ve čtverečních stupních. Pod údaji jsou jeho hvězdy a objekty, klepnutím je vyberete.</p>
     <p><strong>Deep-sky</strong> jsou objekty vzdáleného vesmíru, tedy hvězdokupy, mlhoviny a galaxie. V seznamu jsou ty, které jdou pozorovat i triedrem.</p>
-    <p><strong>Noční režim</strong> zapnete půleným kolečkem vedle času. Obrazovka pak svítí jen červeně, aby si oči udržely přivyknutí na tmu. Jas telefonu si k tomu stáhněte co nejníž. Klávesnici a kalendář kreslí telefon, ty červené nebudou.</p>
+    <p><strong>Komety</strong> se v seznamu objeví, až stáhnete jejich dráhy. Jasnost komety je jen odhad a slabší než 6 mag bývají i v triedru těžko vidět, proto jsou ztlumené.</p>
+    <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
+
+    <h2>Noc</h2>
+    <p>Pohled Noc shrnuje noc několika větami: kdy je tma, jestli ruší Měsíc a které planety jsou vidět. Pod tím jsou časy soumraků a tabulka těles s východem, nejvyšší polohou, západem a dobou nad 10°. Klepnutím na řádek těleso vyberete.</p>
+
+    <h2>Noční režim</h2>
+    <p>Zapnete ho půleným kolečkem vedle času. Obrazovka pak svítí jen červeně, aby si oči udržely přivyknutí na tmu. Jas telefonu si k tomu stáhněte co nejníž. Klávesnici a kalendář kreslí telefon, ty červené nebudou.</p>
+
+    <h2>Ikona na ploše telefonu</h2>
+    <p><strong>iPhone, Safari:</strong> klepněte na tlačítko Sdílet (čtverec se šipkou nahoru, v novějším iOS ho najdete pod třemi tečkami), vyberte <strong>Přidat na plochu</strong> a potvrďte.</p>
+    <p><strong>iPhone, Chrome:</strong> klepněte na tlačítko Sdílet v adresním řádku, vyberte <strong>Přidat na plochu</strong> a potvrďte.</p>
+    <p><strong>Android, Chrome:</strong> klepněte na tři tečky vpravo nahoře, vyberte <strong>Přidat na plochu</strong> nebo <strong>Nainstalovat aplikaci</strong> a potvrďte.</p>
+    <p>Aplikace se pak spouští jako samostatná ikona bez adresního řádku prohlížeče.</p>
+
+    <h2>Bez připojení a nové verze</h2>
+    <p>Po prvním otevření funguje aplikace i bez připojení. Letošní a příští rok má v zařízení vždy, ostatní roky si uloží při prvním otevření. Stažené dráhy komet zůstávají v zařízení.</p>
+    <p>Když je připravená nová verze, objeví se nahoře lišta s tlačítkem <strong>Načíst</strong>. Dokud na něj neklepnete, běží dál ta dosavadní.</p>
+
+    <h2>Soukromí</h2>
+    <p>Aplikace nemá účty ani vlastní server a nic neposílá. Výpočty dělá telefon. Zvolené místo, stažené komety a noční režim se ukládají jen v tomto zařízení a prohlížeči, poloha z GPS se použije jen pro výpočet. Stránka a data se stahují z GitHubu, který je hostí, dráhy komet na klepnutí z Minor Planet Center. Oba servery uvidí jen IP adresu, jako při každém stažení. Tlačítko Otevřít mapu při výběru místa předá mapě v telefonu souřadnice právě nastaveného místa.</p>
+
     <h2>O aplikaci</h2>
     <p>Aplikace je inspirovaná programem <a href="https://www.aho.ch/pilotplanets/">Planetarium pro PalmOS</a>, jehož autorem je Andreas Hofer. Z něj pochází nápad ukázat směr na kole azimutu a výšku na půlkruhu. Kresba, výpočty i program jsou vlastní.</p>
-    <p><strong>Období:</strong> efemeridy Slunce, Měsíce a planet a polohy hvězd a objektů pokrývají roky <span id="obdobi"></span>. Letošní a příští rok má aplikace v zařízení, ostatní stáhne při prvním otevření. Pro komety tak dlouhý rozsah neplatí: jejich dráhy stárnou, proto je před pozorováním stáhněte znovu.</p>
+    <p><strong>Období:</strong> efemeridy Slunce, Měsíce a planet a polohy hvězd a objektů pokrývají roky <span id="obdobi"></span>. Pro komety tak dlouhý rozsah neplatí: jejich dráhy stárnou, proto je před pozorováním stáhněte znovu.</p>
     <p>Za data a nástroje děkujeme:</p>
     <ul class="podekovani">
       <li><a href="https://ssd.jpl.nasa.gov/planets/eph_export.html">JPL DE440s</a>, efemerida Slunce, Měsíce a planet (NASA/JPL)</li>

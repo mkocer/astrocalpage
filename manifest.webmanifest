@@ -1,6 +1,6 @@
 {
-  "name": "astrocal – obloha dnes večer",
-  "short_name": "astrocal",
+  "name": "astro.nocta.cz – obloha dnes večer",
+  "short_name": "astro.nocta",
   "description": "Kde jsou Měsíc a planety, kdy bude tma a co je vidět.",
   "lang": "cs",
   "start_url": "./",
