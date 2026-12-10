@@ -42,6 +42,8 @@ export const nebeskeObjekty = () => jednou('objekty', async () => objekty(await 
 /** Hvězdy do 6 mag s maticemi pro roky a čáry souhvězdí, pro pohled Skyview. */
 export const hvezdy6 = () => jednou('hvezdy6', () => json('hvezdy-6.json'));
 export const caryHvezd = () => jednou('cary', () => json('souhvezdi-cary.json'));
+/** Hvězdy 6–7,5 mag (490 kB), až při přiblížení. */
+export const hvezdy7 = () => jednou('hvezdy7', () => json('hvezdy-7.json'));
 
 export const ceskeObce = () => jednou('cr', async () => obceCr(await json('mista-cr.json')));
 

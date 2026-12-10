@@ -15,8 +15,9 @@ na plochu jako aplikace.
 - **Kompas:** kolo azimutu ukazuje, kterým směrem těleso hledat, půlkruh výšky, jak vysoko je. Uvnitř je fáze
   Měsíce a údaje tělesa, pod nimi večerní pás od poledne do poledne s barvami soumraků a s dobou, kdy jsou planety
   vidět. Tahem po pásu se mění čas.
-- **Skyview:** mapa celé oblohy nad vámi s hvězdami, čarami a názvy souhvězdí, objekty pro triedr, Měsícem
-  a planetami. Klepnutím se vybírá, tahem po pásu se obloha otáčí s časem.
+- **Skyview:** mapa celé oblohy, nebo výřez s obzorem dole, který se posouvá prstem a přibližuje až na hvězdy
+  do 7,5 mag pro triedr. Čáry a názvy souhvězdí, objekty, Měsíc a planety, kruhy zorného pole triedru a šipka
+  k vybranému tělesu.
 - **Noc:** shrnutí noci několika větami, časy soumraků a tabulka východů, nejvyšších poloh a západů.
 - **Co hledat:** Slunce, Měsíc a planety, jasné hvězdy, souhvězdí, deep-sky objekty pro triedr a komety, podle toho,
   jestli jsou nad obzorem.

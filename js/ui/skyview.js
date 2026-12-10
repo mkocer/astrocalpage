@@ -1,73 +1,118 @@
-// Pohled Skyview: mapa celé oblohy na plátně (canvas). Hvězdy, čáry a názvy souhvězdí, objekty, Slunce, Měsíc a planety.
+// Pohled Skyview: mapa oblohy na plátně (canvas). Celá obloha v kruhu, nebo výřez s obzorem dole,
+// který se posouvá tahem a přibližuje dvěma prsty, kolečkem nebo tlačítky.
 // Čas, místo a vybrané těleso dodává dnes.js; klepnutí vybere těleso, objekt nebo souhvězdí.
 
-import { hvezdy6, caryHvezd } from '../data.js';
+import { hvezdy6, hvezdy7, caryHvezd } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
-import { katalog, naDatum, caryZeSouboru, caryNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu } from '../jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, caryNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
-const NEJVETSI = 560;       // px, větší kruh by se na počítači nevešel s pásem
+const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
 const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso ještě vybere
 const POPSANE = 1.6;        // mag, pojmenované hvězdy jasnější než tohle mají jméno, když se vejde
 const OBJEKTY_DO = 6;       // mag, slabší deep-sky objekty se na celé obloze nekreslí
-const SVETOVE_STRANY = [['S', 0], ['V', 90], ['J', 180], ['Z', 270]];
+const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 = celá obloha
+const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
+const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
+const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
+const STRANY = [['S', 0], ['SV', 45], ['V', 90], ['JV', 135], ['J', 180], ['JZ', 225], ['Z', 270], ['SZ', 315]];
 
 const css = () => getComputedStyle(document.documentElement);
 /** Barva z proměnné CSS; BARVY mají tvar var(--t-…). */
 const barva = (s, v) => s.getPropertyValue(v.startsWith('var(') ? v.slice(4, -1) : v).trim();
+const omez = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export function skyview(obal, vyber) {
   const platno = document.createElement('canvas');
   platno.setAttribute('role', 'img');
-  obal.replaceChildren(platno);
+  const tlacitko = (text, popis, akce) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sipka';
+    b.textContent = text;
+    b.setAttribute('aria-label', popis);
+    b.addEventListener('click', akce);
+    return b;
+  };
+  const ovladani = document.createElement('div');
+  ovladani.className = 'sky-ovladani';
+  const celaB = tlacitko('Celá', 'Celá obloha', () => { pohled = { ...pohled, pole: 180 }; prekresli(); });
+  const vybraneB = tlacitko('◎', 'Natočit na vybrané', () => naVybrane());
+  const triedrB = tlacitko('Triedr', 'Kruhy zorného pole triedru', () => { triedr = !triedr; prekresli(); });
+  const mensiB = tlacitko('−', 'Oddálit', () => priblizit(KROK));
+  const vetsiB = tlacitko('+', 'Přiblížit', () => priblizit(1 / KROK));
+  const poleT = document.createElement('span');
+  poleT.className = 'sky-pole';
+  ovladani.append(celaB, vybraneB, triedrB, poleT, mensiB, vetsiB);
+  obal.replaceChildren(platno, ovladani);
 
-  let kat = null, cary = null, nacitani = null, chybaDat = false;
-  let rokDat = null, hvezdyRoku = null, caryRoku = null;
-  let posledni = null, zasahy = [];
+  let kat = null, kat7 = null, cary = null, nacitani = null, nacitani7 = null, chybaDat = false;
+  let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null;
+  let posledni = null, zasahy = [], vybranyBod = null;
+  let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false;
+
+  const cela = () => pohled.pole >= POLE[1];
 
   function nacti() {
     nacitani ??= Promise.all([hvezdy6(), caryHvezd()]).then(([h, c]) => {
       kat = katalog(h);
       cary = caryZeSouboru(c);
-      if (posledni) kresli(posledni);
-    }).catch((e) => { console.error(e); chybaDat = true; nacitani = null; if (posledni) kresli(posledni); });
+      prekresli();
+    }).catch((e) => { console.error(e); chybaDat = true; nacitani = null; prekresli(); });
+  }
+  function nacti7() {
+    nacitani7 ??= hvezdy7().then((h) => { kat7 = katalog(h); hvezdy7Roku = null; prekresli(); })
+      .catch((e) => { console.error(e); nacitani7 = null; });
   }
 
   function proRok(rok) {
-    if (rokDat === rok) return;
-    const m = kat.matice[rok];
-    hvezdyRoku = naDatum(kat, m);
-    caryRoku = caryNaDatum(cary, m);
-    rokDat = rok;
+    if (rokDat !== rok) {
+      const m = kat.matice[rok];
+      hvezdyRoku = naDatum(kat, m);
+      caryRoku = caryNaDatum(cary, m);
+      hvezdy7Roku = null;
+      rokDat = rok;
+    }
+    if (kat7 && !hvezdy7Roku) hvezdy7Roku = naDatum(kat7, kat.matice[rok]);
   }
 
-  /** stav: {misto, hvezdnyCas, rok, polohy, nazvy, vybrane, objekty, vybranyObjekt, den} */
+  let snimek = 0;
+  /** Překreslí nejvýš jednou za snímek obrazovky (tah a dva prsty posílají události častěji). */
+  function prekresli() {
+    if (!posledni || snimek) return;
+    snimek = requestAnimationFrame(() => { snimek = 0; kresli(posledni); });
+  }
+
+  /** stav: {misto, hvezdnyCas, rok, polohy, nazvy, vybrane, objekty, druhy} */
   function kresli(stav) {
     posledni = stav;
-    const sirka = Math.min(obal.clientWidth, NEJVETSI);
-    if (!sirka) return;
+    const d = Math.min(obal.clientWidth, NEJVETSI);
+    if (!d) return;
     if (!kat && !chybaDat) nacti();
-    const dpr = devicePixelRatio || 1, d = sirka;
+    const dpr = devicePixelRatio || 1;
     if (platno.width !== Math.round(d * dpr)) {
       platno.width = Math.round(d * dpr);
       platno.height = Math.round(d * dpr);
-      platno.style.width = platno.style.height = `${d}px`;
+      platno.style.width = `${d}px`;
     }
     const c = platno.getContext('2d'), s = css();
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, d, d);
+    const celaObloha = cela();
     const R = d / 2 - 2, stred = d / 2;
-    const pole = 180, mez = mezPole(pole);
-    const promitni = promitani({ alt: 90, az: 180, pole, sirka: 2 * R });
+    const { alt, az, pole } = celaObloha ? { alt: 90, az: 180, pole: 180 } : pohled;
+    const mez = mezPole(pole);
+    if (mez > 6 && !kat7) nacti7();
+    const promitni = promitani({ alt, az, pole, sirka: celaObloha ? 2 * R : d });
     const obz = obzorovy(stav.misto, stav.hvezdnyCas);
     const bod = (v) => { const p = promitni(v); return p && [stred + p[0], stred + p[1]]; };
+    const naMape = (p) => p && (celaObloha ? Math.hypot(p[0] - stred, p[1] - stred) < R + 10 : p[0] > -20 && p[0] < d + 20 && p[1] > -20 && p[1] < d + 20);
     const pismo = getComputedStyle(document.body).fontFamily;
     zasahy = [];
 
-    // obloha
     c.save();
     c.beginPath();
-    c.arc(stred, stred, R, 0, 2 * Math.PI);
+    if (celaObloha) c.arc(stred, stred, R, 0, 2 * Math.PI); else c.rect(0, 0, d, d);
     c.fillStyle = barva(s, '--hlubina');
     c.fill();
     c.clip();
@@ -75,11 +120,7 @@ export function skyview(obal, vyber) {
     // kružnice výšky 30° a 60°
     c.strokeStyle = barva(s, '--radek');
     c.lineWidth = 1;
-    for (const h of [30, 60]) {
-      c.beginPath();
-      c.arc(stred, stred, 2 * promitni.meritko * Math.tan((90 - h) / 2 * RAD), 0, 2 * Math.PI);
-      c.stroke();
-    }
+    for (const h of [30, 60]) kruznice(c, kruzniceVysky(promitni, h), stred, d);
 
     if (kat) {
       proRok(stav.rok);
@@ -91,7 +132,7 @@ export function skyview(obal, vyber) {
         let pred = null;
         for (const v of l) {
           const o = obz(...v), p = o[2] > -0.3 ? bod(o) : null;
-          if (p && pred) c.lineTo(...p); else if (p) c.moveTo(...p);
+          if (p && pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) < 2 * d) c.lineTo(...p); else if (p) c.moveTo(...p);
           pred = p;
         }
       }
@@ -99,76 +140,143 @@ export function skyview(obal, vyber) {
 
       // hvězdy od nejjasnější po mez
       c.fillStyle = barva(s, '--t-star');
-      for (let i = 0; i < kat.n && kat.mag[i] <= mez; i++) {
-        const o = obz(hvezdyRoku[3 * i], hvezdyRoku[3 * i + 1], hvezdyRoku[3 * i + 2]);
-        if (o[2] < 0) continue;
-        const p = bod(o);
-        c.globalAlpha = Math.min(1, 0.45 + 0.3 * (mez - kat.mag[i]));
-        c.beginPath();
-        c.arc(p[0], p[1], polomerHvezdy(kat.mag[i], mez), 0, 2 * Math.PI);
-        c.fill();
-      }
+      const hvezdy = (k, xyz) => {
+        for (let i = 0; i < k.n && k.mag[i] <= mez; i++) {
+          const o = obz(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
+          if (o[2] < 0) continue;
+          const p = bod(o);
+          if (!naMape(p)) continue;
+          c.globalAlpha = Math.min(1, 0.45 + 0.3 * (mez - k.mag[i]));
+          c.beginPath();
+          c.arc(p[0], p[1], polomerHvezdy(k.mag[i], mez), 0, 2 * Math.PI);
+          c.fill();
+        }
+      };
+      hvezdy(kat, hvezdyRoku);
+      if (mez > 6 && kat7 && hvezdy7Roku) hvezdy(kat7, hvezdy7Roku);
       c.globalAlpha = 1;
     }
 
+    // země pod obzorem (ve výřezu) a obzor
+    const obzor = kruzniceVysky(promitni, 0);
+    if (!celaObloha && obzor) {
+      const nadir = promitni([0, 0, -1]);
+      c.beginPath();
+      if (obzor.primka) {
+        const [a, b] = obzor.primka.map(([x, y]) => [stred + x, stred + y]);
+        const smer = [b[0] - a[0], b[1] - a[1]], delka = Math.hypot(...smer), u = [smer[0] / delka * 4 * d, smer[1] / delka * 4 * d];
+        let n = [-u[1], u[0]];
+        const test = nadir ?? promitni(zVyskyAzimutu(-30, az));
+        if (test && (test[0] + stred - a[0]) * n[0] + (test[1] + stred - a[1]) * n[1] < 0) n = [-n[0], -n[1]];
+        c.moveTo(a[0] - u[0], a[1] - u[1]);
+        c.lineTo(a[0] + u[0], a[1] + u[1]);
+        c.lineTo(a[0] + u[0] + n[0], a[1] + u[1] + n[1]);
+        c.lineTo(a[0] - u[0] + n[0], a[1] - u[1] + n[1]);
+      } else {
+        const uvnitr = nadir && Math.hypot(nadir[0] - obzor.x, nadir[1] - obzor.y) < obzor.r;
+        if (!uvnitr) c.rect(-d, -d, 3 * d, 3 * d);
+        c.arc(stred + obzor.x, stred + obzor.y, obzor.r, 0, 2 * Math.PI, !uvnitr);
+      }
+      c.fillStyle = barva(s, '--zem');
+      c.fill('evenodd');
+      c.strokeStyle = barva(s, '--nauticky');
+      c.lineWidth = 1.3;
+      kruznice(c, obzor, stred, d);
+    }
+
     // souhvězdí, objekty a pojmenované hvězdy z objekty.json (polohy k datu)
-    const nadObzorem = (o) => {
+    const naObloze = (o) => {
       const [ra, dec] = o.pos[stav.rok], a = ra * RAD, dd = dec * RAD;
       const v = obz(Math.cos(dd) * Math.cos(a), Math.cos(dd) * Math.sin(a), Math.sin(dd));
-      return v[2] >= 0 ? bod(v) : null;
+      if (v[2] < 0) return null;
+      const p = bod(v);
+      return naMape(p) ? p : null;
     };
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    const popisky = [];
+    const popisky = [], obsazeno = [];
+    const velke = pole <= 60;   // při přiblížení víc popisků a větší symboly objektů
     for (const o of stav.objekty) {
-      const p = nadObzorem(o);
+      const p = naObloze(o);
       if (!p) continue;
       if (o.druh === 'constellation') {
         popisky.push({ text: o.nazev, x: p[0], y: p[1], kotva: 'center', barva: BARVY.constellation, alfa: 0.75, poradi: 3 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1.5 });
       } else if (o.druh === 'star') {
-        if (o.mag <= POPSANE) popisky.push({ text: o.nazev, x: p[0] + 5, y: p[1], kotva: 'left', barva: '--popis', alfa: 1, poradi: 2 + o.mag / 10 });
+        if (o.mag <= (velke ? 4 : POPSANE)) popisky.push({ text: o.nazev, x: p[0] + 5, y: p[1], kotva: 'left', barva: '--popis', alfa: 1, poradi: 2 + o.mag / 10 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
-      } else if (o.mag <= OBJEKTY_DO || o.klic === stav.vybrane) {
-        symbol(c, s, o.druh, p, 0.45, 1.3);
+      } else if (o.mag <= OBJEKTY_DO || velke || o.klic === stav.vybrane) {
+        symbol(c, s, o.druh, p, velke ? 0.65 : 0.45, 1.3);
+        if (velke) popisky.push({ text: o.oznaceni[0] ?? o.nazev, x: p[0] + 9, y: p[1], kotva: 'left', barva: BARVY[o.druh], alfa: 0.9, poradi: 2.5 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
       }
     }
 
     // Slunce, Měsíc, planety a vybraná kometa
-    const obsazeno = [];
     for (const [k, p0] of Object.entries(stav.polohy)) {
       if (p0.alt < 0) continue;
       const p = bod(zVyskyAzimutu(p0.alt, p0.az)), druh = stav.druhy[k] ?? k;
-      if (druh !== k && druh !== 'comet') continue;   // objekty už jsou nakreslené
-      symbol(c, s, druh, p, k === 'sun' || k === 'moon' ? 0.75 : 0.6, 1.6);
+      if ((druh !== k && druh !== 'comet') || !naMape(p)) continue;   // objekty už jsou nakreslené
+      symbol(c, s, druh, p, (k === 'sun' || k === 'moon' ? 0.75 : 0.6) * (velke ? 1.3 : 1), 1.6);
+      if (velke && druh !== 'comet') popisky.push({ text: stav.nazvy(k), x: p[0] + 13, y: p[1], kotva: 'left', barva: BARVY[k], alfa: 1, poradi: 1 });
       zasahy.push({ k, x: p[0], y: p[1], vaha: 0.8 });
       obsazeno.push([p[0] - 8, p[1] - 8, p[0] + 8, p[1] + 8]);
     }
 
+    // kruhy triedru kolem středu výřezu
+    if (triedr && !celaObloha) {
+      c.strokeStyle = barva(s, '--zlato');
+      c.fillStyle = barva(s, '--zlato');
+      c.lineWidth = 1.2;
+      c.setLineDash([5, 4]);
+      c.font = `11px ${pismo}`;
+      c.textAlign = 'left';
+      TRIEDRY.forEach(([u, text], i) => {
+        const r = 2 * promitni.meritko * Math.tan(u / 4 * RAD), sm = i ? -1 : 1;   // menší kruh popsaný dole, větší nahoře
+        c.beginPath();
+        c.arc(stred, stred, r, 0, 2 * Math.PI);
+        c.stroke();
+        const x = stred + r * 0.72 + 4, y = stred + sm * (r * 0.72 + 6);
+        c.fillText(`${text} ${u}°`, x, y);
+        obsazeno.push([x - 2, y - 7, x + 70, y + 7]);
+      });
+      c.setLineDash([]);
+      c.textAlign = 'center';
+    }
+
     // vybrané má jméno vždy, ostatní popisky jen tam, kde se nepřekrývají
     const v = stav.polohy[stav.vybrane];
-    if (v && v.alt >= 0) {
-      const p = bod(zVyskyAzimutu(v.alt, v.az));
+    vybranyBod = v ? zVyskyAzimutu(v.alt, v.az) : null;
+    const pv = v && v.alt >= 0 && bod(vybranyBod);
+    if (pv && naMape(pv)) {
       c.strokeStyle = barva(s, '--zlato');
       c.lineWidth = 1.8;
       c.beginPath();
-      c.arc(p[0], p[1], 12, 0, 2 * Math.PI);
+      c.arc(pv[0], pv[1], 12, 0, 2 * Math.PI);
       c.stroke();
-      const vpravo = p[0] > d - 90;
-      popisky.push({ text: stav.nazvy(stav.vybrane), x: p[0] + (vpravo ? -16 : 16), y: p[1], kotva: vpravo ? 'right' : 'left', barva: '--zlato', alfa: 1, poradi: 0, tucne: true });
-      obsazeno.push([p[0] - 12, p[1] - 12, p[0] + 12, p[1] + 12]);
+      const vpravo = pv[0] > d - 90;
+      popisky.push({ text: stav.nazvy(stav.vybrane), x: pv[0] + (vpravo ? -16 : 16), y: pv[1], kotva: vpravo ? 'right' : 'left', barva: '--zlato', alfa: 1, poradi: 0, tucne: true });
+      obsazeno.push([pv[0] - 12, pv[1] - 12, pv[0] + 12, pv[1] + 12]);
+    } else if (v && !celaObloha) {
+      sipka(c, s, promitni, vybranyBod, stred, d, stav.nazvy(stav.vybrane), pismo, obsazeno);
     }
-    for (const [, az] of SVETOVE_STRANY) {
-      const [x, y] = bod(zVyskyAzimutu(4, az));
-      obsazeno.push([x - 9, y - 10, x + 9, y + 10]);
+
+    // světové strany na obzoru
+    const strany = [];
+    for (const [t, a] of STRANY) {
+      if (celaObloha && t.length > 1) continue;
+      const p = bod(zVyskyAzimutu(celaObloha ? 4 : 2, a));
+      if (!p || !naMape(p) || p[0] < 8 || p[0] > d - 8 || p[1] < 8 || p[1] > d - 8) continue;
+      strany.push([t, a, p]);
+      obsazeno.push([p[0] - 10, p[1] - 10, p[0] + 10, p[1] + 10]);
     }
+
     popisky.sort((a, b) => a.poradi - b.poradi);
     for (const l of popisky) {
       c.font = `${l.tucne ? '600 13px' : '11px'} ${pismo}`;
       const w = c.measureText(l.text).width, x0 = l.kotva === 'left' ? l.x : l.kotva === 'right' ? l.x - w : l.x - w / 2;
       const box = [x0 - 2, l.y - 7, x0 + w + 2, l.y + 7];
-      const venku = [box[0], box[2]].some((x) => Math.hypot(x - stred, l.y - stred) > R - 2);
+      const venku = celaObloha ? [box[0], box[2]].some((x) => Math.hypot(x - stred, l.y - stred) > R - 2) : box[0] < 2 || box[2] > d - 2;
       if (l.poradi > 0 && (venku || obsazeno.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3]))) continue;
       obsazeno.push(box);
       c.globalAlpha = l.alfa;
@@ -178,30 +286,113 @@ export function skyview(obal, vyber) {
     }
     c.globalAlpha = 1;
     c.textAlign = 'center';
+    c.font = `600 ${celaObloha ? 15 : 14}px ${pismo}`;
+    for (const [t, a, p] of strany) {
+      c.fillStyle = barva(s, a === 180 ? '--zlato' : '--popis');
+      c.fillText(t, ...p);
+    }
     c.restore();
 
-    // obzor a světové strany
-    c.strokeStyle = barva(s, '--nauticky');
-    c.lineWidth = 1.3;
-    c.beginPath();
-    c.arc(stred, stred, R, 0, 2 * Math.PI);
-    c.stroke();
-    c.font = `600 15px ${pismo}`;
-    for (const [t, az] of SVETOVE_STRANY) {
-      const p = bod(zVyskyAzimutu(4, az));
-      c.fillStyle = barva(s, az === 180 ? '--zlato' : '--popis');
-      c.fillText(t, ...p);
+    if (celaObloha) {
+      c.strokeStyle = barva(s, '--nauticky');
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.arc(stred, stred, R, 0, 2 * Math.PI);
+      c.stroke();
     }
     if (chybaDat) {
       c.font = `13px ${pismo}`;
       c.fillStyle = barva(s, '--popis');
       c.fillText('Hvězdy se nepodařilo načíst.', stred, stred);
     }
-    platno.setAttribute('aria-label', `Mapa celé oblohy: uprostřed zenit, sever nahoře, východ vlevo, jih dole. Vybráno: ${stav.nazvy(stav.vybrane)}${v && v.alt < 0 ? ', pod obzorem' : ''}.`);
+
+    // ovládání a popis pro čtečku; na celé obloze tah posouvá stránku, ve výřezu mapu
+    platno.style.touchAction = celaObloha ? 'pan-y' : 'none';
+    celaB.hidden = vybraneB.hidden = triedrB.hidden = celaObloha;
+    triedrB.setAttribute('aria-pressed', triedr);
+    mensiB.disabled = celaObloha;
+    vetsiB.disabled = pohled.pole <= POLE[0];
+    poleT.textContent = celaObloha ? '' : `${Math.round(pole)}°`;
+    const smer = vyskaAzimut(zVyskyAzimutu(alt, az));
+    const kde = celaObloha ? 'celá obloha: uprostřed zenit, sever nahoře, východ vlevo, jih dole'
+      : `výřez ${Math.round(pole)}° směrem ${STRANY[Math.round(smer.az / 45) % 8][0]}, výška ${Math.round(alt)}°`;
+    platno.setAttribute('aria-label', `Mapa oblohy, ${kde}. Vybráno: ${stav.nazvy(stav.vybrane)}${v && v.alt < 0 ? ', pod obzorem' : ''}.`);
   }
 
+  /** Přiblíží (f < 1) nebo oddálí; z celé oblohy začne výřezem na vybrané, nebo na jih. */
+  function priblizit(f) {
+    if (cela()) {
+      if (f > 1) return;
+      const v = posledni?.polohy[posledni.vybrane];
+      pohled = v && v.alt > 0 ? { alt: omez(v.alt, 0, 90), az: v.az, pole: 120 } : { alt: 35, az: 180, pole: 120 };
+    } else {
+      pohled = { ...pohled, pole: omez(pohled.pole * f, POLE[0], POLE[1]) };
+    }
+    prekresli();
+  }
+
+  function naVybrane() {
+    const v = posledni?.polohy[posledni.vybrane];
+    if (!v) return;
+    pohled = { ...pohled, alt: omez(v.alt, -10, 90), az: v.az, pole: cela() ? 60 : pohled.pole };
+    prekresli();
+  }
+
+  // tah posouvá výřez, dva prsty přibližují; na celé obloze tah posouvá stránku
+  const prsty = new Map();
+  let zacatek = null, potahnuto = false;
+  platno.addEventListener('pointerdown', (e) => {
+    prsty.set(e.pointerId, [e.clientX, e.clientY]);
+    if (prsty.size === 1) potahnuto = false;
+    zacatek = { pohled: { ...pohled }, prsty: new Map(prsty) };
+    if (!cela() || prsty.size === 2) try { platno.setPointerCapture(e.pointerId); } catch { /* prst už zmizel */ }
+  });
+  platno.addEventListener('pointermove', (e) => {
+    if (!prsty.has(e.pointerId) || !zacatek) return;
+    prsty.set(e.pointerId, [e.clientX, e.clientY]);
+    const d = Math.min(obal.clientWidth, NEJVETSI);
+    if (prsty.size >= 2 && zacatek.prsty.size >= 2) {
+      const [a, b] = [...prsty.values()], [a0, b0] = [...zacatek.prsty.values()];
+      const f = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) / Math.max(10, Math.hypot(b[0] - a[0], b[1] - a[1]));
+      const zp = zacatek.pohled.pole >= POLE[1] ? { alt: 90, az: 180, pole: 180 } : zacatek.pohled;
+      pohled = { ...zp, pole: omez(zp.pole * f, POLE[0], POLE[1]) };
+      potahnuto = true;
+      prekresli();
+      return;
+    }
+    if (cela() || zacatek.prsty.size !== 1) return;
+    const [x0, y0] = zacatek.prsty.values().next().value;
+    const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (!potahnuto && Math.hypot(dx, dy) < POHYB) return;
+    potahnuto = true;
+    const k = d / 2 / (2 * Math.tan(zacatek.pohled.pole / 4 * RAD));   // px na radián ve středu
+    pohled = {
+      ...zacatek.pohled,
+      az: ((zacatek.pohled.az - dx / k / RAD / Math.max(0.2, Math.cos(zacatek.pohled.alt * RAD))) % 360 + 360) % 360,
+      alt: omez(zacatek.pohled.alt + dy / k / RAD, -20, 90),
+    };
+    prekresli();
+  });
+  const konec = (e) => {
+    prsty.delete(e.pointerId);
+    // po zvednutí jednoho ze dvou prstů pokračuje tah od nové polohy
+    zacatek = prsty.size ? { pohled: { ...pohled }, prsty: new Map(prsty) } : null;
+  };
+  platno.addEventListener('pointerup', konec);
+  platno.addEventListener('pointercancel', konec);
+  platno.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (cela() && e.deltaY > 0) return;
+    if (cela()) { priblizit(1 / KROK); return; }
+    pohled = { ...pohled, pole: omez(pohled.pole * Math.exp(e.deltaY * 0.0015), POLE[0], POLE[1]) };
+    prekresli();
+  }, { passive: false });
+
   platno.addEventListener('click', (e) => {
-    const r = platno.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (potahnuto) { potahnuto = false; return; }
+    // plátno může CSS zmenšit (max-width), zásahy jsou v jeho vlastních px
+    const r = platno.getBoundingClientRect(), m = platno.clientWidth ? platno.width / (devicePixelRatio || 1) / r.width : 1;
+    const x = (e.clientX - r.left) * m, y = (e.clientY - r.top) * m;
     let nej = null, vzd = DOSAH;
     for (const z of zasahy) {
       const dd = Math.hypot(z.x - x, z.y - y) * z.vaha;
@@ -210,9 +401,54 @@ export function skyview(obal, vyber) {
     if (nej) vyber(nej.k);
   });
   // noční režim mění barvy v CSS, plátno je musí nakreslit znovu
-  new MutationObserver(() => { if (posledni) kresli(posledni); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
+  new MutationObserver(() => prekresli()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
 
-  return { kresli };
+  return { kresli, naVybrane, celaObloha: cela };
+}
+
+/** Kružnice nebo přímka z kruzniceVysky. */
+function kruznice(c, k, stred, d) {
+  if (!k) return;
+  c.beginPath();
+  if (k.primka) {
+    const [a, b] = k.primka, u = [b[0] - a[0], b[1] - a[1]], n = Math.hypot(...u) || 1, f = 4 * d / n;
+    c.moveTo(stred + a[0] - u[0] * f, stred + a[1] - u[1] * f);
+    c.lineTo(stred + a[0] + u[0] * f, stred + a[1] + u[1] * f);
+  } else c.arc(stred + k.x, stred + k.y, k.r, 0, 2 * Math.PI);
+  c.stroke();
+}
+
+/** Šipka na okraji výřezu ke vybranému tělesu, které je mimo výřez nebo pod obzorem. */
+function sipka(c, s, promitni, cil, stred, d, nazev, pismo, obsazeno) {
+  const p = promitni(cil);
+  let smer;
+  if (p) smer = p;
+  else {
+    // za zády: směr podle průmětu na rovinu displeje, obrácený, aby šipka vedla kratší cestou
+    const q = promitni([cil[0] * -1, cil[1] * -1, cil[2] * -1]);
+    smer = q ? [-q[0], -q[1]] : [0, -1];
+  }
+  const delka = Math.hypot(...smer) || 1, u = [smer[0] / delka, smer[1] / delka];
+  const t = Math.min(Math.abs((d / 2 - 26) / (u[0] || 1e-9)), Math.abs((d / 2 - 26) / (u[1] || 1e-9)));
+  const x = stred + u[0] * t, y = stred + u[1] * t, uhel = Math.atan2(u[1], u[0]);
+  c.save();
+  c.translate(x, y);
+  c.rotate(uhel);
+  c.fillStyle = barva(s, '--zlato');
+  c.beginPath();
+  c.moveTo(14, 0);
+  c.lineTo(-4, -8);
+  c.lineTo(-4, 8);
+  c.closePath();
+  c.fill();
+  c.restore();
+  c.font = `600 13px ${pismo}`;
+  c.fillStyle = barva(s, '--zlato');
+  c.textAlign = x > stred ? 'right' : 'left';
+  const tx = x + (x > stred ? -18 : 18), ty = y + (y > stred ? -16 : 16);
+  c.fillText(nazev, tx, ty);
+  obsazeno.push([Math.min(tx, x) - 80, ty - 9, Math.max(tx, x) + 80, ty + 9]);
+  c.textAlign = 'center';
 }
 
 /** Astronomický symbol na plátně, stejný tah jako v SVG. */

@@ -13,7 +13,7 @@ import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
-import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy } from '../js/jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky } from '../js/jadro/hvezdy.js';
 import { ROKY } from '../js/data.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -599,4 +599,14 @@ test('Skyview: celá obloha má sever nahoře, východ vlevo a obzor na okraji',
   assert.equal(j(zVyskyAzimutu(-20, 0)), null);
   assert.deepEqual([180, 90, 60, 20, 10].map(mezPole), [4.5, 5, 5.5, 6.5, 7.5]);
   assert.ok(polomerHvezdy(-3, 4.5) === 4.5 && polomerHvezdy(4.5, 4.5) === 0.6);
+  // obraz kružnice výšky: v celé obloze soustředné kružnice, ve výřezu obzor pod středem
+  const k = kruzniceVysky(p, 30);
+  assert.ok(Math.hypot(k.x, k.y) < 0.01 && Math.abs(k.r - 200 * Math.tan(30 * RAD)) < 0.01);
+  const o = kruzniceVysky(j, 0);
+  for (const az of [170, 180, 190]) {
+    const b = j(zVyskyAzimutu(0, az));
+    assert.ok(Math.abs(Math.hypot(b[0] - o.x, b[1] - o.y) - o.r) < 0.01);
+  }
+  assert.ok(j(zVyskyAzimutu(0, 180))[1] > 0);
+  assert.ok(kruzniceVysky(promitani({ alt: 0, az: 180, pole: 60, sirka: 400 }), 0).primka);
 });

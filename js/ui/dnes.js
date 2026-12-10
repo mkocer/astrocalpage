@@ -41,8 +41,8 @@ let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho
 let telesoObjektu = null;         // totéž pro výpočet polohy
 let faze = null;                  // novy a úplňky
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
-let tah, posunPasu = 0;
-let obloha;                       // plátno pohledu Skyview           // posun pásu při tahu přes konec dne, v délkách pásu
+let tah, posunPasu = 0;           // posun pásu při tahu přes konec dne, v délkách pásu
+let obloha;                       // plátno pohledu Skyview
 const vedlejsi = new Map();       // noci připravené pro tah: datum → {misto, efem, noc}
 let pozadavek = 0;                // aby pomalejší načtení nepřepsalo novější volbu
 
@@ -427,7 +427,7 @@ function ovladani() {
       ...seznamKomet(),
     ],
     komety: stavKomet(),
-  }), vyber, async () => {
+  }), (k) => { vyber(k); if ($('skyview').clientWidth && !obloha.celaObloha()) obloha.naVybrane(); }, async () => {
     komety = await stahniKomety();
     // vybraná kometa má hned novou dráhu
     const nova = objekt?.draha && seznamKomet().find((o) => o.klic === objekt.klic);

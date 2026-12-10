@@ -95,3 +95,26 @@ export function mezPole(pole) {
   if (pole > 15) return 6.5;
   return 7.5;
 }
+
+/**
+ * Obraz kružnice stejné výšky h (obzor = 0) v promítání. Stereografie zobrazí kružnici zase na kružnici,
+ * nebo na přímku, když prochází bodem za zády. Vrátí {x, y, r} od středu, {primka: [[x, y], [x, y]]}, nebo null.
+ */
+export function kruzniceVysky(promitni, h) {
+  const body = [];
+  for (let az = 0; az < 360; az += 5) {
+    const p = promitni(zVyskyAzimutu(h, az));
+    if (p && Math.hypot(...p) < 1e5) body.push(p);
+  }
+  if (body.length < 3) return null;
+  const [a, b, c] = [body[0], body[Math.floor(body.length / 3)], body[Math.floor(2 * body.length / 3)]];
+  const d = 2 * (a[0] * (b[1] - c[1]) + b[0] * (c[1] - a[1]) + c[0] * (a[1] - b[1]));
+  const n = (p) => p[0] ** 2 + p[1] ** 2;
+  if (Math.abs(d) > 1e-9) {
+    const x = (n(a) * (b[1] - c[1]) + n(b) * (c[1] - a[1]) + n(c) * (a[1] - b[1])) / d;
+    const y = (n(a) * (c[0] - b[0]) + n(b) * (a[0] - c[0]) + n(c) * (b[0] - a[0])) / d;
+    const r = Math.hypot(a[0] - x, a[1] - y);
+    if (r < 1e6) return { x, y, r };
+  }
+  return { primka: [body[0], body[body.length - 1]] };
+}
