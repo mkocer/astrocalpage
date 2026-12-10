@@ -217,3 +217,15 @@ export function smerTelefonu(alfa, beta, gama) {
  * ostatní absolutní alfu od magnetického severu; deklinace (kladná na východ) se přičte ke kurzu.
  */
 export const alfaKSeveru = ({ alfa, kurz }, deklinace = 0) => (kurz != null ? 360 - kurz : alfa) - deklinace;
+
+/**
+ * Vyhlazení směru telefonu (jednotkové vektory): malé změny, jako je chvění ruky a šum kompasu (do 1°),
+ * se skoro neprojeví, velké otočení se dožene rychle. Vrátí nový jednotkový vektor.
+ */
+export function vyhladSmer(v, n) {
+  if (!v) return n;
+  const d = Math.acos(Math.max(-1, Math.min(1, v[0] * n[0] + v[1] * n[1] + v[2] * n[2]))) / RAD;
+  const k = Math.max(0.03, Math.min(0.5, (d - 0.8) / 5));
+  const w = v.map((x, i) => x + k * (n[i] - x)), delka = Math.hypot(...w);
+  return w.map((x) => x / delka);
+}

@@ -13,7 +13,7 @@ import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
-import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy, smerTelefonu, alfaKSeveru } from '../js/jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy, smerTelefonu, alfaKSeveru, vyhladSmer } from '../js/jadro/hvezdy.js';
 import { ROKY } from '../js/data.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -620,6 +620,21 @@ test('namíření telefonem: směr zad telefonu z natočení', () => {
   assert.deepEqual(sm(alfaKSeveru({ kurz: 90 }), 90, 0), [0, 90]);
   assert.deepEqual(sm(alfaKSeveru({ kurz: 90 }, 5), 90, 0), [0, 95]);
   assert.deepEqual(sm(alfaKSeveru({ alfa: 270 }, 5), 90, 0), [0, 95]);
+});
+
+test('namíření telefonem: chvění ruky se utlumí, otočení se dožene', () => {
+  const uhel = (a, b) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])) / RAD;
+  const start = zVyskyAzimutu(30, 180);
+  // chvění ±1° kolem stejného směru: mapa se pohne nejvýš o desetiny stupně
+  let v = start;
+  for (let i = 0; i < 120; i++) v = vyhladSmer(v, zVyskyAzimutu(30 + Math.sin(i * 1.7), 180 + Math.cos(i * 2.3)));
+  assert.ok(uhel(v, start) < 0.3, `${uhel(v, start)}`);
+  // otočení o 40°: po půl sekundě (30 událostí) zbývá méně než 1°
+  v = start;
+  const cil = zVyskyAzimutu(30, 220);
+  for (let i = 0; i < 30; i++) v = vyhladSmer(v, cil);
+  assert.ok(uhel(v, cil) < 1, `${uhel(v, cil)}`);
+  assert.ok(Math.abs(Math.hypot(...v) - 1) < 1e-12);
 });
 
 test('magnetická deklinace z mřížky: do 0,5° proti WMM', () => {

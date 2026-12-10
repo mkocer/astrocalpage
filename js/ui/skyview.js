@@ -5,7 +5,7 @@
 
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
-import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace } from '../jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
@@ -16,7 +16,6 @@ const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 =
 const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
 const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
-const VYHLAZENI = 0.25;     // podíl nového natočení telefonu; menší = klidnější, ale pomalejší mapa
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const STRANY = [['S', 0], ['SV', 45], ['V', 90], ['JV', 135], ['J', 180], ['JZ', 225], ['Z', 270], ['SZ', 315]];
 
@@ -85,9 +84,12 @@ export function skyview(obal, vyber) {
       if (e.beta == null || (kurz == null && (e.alpha == null || !(absolutni || e.absolute)))) return;
       const smer = smerTelefonu(alfaKSeveru({ alfa: e.alpha, kurz }, t.deklinace), e.beta, e.gamma ?? 0);
       const n = zVyskyAzimutu(smer.alt, smer.az);
-      t.v = t.v ? t.v.map((x, i) => x + VYHLAZENI * (n[i] - x)) : n;
-      const p = vyskaAzimut(t.v.map((x) => x / Math.hypot(...t.v)));
-      pohled = { ...pohled, alt: p.alt, az: ((p.az + t.posun) % 360 + 360) % 360 };
+      t.v = vyhladSmer(t.v, n);
+      const p = vyskaAzimut(t.v), az = ((p.az + t.posun) % 360 + 360) % 360;
+      // změnu pod 0,05° nekreslit, šetří baterii
+      const zmena = Math.abs(p.alt - pohled.alt) + Math.abs(((az - pohled.az + 540) % 360) - 180) * Math.cos(p.alt * RAD);
+      if (zmena < 0.05 && t.kalibrace === (e.webkitCompassAccuracy != null && (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > PRESNOST))) return;
+      pohled = { ...pohled, alt: p.alt, az };
       const nepresny = e.webkitCompassAccuracy != null && (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > PRESNOST);
       if (nepresny !== t.kalibrace) {
         t.kalibrace = nepresny;
