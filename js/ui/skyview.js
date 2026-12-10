@@ -247,7 +247,7 @@ export function skyview(obal, vyber) {
 
     // záře nad obzorem (světlo z obcí a vzduch u obzoru), pod hvězdami
     c.fillStyle = barva(s, '--zare');
-    c.globalAlpha = 0.05;
+    c.globalAlpha = 0.035;
     for (const z of ZARE) silueta(c, promitni, stred, d, z, 0);
     c.globalAlpha = 1;
 
@@ -572,7 +572,7 @@ export function skyview(obal, vyber) {
 }
 
 /** Kružnice nebo přímka z kruzniceVysky. */
-const ZARE = [1, 2, 3, 4, 5, 6.5, 8, 10, 12, 14.5, 17, 20].map((h) => [[0, h], [360, h]]);   // pásy záře nad obzorem
+const ZARE = [0.7, 1.5, 2.5, 3.5, 5, 7, 9.5].map((h) => [[0, h], [360, h]]);   // pásy záře nad obzorem
 
 /** Tři vrstvy krajiny od nejvzdálenější (nejsvětlejší, jako v oparu) po nejbližší tmavou. */
 function kresliKrajinu(c, s, promitni, stred, d) {
