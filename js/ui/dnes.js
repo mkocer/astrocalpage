@@ -26,8 +26,9 @@ const PORADI = [...TELESA.slice(1), 'sun'];
 const KOMET_V_SEZNAMU = 20;
 const SLABA_KOMETA = 6;   // mag; slabší bude i v triedru sotva vidět, protože se její světlo rozloží do plochy
 const STARE_DRAHY = 30;   // dní
-const DALEKO_OD_DRAHY = 365;   // dní od stažení, pak už poruchy planet mohou kometu posunout o hodně
-const STARE_DRUZICE = 3;   // dní; dráhy nízkých družic stárnou rychle, ISS navíc občas zvedá dráhu
+// Mimo tato okna se komety a družice neukazují vůbec, raději nic než špatná poloha
+const OKNO_KOMET = 90;    // dní od stažení; dál už kometu mohou planety, hlavně Jupiter, odchýlit
+const OKNO_DRUZIC = 2;    // dní od epochy dráhy; nízké družice brzdí ovzduší a ISS občas zvedá dráhu
 const NOVY_ZACATEK = 2 * 3600 * 1000;   // ms
 const DVE_KLEPNUTI = 400;   // ms
 const POHLEDY = ['kompas', 'skyview', 'noc'];
@@ -95,6 +96,22 @@ async function nastavDen(datum, novyCas) {
 const nazev = (k) => pravidla.names[k] ?? objekt.nazev;
 const barva = (k) => BARVY[k] ?? BARVY[objekt.druh];
 
+const kometyPlati = (t = cas) => Boolean(komety) && Math.abs(t - komety.stazeno) <= OKNO_KOMET * 86400;
+const druzicePlati = (d, t = cas) => Math.abs(t - d.epocha) <= OKNO_DRUZIC * 86400;
+/** Datum a čas, ke kterému dráhy platí (epocha ISS, jinak nejnovější); od něj se počítá okno platnosti. */
+function datumDrah() {
+  const e = (satelity.satelity.find((d) => d.cislo === 25544) ?? satelity.satelity.reduce((a, b) => (b.epocha > a.epocha ? b : a))).epocha;
+  return `${den(e, misto.tz)} v ${hodiny(e, misto.tz)}`;
+}
+
+/** Vybraná kometa nebo družice mimo okno platnosti drah se zruší; vrátí true, když se něco změnilo. */
+function platnostVyberu() {
+  if (!objekt || (!objekt.draha || kometyPlati()) && (!objekt.druzice || druzicePlati(objekt.druzice))) return false;
+  if (vybrane === objekt.klic) vybrane = null;
+  objekt = objektNoc = telesoObjektu = drahaDruzice = null;
+  return true;
+}
+
 const proVypocet = (o) => (o.draha ? kometaNoci(efem, o.draha, noc) : o.druzice ? telesoDruzice(o.druzice) : bod(o, noc.datum.rok));
 
 function spoctiObjekt() {
@@ -105,7 +122,8 @@ function spoctiObjekt() {
 
 /** Přelety družice za celý den od poledne do poledne; vidět je na Slunci, ve tmě a nad mezní výškou. */
 function prubehDruzice(d) {
-  const p = prelety(efem, noc.misto, d, noc.od, noc.do, { mezVysky: pravidla.planets.min_altitude, sunPod: pravidla.planets.sun_below });
+  const p = prelety(efem, noc.misto, d, noc.od, noc.do, { mezVysky: pravidla.planets.min_altitude, sunPod: pravidla.planets.sun_below })
+    .filter((x) => druzicePlati(d, x.od));
   return { prelety: p, viditelna: p.flatMap((x) => x.viditelne), nadObzorem: null, kulminace: null, nad: null };
 }
 
@@ -122,21 +140,27 @@ function kresliPrelety() {
   }
   const meze = { mezVysky: pravidla.planets.min_altitude, sunPod: pravidla.planets.sun_below };
   const h = (t) => hodiny(t, misto.tz);
-  const radky = stanice.flatMap((d) => prelety(efem, noc.misto, d, noc.od, noc.do, meze).filter((p) => p.zacatek).map((p) => ({ d, p })))
+  const platne = stanice.filter((d) => druzicePlati(d, noc.od) || druzicePlati(d, noc.do));
+  if (!platne.length) {
+    $('prelety').innerHTML = '';
+    $('prelety-pozn').textContent = `Přelety jde spočítat jen ${OKNO_DRUZIC} dny od data drah, ty vaše jsou k ${datumDrah()}; později by časy nemusely sedět. Pro tuto noc stáhněte nové dráhy v Co hledat → Družice, nebo nastavte bližší datum.`;
+    return;
+  }
+  const radky = platne.flatMap((d) => prelety(efem, noc.misto, d, noc.od, noc.do, meze).filter((p) => p.zacatek && druzicePlati(d, p.od)).map((p) => ({ d, p })))
     .sort((a, b) => a.p.zacatek.cas - b.p.zacatek.cas);
   $('prelety').innerHTML = radky.map(({ d, p }) => `<tr data-druzice="druzice ${d.cislo}" data-cas="${p.nejvys.cas}">`
     + `<th scope="row"><button type="button">${ikona('satellite')}<span>${d.nazev}${p.mag !== null ? `<small>${magnituda(p.mag)}</small>` : ''}</span></button></th>`
     + `<td>${h(p.zacatek.cas)} ${smer(p.zacatek.az)}</td><td>${h(p.nejvys.cas)} ${stupne(p.nejvys.alt)}</td>`
     + `<td>${h(p.konec.cas)} ${smer(p.konec.az)}${p.konec.stin ? '<small>do stínu</small>' : ''}</td></tr>`).join('');
-  const dni = Math.abs(noc.od - satelity.stazeno) / 86400;
-  $('prelety-pozn').textContent = (radky.length ? '' : 'Tuto noc ISS ani Tchien-kung vidět nebudou. ')
-    + (dni >= STARE_DRUZICE ? `Dráhy jsou stažené ${den(satelity.stazeno, misto.tz)}, od této noci víc než ${Math.floor(dni)} dny daleko, časy se můžou lišit i o minuty.` : '');
+  const cela = platne.every((d) => druzicePlati(d, noc.od) && druzicePlati(d, noc.do));
+  $('prelety-pozn').textContent = (radky.length ? '' : cela ? 'Tuto noc ISS ani Tchien-kung vidět nebudou. ' : 'V části noci, pro kterou dráhy ještě platí, ISS ani Tchien-kung vidět nebudou. ')
+    + (radky.length && !cela ? `Dráhy platí jen ${OKNO_DRUZIC} dny, pozdější přelety tu nejsou. ` : '');
 }
 
 /** Družice od stanic a těch nad obzorem; ostatní jdou najít jménem. */
 function seznamSatelitu() {
   if (!satelity) return [];
-  return satelity.satelity.map((d) => {
+  return satelity.satelity.filter((d) => druzicePlati(d)).map((d) => {
     const nyni = druziceVCase(efem, noc.misto, d, cas), nad = Boolean(nyni && nyni.alt > 0);
     return {
       klic: `druzice ${d.cislo}`, nazev: d.nazev, druh: 'satellite', druzice: d, hledat: hledatDruzici(d),
@@ -150,8 +174,10 @@ function seznamSatelitu() {
 
 function stavSatelitu() {
   if (!satelity) return null;
-  const dni = Math.floor((ted() - satelity.stazeno) / 86400);
-  return `Dráhy stažené ${den(satelity.stazeno, misto.tz)} v ${hodiny(satelity.stazeno, misto.tz)}${dni >= STARE_DRUZICE ? `, už jsou ${dni} dní staré a přelety se můžou lišit i o minuty` : ''}. `
+  if (!satelity.satelity.some((d) => druzicePlati(d))) {
+    return `Dráhy k ${datumDrah()} pro nastavený čas neplatí: družice ukazujeme jen ${OKNO_DRUZIC} dny od data drah, později by polohy nemusely sedět. Stáhněte nové dráhy, nebo nastavte bližší datum.`;
+  }
+  return `Dráhy k ${datumDrah()}, platí ${OKNO_DRUZIC} dny, stažené ${den(satelity.stazeno, misto.tz)}. `
     + 'V seznamu jsou vesmírné stanice a družice nad obzorem, ostatní najdete jménem nebo číslem. Ztlumené jsou ve stínu Země, ty neuvidíte.';
 }
 
@@ -161,7 +187,7 @@ function druziceProOblohu() {
   const vysledek = [];
   for (const d of satelity.satelity) {
     const klic = `druzice ${d.cislo}`;
-    if (klic === vybrane) continue;
+    if (klic === vybrane || !druzicePlati(d)) continue;
     const p = druziceVCase(efem, noc.misto, d, cas);
     if (p && p.alt > 0) vysledek.push({ klic, nazev: d.nazev, alt: p.alt, az: p.az, naSlunci: p.naSlunci, mag: p.mag, stanice: d.stanice });
   }
@@ -179,7 +205,7 @@ function drahaVybrane() {
 
 /** Komety od nejjasnější podle odhadu; v seznamu je jich pár, ostatní jdou najít jménem. */
 function seznamKomet() {
-  if (!komety) return [];
+  if (!kometyPlati()) return [];
   return komety.drahy.map((draha) => ({ draha, mag: kometa(efem, draha, cas).mag }))
     .sort((a, b) => (a.mag ?? 99) - (b.mag ?? 99))
     .map(({ draha, mag }, i) => ({
@@ -194,17 +220,18 @@ function seznamKomet() {
 /** Odhad bez znaménka plus, komety bývají slabé a v kole je málo místa. */
 const odhadJasnosti = (mag) => magnituda(mag).replace('+', '');
 
-const dalekoOdDrahy = () => (Math.abs(cas - komety.stazeno) > DALEKO_OD_DRAHY * 86400
-  ? ' Nastavené datum je od stažení dál než rok, poloha může být hodně nepřesná.' : '');
-
 function stavKomet() {
   if (!komety) return null;
+  if (!kometyPlati()) {
+    return `Dráhy stažené ${den(komety.stazeno, misto.tz)} pro nastavené datum neplatí: komety ukazujeme jen ${OKNO_KOMET} dní od stažení, později je mohou odchýlit planety. Stáhněte nové dráhy, nebo nastavte bližší datum.`;
+  }
   const dni = Math.floor((ted() - komety.stazeno) / 86400);
   return `Dráhy stažené ${den(komety.stazeno, misto.tz)}${dni > STARE_DRAHY ? `, už jsou ${dni} dní staré a polohy nemusí sedět` : ''}. `
-    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Ztlumené jsou slabší než ${SLABA_KOMETA}\u00a0mag nebo s neznámou jasností, ty nejspíš neuvidíte pořádně ani triedrem. Skutečná jasnost se může lišit o několik magnitud.${dalekoOdDrahy()}`;
+    + `${KOMET_V_SEZNAMU} nejjasnějších podle odhadu, ostatní najdete jménem. Ztlumené jsou slabší než ${SLABA_KOMETA}\u00a0mag nebo s neznámou jasností, ty nejspíš neuvidíte pořádně ani triedrem. Skutečná jasnost se může lišit o několik magnitud.`;
 }
 
 function kresliNoc() {
+  platnostVyberu();
   spoctiObjekt();
   $('datum').textContent = popisDne(noc.datum);
   $('datum-vyber').value = doIso(noc.datum);
@@ -271,7 +298,7 @@ function popisObjektu(polohy) {
   if (objekt.draha) {
     const k = kometa(efem, objekt.draha, cas), au = (x) => `${x.toFixed(2).replace('.', ',')}\u00a0au`;
     return `<p>Kometa, od Slunce ${au(k.odSlunce)}, přísluní ${den(prisluni(objekt.draha), misto.tz)}. `
-      + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.${dalekoOdDrahy()}</p>`;
+      + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.</p>`;
   }
   const prejdi = (o, text, trida) => `<button type="button" class="${trida}" data-klic="${o.klic}">${text}</button>`;
   if (objekt.druh === 'constellation') {
@@ -301,8 +328,7 @@ function popisDruzice(d) {
     vety.push(`Vidět bude ${h(a)}–${h(b)}, nejvýš ${stupne(dalsi.vrchol.alt)} ${smer(dalsi.vrchol.az)}${dalsi.vychodAz !== null && dalsi.zapadAz !== null ? `, přelétá od ${smer(dalsi.vychodAz)} k ${smer(dalsi.zapadAz)}` : ''}`
       + `${dalsi.mag !== null ? `, jasnost až ${magnituda(dalsi.mag)}` : ''}.`);
   } else vety.push('Do poledne už vidět nebude.');
-  const dni = Math.floor((ted() - satelity.stazeno) / 86400), odStazeni = Math.abs(cas - satelity.stazeno) / 86400;
-  vety.push(`Dráha stažená ${den(satelity.stazeno, misto.tz)}${dni >= STARE_DRUZICE || odStazeni >= STARE_DRUZICE ? '. Je od nastaveného času dál než pár dní, časy se můžou lišit i o minuty, stáhněte nové dráhy' : ''}.`);
+  vety.push(`Dráha je k ${h(d.epocha)} ${den(d.epocha, misto.tz)} a platí ${OKNO_DRUZIC} dny, pozdější přelety se neukazují.`);
   return `<p>${vety.join(' ')}</p>`;
 }
 
@@ -321,6 +347,7 @@ function kresliPosun() {
 }
 
 function kresliCas() {
+  if (platnostVyberu()) kresliPas();
   const polohy = {};
   for (const k of TELESA) polohy[k] = efem.poloha(noc.misto, k, cas);
   if (objekt) polohy[objekt.klic] = efem.poloha(noc.misto, telesoObjektu, cas);

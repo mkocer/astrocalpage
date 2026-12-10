@@ -142,14 +142,17 @@ svg text { fill: var(--svetly); font-family: inherit; }
 #cifernik, #pas-kresba { overflow: hidden; }
 #skyview { display: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 #skyview canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; cursor: pointer; }
-.sky-ovladani { display: flex; align-items: center; justify-content: center; gap: .4rem; flex-wrap: wrap; padding: .5rem var(--okraj) 0; }
+.sky-ovladani { display: flex; align-items: center; justify-content: center; gap: .3rem; padding: .5rem var(--okraj) 0; }
+/* jedna řada i na úzkém telefonu: tlačítka se smí trochu zúžit */
+.sky-ovladani .sipka { flex: 0 1 44px; min-width: 34px; padding: 0 .15rem; }
+.sky-ovladani .sipka.cary { flex-basis: 50px; }
 .sky-ovladani .sipka { font-size: 1.05rem; }
 .sky-ovladani .sipka svg { display: block; margin: auto; }
 .sky-ovladani .sipka[aria-pressed="true"] { color: var(--hlubina); background: var(--zlato); }
 .sky-ovladani .sipka.cary[aria-pressed] { color: inherit; background: var(--radek); }   /* stav ukazuje ikona */
 .sky-zprava { margin: .4rem var(--okraj) 0; color: var(--popis); font-size: .9rem; text-align: center; }
 .sky-zprava:empty { display: none; }
-.sky-pole { min-width: 2.5rem; text-align: center; color: var(--popis); font-variant-numeric: tabular-nums; }
+.sky-pole { flex: none; min-width: 2.5rem; text-align: center; color: var(--popis); font-variant-numeric: tabular-nums; }
 [data-pohled="skyview"] #skyview { display: block; }
 [data-pohled="skyview"] #cifernik { display: none; }
 /* dvě klepnutí přepínají, nemají přibližovat stránku ani označovat text */

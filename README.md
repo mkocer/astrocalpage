@@ -53,7 +53,8 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
 - Jasnost komet je jen odhad z dráhy a může se lišit o několik magnitud. Dráhy stárnou, před pozorováním je stáhněte
   znovu. Komety slabší než 6 mag nebo s neznámou jasností jsou v seznamu ztlumené.
 - Družice se od Skyfieldu liší do 0,02°, časy přeletů o pár sekund. Dráhy nízkých družic ale stárnou rychle a ISS
-  občas zvedá dráhu, takže po pár dnech se přelety můžou lišit i o minuty. Jasnost je odhad jen u stanic.
+  občas zvedá dráhu, proto se družice ukazují jen 2 dny od epochy dráhy a komety 90 dní od stažení; mimo tato okna
+  se neukazují vůbec. Jasnost družic je odhad jen u stanic.
 
 ## Soukromí
 

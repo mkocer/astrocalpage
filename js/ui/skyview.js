@@ -67,12 +67,15 @@ export function skyview(obal, vyber) {
   });
   caryB.classList.add('cary');
   const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
-  const ikonaCar = (zapnute) => '<svg viewBox="1 4 22 14" width="30" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
+  const ikonaCar = (zapnute) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
     + `<path d="M${VUZ.map(([x, y]) => `${x} ${y}`).join('L')}" stroke-width="${zapnute ? 1.3 : 1}"${zapnute ? '' : ' stroke-dasharray="1 2.5" opacity=".6"'}/>`
     + VUZ.slice(0, 7).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join('')
     + '</svg>';
   let ikonaCarStav = null;
   const doladitB = tlacitko('Doladit', 'Doladit směr podle vybraného tělesa uprostřed', () => doladit());
+  // zaměřovač se šipkami k sobě: posune výřez tak, aby vybrané těleso bylo uprostřed
+  doladitB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
+    + '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/></svg>';
   namiritB.hidden = !podpora;
   ovladani.append(celaB, vybraneB, triedrB, caryB, namiritB, doladitB, poleT, mensiB, vetsiB);
   const zprava = document.createElement('p');
