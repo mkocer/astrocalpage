@@ -1,22 +1,22 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '1.2.2';
+const VERZE = '1.3.0';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
   'ikony/favicon.svg', 'ikony/favicon-48.png', 'ikony/ikona-180.png', 'ikony/ikona-192.png', 'ikony/ikona-512.png',
   'js/main.js', 'js/data.js',
-  'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/komety.js', 'js/jadro/mista.js', 'js/jadro/objekty.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
+  'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/komety.js', 'js/jadro/mista.js', 'js/jadro/hvezdy.js', 'js/jadro/objekty.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
   'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',
-  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js', 'js/ui/rezim.js', 'js/ui/tah.js',
-  'data/pravidla.json', 'data/objekty.json', 'data/mista-cr.json',
+  'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js', 'js/ui/rezim.js', 'js/ui/skyview.js', 'js/ui/tah.js',
+  'data/pravidla.json', 'data/objekty.json', 'data/mista-cr.json', 'data/hvezdy-6.json', 'data/souhvezdi-cary.json',
   'data/jevy-2025.json', 'data/jevy-2026.json', 'data/jevy-2027.json', 'data/jevy-2028.json', 'data/jevy-2029.json', 'data/jevy-2030.json',
   'data/jevy-2031.json', 'data/jevy-2032.json', 'data/jevy-2033.json', 'data/jevy-2034.json', 'data/jevy-2035.json',
 ];
 // uloží se až při prvním použití a pak se přenáší i do dalších verzí; letošní a příští rok se stáhne vždy
 const NA_VYZADANI = [
-  'data/mista-evropa.json',
+  'data/mista-evropa.json', 'data/hvezdy-7.json',
   'data/polohy-2025.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/polohy-2028.json',
   'data/polohy-2029.json', 'data/polohy-2030.json', 'data/polohy-2031.json', 'data/polohy-2032.json',
   'data/polohy-2033.json', 'data/polohy-2034.json', 'data/polohy-2035.json',

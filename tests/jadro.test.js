@@ -13,6 +13,7 @@ import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
+import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy } from '../js/jadro/hvezdy.js';
 import { ROKY } from '../js/data.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -547,4 +548,55 @@ test('náhodná místa a noci: žádný nesmysl v textu ani v kresbě', () => {
       cifernik({ polohy, vybrane: o.klic, druhy: { [o.klic]: o.druh }, mesic: { osvetleni: 0.5, natoceni: 10, popis: '' }, udaje: [['', ''], ['', '']], sirka: 390 })].join('|');
     assert.ok(!/NaN|undefined|null|Infinity/.test(vse), `${misto.lat} ${misto.lon} ${JSON.stringify(v.datum)}`);
   }
+});
+
+test('hvězdy z katalogu: výšky a azimuty proti Skyfieldu do 1′', () => {
+  const soubory = { 'hvezdy-6': cti('data/hvezdy-6.json'), 'hvezdy-7': cti('data/hvezdy-7.json') };
+  const kat = Object.fromEntries(Object.entries(soubory).map(([k, d]) => [k, katalog(d)]));
+  const matice = soubory['hvezdy-6'].to_date, kontrola = cti('tests/data/kontrola-hvezdy.json');
+  assert.deepEqual(Object.keys(matice).map(Number), ROKY);
+  let n = 0;
+  for (const p of kontrola.places) {
+    const m = pozorovatel(p.lat, p.lon, p.elevation_m);
+    p.times.forEach((t, j) => {
+      const rok = new Date(t * 1000).getUTCFullYear(), efem = new Efemerida(cti(`data/polohy-${rok}.json`));
+      const obz = obzorovy(m, efem.hvezdnyCas(t));
+      for (const s of p.stars) {
+        const v = naDatum(kat[s.file], matice[rok]).subarray(3 * s.index, 3 * s.index + 3);
+        const d = odstup(vyskaAzimut(obz(...v)), { alt: s.altaz[j][0], az: s.altaz[j][1] });
+        assert.ok(d < 1 / 60, `${p.name} ${rok} ${s.wikidata}: ${(d * 60).toFixed(2)}′`);
+        n++;
+      }
+    });
+  }
+  assert.ok(n >= 150, `${n}`);
+});
+
+test('pojmenované hvězdy z objekty.json leží v katalogu a čáry souhvězdí mají 88 souhvězdí', () => {
+  const kat = katalog(cti('data/hvezdy-6.json')), rok = 2027, v = naDatum(kat, kat.matice[rok]);
+  for (const o of objekty(cti('data/objekty.json')).filter((x) => x.druh === 'star')) {
+    const [ra, dec] = o.pos[rok], a = ra * RAD, d = dec * RAD, x = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+    let nej = 0;
+    for (let i = 0; i < kat.n; i++) nej = Math.max(nej, x[0] * v[3 * i] + x[1] * v[3 * i + 1] + x[2] * v[3 * i + 2]);
+    assert.ok(Math.acos(Math.min(1, nej)) / RAD < 1 / 60, o.nazev);
+  }
+  assert.equal(Object.keys(caryZeSouboru(cti('data/souhvezdi-cary.json'))).length, 88);
+});
+
+test('Skyview: celá obloha má sever nahoře, východ vlevo a obzor na okraji', () => {
+  const p = promitani({ alt: 90, az: 180, pole: 180, sirka: 400 });
+  const bod = (alt, az) => p(zVyskyAzimutu(alt, az)).map((x) => Math.round(x * 10) / 10 + 0);
+  assert.deepEqual(bod(90, 0), [0, 0]);
+  assert.deepEqual(bod(0, 0), [0, -200]);
+  assert.deepEqual(bod(0, 90), [-200, 0]);
+  assert.deepEqual(bod(0, 180), [0, 200]);
+  assert.deepEqual(bod(0, 270), [200, 0]);
+  assert.ok(Math.abs(Math.hypot(...bod(45, 123)) - 200 * Math.tan(22.5 * RAD)) < 0.2);
+  // výřez k jihu: zenit nahoře, západ vpravo
+  const j = promitani({ alt: 20, az: 180, pole: 60, sirka: 400 });
+  assert.deepEqual(j(zVyskyAzimutu(20, 180)).map((x) => Math.round(x) + 0), [0, 0]);
+  assert.ok(j(zVyskyAzimutu(40, 180))[1] < 0 && j(zVyskyAzimutu(20, 200))[0] > 0);
+  assert.equal(j(zVyskyAzimutu(-20, 0)), null);
+  assert.deepEqual([180, 90, 60, 20, 10].map(mezPole), [4.5, 5, 5.5, 6.5, 7.5]);
+  assert.ok(polomerHvezdy(-3, 4.5) === 4.5 && polomerHvezdy(4.5, 4.5) === 0.6);
 });

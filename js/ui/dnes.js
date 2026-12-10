@@ -14,6 +14,7 @@ import { ikona, BARVY } from '../kresba/symboly.js';
 import { vyberMista } from './misto.js';
 import { hledac } from './hledac.js';
 import { tahPasu } from './tah.js';
+import { skyview } from './skyview.js';
 import { VERZE } from '../../version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,7 +28,7 @@ const STARE_DRAHY = 30;   // dní
 const DALEKO_OD_DRAHY = 365;   // dní od stažení, pak už poruchy planet mohou kometu posunout o hodně
 const NOVY_ZACATEK = 2 * 3600 * 1000;   // ms
 const DVE_KLEPNUTI = 400;   // ms
-const POHLEDY = ['kompas', 'noc'];
+const POHLEDY = ['kompas', 'skyview', 'noc'];
 
 let misto = ulozeneMisto();
 let pravidla, efem, noc;
@@ -40,7 +41,8 @@ let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho
 let telesoObjektu = null;         // totéž pro výpočet polohy
 let faze = null;                  // novy a úplňky
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
-let tah, posunPasu = 0;           // posun pásu při tahu přes konec dne, v délkách pásu
+let tah, posunPasu = 0;
+let obloha;                       // plátno pohledu Skyview           // posun pásu při tahu přes konec dne, v délkách pásu
 const vedlejsi = new Map();       // noci připravené pro tah: datum → {misto, efem, noc}
 let pozadavek = 0;                // aby pomalejší načtení nepřepsalo novější volbu
 
@@ -250,6 +252,12 @@ function kresliCas() {
 
   [$('zbyva-text').textContent, $('zbyva-doba').textContent, $('zbyva-cas').textContent] = zbyva(pozorovani(noc, cas), cas, misto.tz);
   kresliUdaje(polohy);
+  if ($('skyview').clientWidth) {
+    obloha.kresli({
+      misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy, vybrane, objekty,
+      druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
+    });
+  }
   if (!$('cifernik').clientWidth) return;
   const faze = efem.mesic(cas);
   $('cifernik').innerHTML = cifernik({
@@ -409,6 +417,7 @@ function ovladani() {
     if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas';
   });
   addEventListener('hashchange', pohled);
+  obloha = skyview($('skyview'), vyber);
   vyberMista($('misto'), () => misto, nastavMisto);
   hledac($('hledat-objekt'), () => ({
     efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,

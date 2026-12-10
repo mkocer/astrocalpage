@@ -26,6 +26,9 @@ const TAHY = {
   saturn: 'M-3-10V5M-6.5-6.5H2M-3-.5C0-5 6-3.5 5 1C4.3 4 1.5 5.5 3 8.5C3.8 9.8 5.5 9.3 6 8',
 };
 
+/** Tah symbolu (cesta SVG v poli 20 × 20), pro kresbu na plátno. */
+export const tahSymbolu = (k) => TAHY[k];
+
 export function symbol(k, x = 0, y = 0, meritko = 0.85, tah = 1.9) {
   return `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${meritko})" d="${TAHY[k]}"`
     + ` style="fill:${k === 'moon' ? BARVY.moon : 'none'};stroke:${BARVY[k]}" stroke-width="${((k === 'open_cluster' ? tah * 1.37 : tah) / meritko).toFixed(2)}"`

@@ -39,6 +39,10 @@ export const pravidla = () => json('pravidla.json');
 /** Hvězdy, deep-sky objekty a souhvězdí. */
 export const nebeskeObjekty = () => jednou('objekty', async () => objekty(await json('objekty.json')));
 
+/** Hvězdy do 6 mag s maticemi pro roky a čáry souhvězdí, pro pohled Skyview. */
+export const hvezdy6 = () => jednou('hvezdy6', () => json('hvezdy-6.json'));
+export const caryHvezd = () => jednou('cary', () => json('souhvezdi-cary.json'));
+
 export const ceskeObce = () => jednou('cr', async () => obceCr(await json('mista-cr.json')));
 
 /** Velký soubor (340 kB), načítat až při hledání nebo určení polohy. */

@@ -46,6 +46,7 @@
           <button type="button" id="dopredu-azimut"><span>azimut</span><strong id="d-azimut"></strong></button>
         </div>
         <div id="cifernik"></div>
+        <div id="skyview"></div>
         <p class="hvezdny">
           <span id="cast-dne"><svg viewBox="0 0 12 16" width="10" height="13" aria-hidden="true"><path d="M6 0a6 6 0 0 0-6 6c0 4 6 10 6 10s6-6 6-10a6 6 0 0 0-6-6zm0 3.7a2.3 2.3 0 1 1 0 4.6 2.3 2.3 0 0 1 0-4.6z" fill="currentColor"/></svg><span id="cast-nazev"></span> <span id="cast-dodatek"></span></span>
           <span><span class="siroke">místní </span>hvězdný čas <strong id="hvezdny"></strong></span>
@@ -72,7 +73,7 @@
       </section>
     </div>
   </main>
-  <nav id="pohledy" aria-label="Pohledy"><a href="#kompas">Kompas</a><a href="#noc">Noc</a></nav>
+  <nav id="pohledy" aria-label="Pohledy"><a href="#kompas">Kompas</a><a href="#skyview">Skyview</a><a href="#noc">Noc</a></nav>
 
   <dialog id="okno-mista" aria-labelledby="nadpis-mista">
     <div class="hlava"><h2 id="nadpis-mista">Místo</h2><button type="button" id="zavrit-misto">Zavřít</button></div>
@@ -127,7 +128,7 @@
 
   <dialog id="napoveda" aria-labelledby="nadpis-napovedy">
     <div class="hlava"><h2 id="nadpis-napovedy">Nápověda</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
-    <p>Aplikace ukazuje, kde na obloze právě je Slunce, Měsíc, planeta, hvězda, objekt pro triedr nebo kometa, jak vysoko a jak dlouho bude tma. Pohled <strong>Kompas</strong> slouží k hledání na obloze, pohled <strong>Noc</strong> shrnuje celou noc.</p>
+    <p>Aplikace ukazuje, kde na obloze právě je Slunce, Měsíc, planeta, hvězda, objekt pro triedr nebo kometa, jak vysoko a jak dlouho bude tma. Pohled <strong>Kompas</strong> slouží k hledání na obloze, <strong>Skyview</strong> ukazuje mapu celé oblohy a pohled <strong>Noc</strong> shrnuje celou noc.</p>
     <ul id="symboly"></ul>
 
     <h2>Ovládání</h2>
@@ -149,6 +150,10 @@
     <p><strong>Deep-sky</strong> jsou objekty vzdáleného vesmíru, tedy hvězdokupy, mlhoviny a galaxie. V seznamu jsou ty, které jdou pozorovat i triedrem.</p>
     <p><strong>Komety</strong> se v seznamu objeví, až stáhnete jejich dráhy. Jasnost komety je jen odhad a slabší než 6 mag bývají i v triedru těžko vidět, proto jsou ztlumené.</p>
     <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
+
+    <h2>Skyview</h2>
+    <p>Mapa celé oblohy nad vámi: uprostřed je zenit, okraj kruhu je obzor. Sever je nahoře, východ vlevo a jih dole, takže mapa sedí, když se díváte k jihu a telefon držíte před sebou. Kružnice ukazují výšku 30° a 60° nad obzorem.</p>
+    <p>Na mapě jsou hvězdy do 4,5 magnitudy s čarami a názvy souhvězdí, nejjasnější hvězdy se jménem, jasnější objekty pro triedr, Slunce, Měsíc, planety a vybraná kometa. Klepnutím vyberete těleso, objekt nebo souhvězdí, vybrané je ve zlatém kroužku a jeho údaje jsou pod pásem. Tahem po pásu se obloha otáčí s časem.</p>
 
     <h2>Noc</h2>
     <p>Pohled Noc shrnuje noc několika větami: kdy je tma, jestli ruší Měsíc a které planety jsou vidět. Pod tím jsou časy soumraků a tabulka těles s východem, nejvyšší polohou, západem a dobou nad 10°. Klepnutím na řádek těleso vyberete.</p>
@@ -176,7 +181,8 @@
     <ul class="podekovani">
       <li><a href="https://ssd.jpl.nasa.gov/planets/eph_export.html">JPL DE440s</a>, efemerida Slunce, Měsíce a planet (NASA/JPL)</li>
       <li><a href="https://rhodesmill.org/skyfield/">Skyfield</a>, astronomické výpočty v Pythonu (Brandon Rhodes, licence MIT), a <a href="https://numpy.org/">NumPy</a> (licence BSD)</li>
-      <li><a href="https://www.wikidata.org/">Wikidata</a>, polohy hvězd a objektů (CC0)</li>
+      <li><a href="https://www.wikidata.org/">Wikidata</a>, polohy a jasnosti hvězd a polohy objektů (CC0)</li>
+      <li><a href="https://github.com/MarcvdSluys/ConstellationLines">ConstellationLines</a>, čáry souhvězdí (© Marc van der Sluys, <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>, upraveno)</li>
       <li><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a>, dráhy komet; stahuje je jen vaše zařízení na klepnutí</li>
       <li><a href="https://www.astroleague.org/">Astronomical League</a>, inspirace výběrem objektů pro triedr</li>
       <li><a href="https://cuzk.gov.cz/">ČÚZK</a>, obce a nadmořské výšky z RÚIAN a DMR 5G (© ČÚZK, CC BY 4.0, upraveno)</li>

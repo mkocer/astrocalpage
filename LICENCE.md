@@ -20,6 +20,13 @@ projekt astrocal z těchto zdrojů:
   [Wikidat](https://www.wikidata.org/) (CC0), středy a plochy souhvězdí vypočítané z hranic IAU v knihovně Skyfield,
   texty astrocal. Výběr objektů je inspirovaný programy Binocular Messier a Deep Sky Binocular
   ([Astronomical League](https://www.astroleague.org/)), texty ani tabulky z nich převzaté nejsou.
+- **Katalog hvězd do 7,5 mag** (`data/hvezdy-6.json`, `data/hvezdy-7.json`): polohy, vlastní pohyby a jasnosti
+  z [Wikidat](https://www.wikidata.org/) (CC0). Výběr, sloučení a odhad chybějících jasností astrocal; katalogy
+  Hipparcos a Bright Star Catalogue posloužily jen ke kontrole úplnosti, nic se z nich nepřebírá.
+- **Čáry souhvězdí** (`data/souhvezdi-cary.json`): [ConstellationLines](https://github.com/MarcvdSluys/ConstellationLines)
+  verze 1.4, © 2005–2026 Marc van der Sluys ([hemel.waarnemen.com](http://hemel.waarnemen.com)), pod licencí
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), DOI [10.5281/zenodo.23210182](https://doi.org/10.5281/zenodo.23210182).
+  Upraveno: čísla hvězd nahrazená polohami z katalogu výše.
 - **Dráhy komet** nejsou součástí webu ani tohoto repozitáře. Na pokyn uživatele je jeho zařízení stáhne přímo
   z [Minor Planet Center](https://www.minorplanetcenter.net/iau/Ephemerides/Soft00.html), které je dává k osobnímu použití
   a nedovoluje je dál šířit. Komety v `tests/data/kontrola-komety.json` jsou vymyšlené.

@@ -106,7 +106,7 @@ test('noční režim přebarví všechno a nesvítí modře', () => {
   // mimo oba bloky barev nesmí být barva napsaná přímo
   const zbytek = css.replace(blok(':root {'), '').replace(blok(':root[data-rezim="cervena"] {'), '').replace(/var\(--zaves, [^;]+;/, '');
   assert.deepEqual(zbytek.match(/#[0-9A-Fa-f]{6}\b|rgb\(/g), null);
-  for (const f of ['symboly', 'cifernik', 'pas', 'mesic']) assert.equal(cti(`js/kresba/${f}.js`).match(/#[0-9A-Fa-f]{6}\b/), null, f);
+  for (const f of ['kresba/symboly', 'kresba/cifernik', 'kresba/pas', 'kresba/mesic', 'ui/skyview']) assert.equal(cti(`js/${f}.js`).match(/#[0-9A-Fa-f]{6}\b/), null, f);
   // čitelnost textu v obou režimech
   const jas = (h) => { const [r, g, b] = slozky(h).map((x) => ((x /= 255) <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
   const kontrast = (a, b) => { const [x, y] = [jas(a), jas(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };

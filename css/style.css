@@ -130,6 +130,10 @@ a { color: inherit; }
 svg { display: block; }
 svg text { fill: var(--svetly); font-family: inherit; }
 #cifernik, #pas-kresba { overflow: hidden; }
+#skyview { display: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#skyview canvas { display: block; margin: 0 auto; cursor: pointer; }
+[data-pohled="skyview"] #skyview { display: block; }
+[data-pohled="skyview"] #cifernik { display: none; }
 /* dvě klepnutí přepínají, nemají přibližovat stránku ani označovat text */
 #cifernik { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .plocha { fill: var(--hlubina); }
@@ -288,12 +292,12 @@ summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointe
 }
 
 @media (max-width: 59.99rem) {
-  [data-pohled="kompas"] .pohled-noc, [data-pohled="noc"] .pohled-kompas { display: none; }
+  [data-pohled="kompas"] .pohled-noc, [data-pohled="skyview"] .pohled-noc, [data-pohled="noc"] .pohled-kompas { display: none; }
 }
 
 /* stejná hranice je v js/ui/dnes.js */
 @media (min-width: 60rem) {
   #dnes { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: 1.5rem; }
-  #pohledy { display: none; }
-  main { padding-bottom: 0; }
+  /* Noc je na širokém displeji vždy vedle, přepíná se jen Kompas a Skyview */
+  #pohledy a[href="#noc"] { display: none; }
 }
