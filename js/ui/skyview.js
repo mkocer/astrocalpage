@@ -248,7 +248,7 @@ export function skyview(obal, vyber) {
     // záře nad obzorem (světlo z obcí a vzduch u obzoru), pod hvězdami
     c.fillStyle = barva(s, '--zare');
     c.globalAlpha = 0.05;
-    for (const z of ZARE) silueta(c, promitni, stred, d, z);
+    for (const z of ZARE) silueta(c, promitni, stred, d, z, 0);
     c.globalAlpha = 1;
 
     // kružnice výšky 30° a 60°
@@ -583,16 +583,20 @@ function kresliKrajinu(c, s, promitni, stred, d) {
 }
 
 /** Vyplní plochu mezi obzorem a profilem [[azimut, výška], …]; úseky za zády (bez průmětu) vynechá. */
-function silueta(c, promitni, stred, d, profil) {
+function silueta(c, promitni, stred, d, profil, dole = -0.02) {
   c.beginPath();
-  let horni = [], dolni = [];
+  let horni = [], dolni = [], posledni = null;
   const uzavri = () => {
+    if (posledni) {   // dolní okraj i pod posledním bodem, jinak se úsek uzavře šikmo
+      const z = promitni(zVyskyAzimutu(dole, posledni));
+      if (z) dolni.push([stred + z[0], stred + z[1]]);
+    }
     if (horni.length > 1) {
       horni.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
       for (let i = dolni.length - 1; i >= 0; i--) c.lineTo(dolni[i][0], dolni[i][1]);
       c.closePath();
     }
-    horni = []; dolni = [];
+    horni = []; dolni = []; posledni = null;
   };
   // řídký profil (pásy záře) se zahustí po stupni, dolní okraj stačí po stupni
   const body = profil.length > 2 ? profil : Array.from({ length: 361 }, (_, i) => [i, profil[0][1]]);
@@ -604,11 +608,12 @@ function silueta(c, promitni, stred, d, profil) {
     if (!p || (pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) > d)) uzavri();
     if (!p) continue;
     if (!horni.length || az >= dalsiDolni) {
-      const z = promitni(zVyskyAzimutu(-0.3, az));
+      const z = promitni(zVyskyAzimutu(dole, az));
       if (!z) { uzavri(); continue; }
       dolni.push([stred + z[0], stred + z[1]]);
       dalsiDolni = az + 1;
-    }
+      posledni = null;
+    } else posledni = az;
     horni.push(p);
   }
   uzavri();

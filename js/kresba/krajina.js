@@ -78,7 +78,8 @@ function slozProfil(vyska, tvary) {
   for (let i = 0; i < 360 / KROK; i++) az.push(i * KROK);
   for (const t of tvary) for (const [x] of t.body) az.push((t.az + x + 360) % 360, (t.az + x + 360.0001) % 360);
   az.sort((a, b) => a - b);
-  return az.map((a) => [a, MERITKO * vyska(a)]);
+  az.push(360);   // uzavře kruh, jinak by mezi 359,95° a 0° zůstala mezera
+  return az.map((a) => [a, MERITKO * vyska(a % 360)]);
 }
 
 /** Les: smrky jako trojúhelníky v pásech podle hladkého vlnění, mezi pásy pole a louky. */

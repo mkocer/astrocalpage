@@ -8,7 +8,8 @@ test('krajina na obzoru je nízká a má Kleť, Krumlov i Černou věž', () => 
   const vyska = (p, od, do_) => Math.max(...p.filter(([az]) => az >= od && az <= do_).map(([, h]) => h));
   for (const p of vrstvy) {
     for (let i = 1; i < p.length; i++) assert.ok(p[i][0] >= p[i - 1][0], 'azimuty jdou po sobě');
-    assert.ok(p.every(([az, h]) => az >= 0 && az < 360 && h > 0 && h < 5), 'výšky nad obzorem do 5°');
+    assert.equal(p[p.length - 1][0], 360, 'profil uzavírá kruh');
+    assert.ok(p.every(([az, h]) => az >= 0 && az <= 360 && h > 0 && h < 5), 'výšky nad obzorem do 5°');
   }
   const [daleko, , blizko] = vrstvy;
   assert.ok(vyska(daleko, 240, 250) > 3, 'Kleť vyčnívá');
