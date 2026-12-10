@@ -1,6 +1,6 @@
 // Pohled Skyview: mapa oblohy na plátně (canvas). Celá obloha v kruhu, nebo výřez s obzorem dole,
 // který se posouvá tahem a přibližuje dvěma prsty, kolečkem nebo tlačítky. Na telefonu se výřez
-// může natáčet podle toho, kam míří záda telefonu (Namířit).
+// může natáčet podle toho, kam míří záda telefonu (tlačítko s telefonem).
 // Čas, místo a vybrané těleso dodává dnes.js; klepnutí vybere těleso, objekt nebo souhvězdí.
 
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
@@ -48,6 +48,9 @@ export function skyview(obal, vyber) {
   // namíření telefonem jen tam, kde je dotyk a čidlo natočení
   const podpora = typeof DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
   const namiritB = tlacitko('Namířit', 'Namířit telefonem', () => (telefon ? vypniTelefon() : zapniTelefon()));
+  // ikona telefonu místo textu: obrys, displej a reproduktor; barva z textu tlačítka
+  namiritB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 5.5h3M11 18.5h2"/></svg>';
   const doladitB = tlacitko('Doladit', 'Doladit směr podle vybraného tělesa uprostřed', () => doladit());
   namiritB.hidden = !podpora;
   ovladani.append(celaB, vybraneB, triedrB, namiritB, doladitB, poleT, mensiB, vetsiB);

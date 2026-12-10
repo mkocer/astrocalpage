@@ -134,6 +134,7 @@ svg text { fill: var(--svetly); font-family: inherit; }
 #skyview canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; cursor: pointer; }
 .sky-ovladani { display: flex; align-items: center; justify-content: center; gap: .4rem; flex-wrap: wrap; padding: .5rem var(--okraj) 0; }
 .sky-ovladani .sipka { font-size: 1.05rem; }
+.sky-ovladani .sipka svg { display: block; margin: auto; }
 .sky-ovladani .sipka[aria-pressed="true"] { color: var(--hlubina); background: var(--zlato); }
 .sky-zprava { margin: .4rem var(--okraj) 0; color: var(--popis); font-size: .9rem; text-align: center; }
 .sky-zprava:empty { display: none; }
