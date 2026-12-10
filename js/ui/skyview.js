@@ -36,6 +36,7 @@ export function skyview(obal, vyber) {
     b.className = 'sipka';
     b.textContent = text;
     b.setAttribute('aria-label', popis);
+    b.title = popis;
     b.addEventListener('click', akce);
     return b;
   };
@@ -44,6 +45,10 @@ export function skyview(obal, vyber) {
   const celaB = tlacitko('Celá', 'Celá obloha', () => { vypniTelefon(); pohled = { ...pohled, pole: 180 }; prekresli(); });
   const vybraneB = tlacitko('◎', 'Natočit na vybrané', () => naVybrane());
   const triedrB = tlacitko('Triedr', 'Kruhy zorného pole triedru', () => { triedr = !triedr; prekresli(); });
+  // ikony místo nápisů: klenba oblohy nad obzorem a triedr; název zůstává pro čtečku a jako bublina
+  const svg = (obsah) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${obsah}</svg>`;
+  celaB.innerHTML = svg('<path d="M3 18A9 9 0 0 1 21 18M1.5 18H22.5"/><path d="M9 11.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z M15 8l.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5Z" fill="currentColor" stroke-width="1"/>');
+  triedrB.innerHTML = svg('<circle cx="6.5" cy="16.5" r="4"/><circle cx="17.5" cy="16.5" r="4"/><path d="M3 15.5L5 6.5Q5.5 4.5 7.5 4.5H9V13M21 15.5L19 6.5Q18.5 4.5 16.5 4.5H15V13M9 9.5H15"/>');
   const mensiB = tlacitko('−', 'Oddálit', () => priblizit(KROK));
   const vetsiB = tlacitko('+', 'Přiblížit', () => priblizit(1 / KROK));
   const poleT = document.createElement('span');
@@ -54,16 +59,19 @@ export function skyview(obal, vyber) {
   // ikona telefonu místo textu: obrys, displej a reproduktor; barva z textu tlačítka
   namiritB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
     + '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 5.5h3M11 18.5h2"/></svg>';
-  // čáry souhvězdí a dráhy družic jdou schovat; ikona je Pastýř (drak s Arkturem dole), volba zůstane v zařízení
-  const caryB = tlacitko('Čáry', 'Skrýt čáry souhvězdí a dráhy družic', () => {
+  // čáry souhvězdí a dráhy družic jdou schovat; ikona Velkého vozu ukazuje stav: čáry plné, nebo jen slabě tečkované
+  const caryB = tlacitko('Čáry', 'Čáry souhvězdí a dráhy družic', () => {
     caryVypnute = !caryVypnute;
     try { localStorage.setItem(KLIC_CAR, caryVypnute ? '1' : ''); } catch { /* platí do zavření */ }
     prekresli();
   });
-  caryB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">'
-    + '<path d="M11 20.5L15.5 14L16.5 8L13 3L8.5 6.5L8.5 13.5ZM11 20.5L6 22"/>'
-    + [[11, 20.5, 2], [15.5, 14], [16.5, 8], [13, 3], [8.5, 6.5], [8.5, 13.5], [6, 22]].map(([x, y, r = 1.3]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`).join('')
+  caryB.classList.add('cary');
+  const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
+  const ikonaCar = (zapnute) => '<svg viewBox="1 4 22 14" width="30" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
+    + `<path d="M${VUZ.map(([x, y]) => `${x} ${y}`).join('L')}" stroke-width="${zapnute ? 1.3 : 1}"${zapnute ? '' : ' stroke-dasharray="1 2.5" opacity=".6"'}/>`
+    + VUZ.slice(0, 7).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join('')
     + '</svg>';
+  let ikonaCarStav = null;
   const doladitB = tlacitko('Doladit', 'Doladit směr podle vybraného tělesa uprostřed', () => doladit());
   namiritB.hidden = !podpora;
   ovladani.append(celaB, vybraneB, triedrB, caryB, namiritB, doladitB, poleT, mensiB, vetsiB);
@@ -521,7 +529,8 @@ export function skyview(obal, vyber) {
     namiritB.setAttribute('aria-pressed', Boolean(telefon));
     doladitB.hidden = !telefon || !stav.polohy[stav.vybrane] || stav.polohy[stav.vybrane].alt < 0;
     triedrB.setAttribute('aria-pressed', triedr);
-    caryB.setAttribute('aria-pressed', caryVypnute);
+    caryB.setAttribute('aria-pressed', !caryVypnute);
+    if (ikonaCarStav !== caryVypnute) { caryB.innerHTML = ikonaCar(!caryVypnute); ikonaCarStav = caryVypnute; }
     mensiB.disabled = celaObloha;
     vetsiB.disabled = pohled.pole <= POLE[0];
     poleT.textContent = celaObloha ? '' : `${Math.round(pole)}°`;
