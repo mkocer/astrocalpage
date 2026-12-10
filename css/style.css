@@ -12,7 +12,10 @@
   /* jen na webu */
   --hlubina: #141A3C;
   --zem: #2D2E45;
-  --krajina: #0B0E22;
+  --krajina-1: #1A1F40;
+  --krajina-2: #12162F;
+  --krajina-3: #0A0C1E;
+  --zare: #4A5A9A;
   --radek: #2E3869;
   --popis: #BFC5E2;
   /* večerní pás: odstíny plakátu ztlumené tak, aby ve tmě neoslňovaly */
@@ -55,7 +58,10 @@
   --svetly: #FF2400;
   --hlubina: #0A0000;
   --zem: #220200;
-  --krajina: #000000;
+  --krajina-1: #100000;
+  --krajina-2: #080000;
+  --krajina-3: #000000;
+  --zare: #3A0600;
   --radek: #300300;
   --popis: #EC1A00;
   --pas-den: #5A0600;

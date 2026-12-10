@@ -5,6 +5,7 @@
 
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
+import { krajina } from '../kresba/krajina.js';
 import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
@@ -244,6 +245,12 @@ export function skyview(obal, vyber) {
       c.globalAlpha = 1;
     }
 
+    // záře nad obzorem (světlo z obcí a vzduch u obzoru), pod hvězdami
+    c.fillStyle = barva(s, '--zare');
+    c.globalAlpha = 0.05;
+    for (const z of ZARE) silueta(c, promitni, stred, d, z);
+    c.globalAlpha = 1;
+
     // kružnice výšky 30° a 60°
     c.strokeStyle = barva(s, '--radek');
     c.lineWidth = 1;
@@ -325,20 +332,18 @@ export function skyview(obal, vyber) {
         if (!uvnitr) c.rect(-d, -d, 3 * d, 3 * d);
         c.arc(stred + obzor.x, stred + obzor.y, obzor.r, 0, 2 * Math.PI, !uvnitr);
       }
-      c.fillStyle = barva(s, '--krajina');
+      c.fillStyle = barva(s, '--krajina-3');
       c.globalAlpha = ZAVOJ;
       c.fill('evenodd');
       c.globalAlpha = 1;
-      c.fillStyle = barva(s, '--krajina');
-      krajina(c, promitni, stred, d);
+      kresliKrajinu(c, s, promitni, stred, d);
       c.strokeStyle = barva(s, '--nauticky');
       c.lineWidth = 1;
       c.globalAlpha = 0.5;   // matematický obzor jen slabě, ať krajina nepůsobí jako mořská hladina
       kruznice(c, obzor, stred, d);
       c.globalAlpha = 1;
     } else if (celaObloha) {
-      c.fillStyle = barva(s, '--krajina');
-      krajina(c, promitni, stred, d);
+      kresliKrajinu(c, s, promitni, stred, d);
     }
 
     // souhvězdí, objekty a pojmenované hvězdy z objekty.json (polohy k datu)
@@ -567,16 +572,18 @@ export function skyview(obal, vyber) {
 }
 
 /** Kružnice nebo přímka z kruzniceVysky. */
-/** Výška vymyšlené krajiny nad obzorem ve stupních podle azimutu: nízké kopce, nejvýš asi 3°. */
-export function vyskaKrajiny(az) {
-  const x = az * RAD;
-  const h = 1.1 + 0.7 * Math.sin(2 * x + 1.1) + 0.5 * Math.sin(5 * x + 2.3) + 0.3 * Math.sin(9 * x + 0.4)
-    - 0.35 * Math.abs(Math.sin(17 * x + 1.7)) + 0.12 * Math.sin(41 * x + 0.9) + 0.06 * Math.sin(97 * x);
-  return Math.max(0.2, h);
+const ZARE = [1, 2, 3, 4, 5, 6.5, 8, 10, 12, 14.5, 17, 20].map((h) => [[0, h], [360, h]]);   // pásy záře nad obzorem
+
+/** Tři vrstvy krajiny od nejvzdálenější (nejsvětlejší, jako v oparu) po nejbližší tmavou. */
+function kresliKrajinu(c, s, promitni, stred, d) {
+  krajina().forEach((profil, i) => {
+    c.fillStyle = barva(s, `--krajina-${i + 1}`);
+    silueta(c, promitni, stred, d, profil);
+  });
 }
 
-/** Vyplní siluetu krajiny mezi obzorem a vyskaKrajiny; úseky za zády (bez průmětu) vynechá. */
-function krajina(c, promitni, stred, d) {
+/** Vyplní plochu mezi obzorem a profilem [[azimut, výška], …]; úseky za zády (bez průmětu) vynechá. */
+function silueta(c, promitni, stred, d, profil) {
   c.beginPath();
   let horni = [], dolni = [];
   const uzavri = () => {
@@ -587,12 +594,22 @@ function krajina(c, promitni, stred, d) {
     }
     horni = []; dolni = [];
   };
-  for (let az = 0; az <= 360; az += 0.5) {
-    const h = promitni(zVyskyAzimutu(vyskaKrajiny(az), az)), z = promitni(zVyskyAzimutu(-0.2, az));
-    const p = h && [stred + h[0], stred + h[1]], q = z && [stred + z[0], stred + z[1]];
+  // řídký profil (pásy záře) se zahustí po stupni, dolní okraj stačí po stupni
+  const body = profil.length > 2 ? profil : Array.from({ length: 361 }, (_, i) => [i, profil[0][1]]);
+  let dalsiDolni = -1;
+  for (const [az, h] of body) {
+    const t = promitni(zVyskyAzimutu(h, az));
+    const p = t && [stred + t[0], stred + t[1]];
     const pred = horni[horni.length - 1];
-    if (!p || !q || (pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) > d)) uzavri();
-    if (p && q) { horni.push(p); dolni.push(q); }
+    if (!p || (pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) > d)) uzavri();
+    if (!p) continue;
+    if (!horni.length || az >= dalsiDolni) {
+      const z = promitni(zVyskyAzimutu(-0.3, az));
+      if (!z) { uzavri(); continue; }
+      dolni.push([stred + z[0], stred + z[1]]);
+      dalsiDolni = az + 1;
+    }
+    horni.push(p);
   }
   uzavri();
   c.fill();
