@@ -1,7 +1,7 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '1.3.1';
+const VERZE = '1.3.2';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
@@ -10,7 +10,7 @@ const SOUBORY = [
   'js/jadro/cas.js', 'js/jadro/efemerida.js', 'js/jadro/komety.js', 'js/jadro/mista.js', 'js/jadro/hvezdy.js', 'js/jadro/objekty.js', 'js/jadro/popis.js', 'js/jadro/pruchody.js', 'js/jadro/vecer.js',
   'js/kresba/cifernik.js', 'js/kresba/mesic.js', 'js/kresba/pas.js', 'js/kresba/symboly.js',
   'js/ui/aktualizace.js', 'js/ui/dnes.js', 'js/ui/hledac.js', 'js/ui/misto.js', 'js/ui/rezim.js', 'js/ui/skyview.js', 'js/ui/tah.js',
-  'data/pravidla.json', 'data/objekty.json', 'data/mista-cr.json', 'data/hvezdy-6.json', 'data/souhvezdi-cary.json',
+  'data/pravidla.json', 'data/objekty.json', 'data/mista-cr.json', 'data/hvezdy-6.json', 'data/souhvezdi-cary.json', 'data/souhvezdi-hranice.json', 'data/mlecna-draha.json',
   'data/jevy-2025.json', 'data/jevy-2026.json', 'data/jevy-2027.json', 'data/jevy-2028.json', 'data/jevy-2029.json', 'data/jevy-2030.json',
   'data/jevy-2031.json', 'data/jevy-2032.json', 'data/jevy-2033.json', 'data/jevy-2034.json', 'data/jevy-2035.json',
 ];

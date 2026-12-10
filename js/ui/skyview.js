@@ -2,9 +2,9 @@
 // který se posouvá tahem a přibližuje dvěma prsty, kolečkem nebo tlačítky.
 // Čas, místo a vybrané těleso dodává dnes.js; klepnutí vybere těleso, objekt nebo souhvězdí.
 
-import { hvezdy6, hvezdy7, caryHvezd } from '../data.js';
+import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
-import { katalog, naDatum, caryZeSouboru, caryNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky } from '../jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
@@ -46,17 +46,26 @@ export function skyview(obal, vyber) {
   ovladani.append(celaB, vybraneB, triedrB, poleT, mensiB, vetsiB);
   obal.replaceChildren(platno, ovladani);
 
-  let kat = null, kat7 = null, cary = null, nacitani = null, nacitani7 = null, chybaDat = false;
-  let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null;
+  let kat = null, kat7 = null, cary = null, hranice = null, mlecna = null, nacitani = null, nacitani7 = null, chybaDat = false;
+  let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
   let posledni = null, zasahy = [], vybranyBod = null;
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false;
 
   const cela = () => pohled.pole >= POLE[1];
 
+  /** Zkratka souhvězdí vybraného objektu (souhvězdí samotného, nebo toho, ve kterém objekt leží). */
+  const souhvezdiVybraneho = (stav) => {
+    const o = stav.objekty.find((x) => x.klic === stav.vybrane);
+    const sh = o && (o.druh === 'constellation' ? o : stav.objekty.find((x) => x.druh === 'constellation' && x.nazev === o.souhvezdi));
+    return sh?.oznaceni[1] ?? null;
+  };
+
   function nacti() {
-    nacitani ??= Promise.all([hvezdy6(), caryHvezd()]).then(([h, c]) => {
+    nacitani ??= Promise.all([hvezdy6(), caryHvezd(), hraniceSouhvezdi(), mlecnaDraha()]).then(([h, c, b, m]) => {
       kat = katalog(h);
       cary = caryZeSouboru(c);
+      hranice = hraniceZeSouboru(b);
+      mlecna = mlecnaZeSouboru(m);
       prekresli();
     }).catch((e) => { console.error(e); chybaDat = true; nacitani = null; prekresli(); });
   }
@@ -70,6 +79,8 @@ export function skyview(obal, vyber) {
       const m = kat.matice[rok];
       hvezdyRoku = naDatum(kat, m);
       caryRoku = caryNaDatum(cary, m);
+      hraniceRoku = hraniceNaDatum(hranice, m);
+      mlecnaRoku = mlecnaNaDatum(mlecna, m);
       hvezdy7Roku = null;
       rokDat = rok;
     }
@@ -117,6 +128,28 @@ export function skyview(obal, vyber) {
     c.fill();
     c.clip();
 
+    // Mléčná dráha: stupně jasu přes sebe, každý slabě
+    if (kat) {
+      proRok(stav.rok);
+      c.fillStyle = barva(s, '--t-star');
+      c.globalAlpha = 0.07;
+      // Mnohoúhelník s bodem skoro za zády se vynechá: měří nejvýš asi 67°, takže do obrazu nezasahuje,
+      // a promítnutý by se obrátil naruby.
+      for (const stupen of mlecnaRoku) {
+        c.beginPath();
+        for (const m of stupen) {
+          const okraje = m.map((okraj) => okraj.map((v) => promitni(obz(...v))));
+          if (okraje.some((o) => o.includes(null))) continue;
+          for (const o of okraje) {
+            o.forEach((p, i) => (i ? c.lineTo(stred + p[0], stred + p[1]) : c.moveTo(stred + p[0], stred + p[1])));
+            c.closePath();
+          }
+        }
+        c.fill('evenodd');
+      }
+      c.globalAlpha = 1;
+    }
+
     // kružnice výšky 30° a 60°
     c.strokeStyle = barva(s, '--radek');
     c.lineWidth = 1;
@@ -124,18 +157,39 @@ export function skyview(obal, vyber) {
 
     if (kat) {
       proRok(stav.rok);
-      // čáry souhvězdí
-      c.strokeStyle = barva(s, '--astronomicky');
-      c.lineWidth = 1;
-      c.beginPath();
-      for (const lomene of Object.values(caryRoku)) for (const l of lomene) {
+      const lomena = (l) => {
         let pred = null;
         for (const v of l) {
           const o = obz(...v), p = o[2] > -0.3 ? bod(o) : null;
           if (p && pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) < 2 * d) c.lineTo(...p); else if (p) c.moveTo(...p);
           pred = p;
         }
+      };
+      // hranice souhvězdí tečkovaně, hranice souhvězdí vybraného objektu zlatě
+      const zvyraznene = souhvezdiVybraneho(stav);
+      c.setLineDash([2, 3]);
+      c.strokeStyle = barva(s, '--astronomicky');
+      c.globalAlpha = 0.5;
+      c.lineWidth = 0.8;
+      c.beginPath();
+      for (const h of hraniceRoku) if (!h.c.includes(zvyraznene)) lomena(h.body);
+      c.stroke();
+      if (zvyraznene) {
+        c.strokeStyle = barva(s, '--zlato');
+        c.globalAlpha = 0.75;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        for (const h of hraniceRoku) if (h.c.includes(zvyraznene)) lomena(h.body);
+        c.stroke();
       }
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+
+      // čáry souhvězdí
+      c.strokeStyle = barva(s, '--astronomicky');
+      c.lineWidth = 1;
+      c.beginPath();
+      for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
       // hvězdy od nejjasnější po mez

@@ -13,7 +13,7 @@ import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
-import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky } from '../js/jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy } from '../js/jadro/hvezdy.js';
 import { ROKY } from '../js/data.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -581,6 +581,42 @@ test('pojmenované hvězdy z objekty.json leží v katalogu a čáry souhvězdí
     assert.ok(Math.acos(Math.min(1, nej)) / RAD < 1 / 60, o.nazev);
   }
   assert.equal(Object.keys(caryZeSouboru(cti('data/souhvezdi-cary.json'))).length, 88);
+});
+
+test('hranice souhvězdí: body z kontroly leží ve správném souhvězdí, každé souhvězdí má uzavřenou hranici', () => {
+  const hranice = hraniceZeSouboru(cti('data/souhvezdi-hranice.json')), kontrola = cti('tests/data/kontrola-skyview.json');
+  const zkratky = new Set(hranice.flatMap((h) => h.c));
+  assert.equal(zkratky.size, 88);
+  assert.ok(kontrola.borders.length >= 20);
+  for (const b of kontrola.borders) {
+    for (const z of b.border) assert.equal(bodVSouhvezdi(hranice, z, b.ra, b.dec), z === b.constellation, `${b.ra} ${b.dec} ${z}`);
+  }
+  // každá hvězda do 6 mag leží právě v jednom souhvězdí
+  const h6 = cti('data/hvezdy-6.json');
+  for (const [ra, dec] of h6.stars) assert.equal(souhvezdiBodu(hranice, ra / h6.unit, dec / h6.unit).length, 1, `${ra} ${dec}`);
+  // Polárka v Malé medvědici, Betelgeuze v Orionu, Sirius ve Velkém psu, ne jinde
+  for (const [ra, dec, z] of [[37.95, 89.26, 'UMi'], [88.79, 7.41, 'Ori'], [101.29, -16.72, 'CMa']]) {
+    assert.deepEqual([...zkratky].filter((x) => bodVSouhvezdi(hranice, x, ra, dec)), [z]);
+  }
+});
+
+test('Mléčná dráha: stupně jasu v kontrolních bodech', () => {
+  const mw = mlecnaZeSouboru(cti('data/mlecna-draha.json')), kontrola = cti('tests/data/kontrola-skyview.json');
+  assert.equal(mw.length, 3);
+  assert.ok(kontrola.milky_way.length >= 5);
+  for (const b of kontrola.milky_way) assert.equal(stupenMlecneDrahy(mw, b.ra, b.dec), b.level, b.name);
+});
+
+test('magnetická deklinace z mřížky: do 0,5° proti WMM', () => {
+  const d = cti('data/deklinace.json'), kontrola = cti('tests/data/kontrola-skyview.json');
+  assert.deepEqual(Object.keys(d.values).map(Number), ROKY);
+  for (const m of kontrola.declination) {
+    for (const [rok, ocekavano] of Object.entries(m.declination)) {
+      const x = magnetickaDeklinace(d, rok, m.lat, m.lon);
+      assert.ok(Math.abs(x - ocekavano) < 0.5, `${m.name} ${rok}: ${x} × ${ocekavano}`);
+    }
+  }
+  assert.equal(magnetickaDeklinace(d, 2027, 10, 14), null);
 });
 
 test('Skyview: celá obloha má sever nahoře, východ vlevo a obzor na okraji', () => {

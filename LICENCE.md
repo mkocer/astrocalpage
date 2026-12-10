@@ -27,6 +27,15 @@ projekt astrocal z těchto zdrojů:
   verze 1.4, © 2005–2026 Marc van der Sluys ([hemel.waarnemen.com](http://hemel.waarnemen.com)), pod licencí
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), DOI [10.5281/zenodo.23210182](https://doi.org/10.5281/zenodo.23210182).
   Upraveno: čísla hvězd nahrazená polohami z katalogu výše.
+- **Hranice souhvězdí** (`data/souhvezdi-hranice.json`): definice IAU (E. Delporte 1930) podle tabulky N. G. Roman 1987
+  (katalog CDS VI/42), která je součástí knihovny [Skyfield](https://rhodesmill.org/skyfield/) (MIT). Převod na lomené
+  čáry připravil privátní projekt astrocal.
+- **Mléčná dráha** (`data/mlecna-draha.json`): obrys vypočítal privátní projekt astrocal z počtů hvězd katalogu UCAC4
+  (N. Zacharias a kol. 2013, AJ 145, 44, U.S. Naval Observatory; VizieR I/322A) přes službu TAP [GAVO](https://dc.g-vo.org/).
+  Katalog je dílo vlády USA; přebírají se jen souhrnné počty hvězd, ne katalog.
+- **Magnetická deklinace** (`data/deklinace.json`): model [World Magnetic Model WMM2025](https://www.ncei.noaa.gov/products/world-magnetic-model),
+  NOAA NCEI a British Geological Survey, DOI [10.25921/aqfd-sd83](https://doi.org/10.25921/aqfd-sd83), volné dílo.
+  Mřížku pro Evropu vypočítal privátní projekt astrocal.
 - **Dráhy komet** nejsou součástí webu ani tohoto repozitáře. Na pokyn uživatele je jeho zařízení stáhne přímo
   z [Minor Planet Center](https://www.minorplanetcenter.net/iau/Ephemerides/Soft00.html), které je dává k osobnímu použití
   a nedovoluje je dál šířit. Komety v `tests/data/kontrola-komety.json` jsou vymyšlené.
