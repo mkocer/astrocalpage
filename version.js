@@ -1,2 +1,2 @@
 // Číslo verze; stejné musí být v sw.js (hlídá test).
-export const VERZE = '1.3.2';
+export const VERZE = '1.3.3';

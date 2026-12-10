@@ -13,7 +13,7 @@ import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
-import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy } from '../js/jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy, smerTelefonu, alfaKSeveru } from '../js/jadro/hvezdy.js';
 import { ROKY } from '../js/data.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -605,6 +605,21 @@ test('Mléčná dráha: stupně jasu v kontrolních bodech', () => {
   assert.equal(mw.length, 3);
   assert.ok(kontrola.milky_way.length >= 5);
   for (const b of kontrola.milky_way) assert.equal(stupenMlecneDrahy(mw, b.ra, b.dec), b.level, b.name);
+});
+
+test('namíření telefonem: směr zad telefonu z natočení', () => {
+  const sm = (a, b, g) => { const v = smerTelefonu(a, b, g); return [Math.round(v.alt * 10) / 10 + 0, Math.round(v.az * 10) / 10 % 360 + 0]; };
+  assert.equal(sm(0, 0, 0)[0], -90);                // displejem nahoru na stole: záda míří dolů
+  assert.deepEqual(sm(0, 90, 0), [0, 0]);           // svisle, horní hrana nahoru, alfa 0: záda k severu
+  assert.deepEqual(sm(90, 90, 0), [0, 270]);        // otočený proti směru hodinových ručiček o 90°: k západu
+  assert.deepEqual(sm(270, 90, 0), [0, 90]);
+  assert.deepEqual(sm(0, 120, 0), [30, 0]);         // zakloněný o 30°: záda 30° nad obzor
+  assert.deepEqual(sm(0, 0, -90), [0, 90]);         // na šířku, displej k západu: záda k východu
+  assert.equal(sm(0, 180, 0)[0], 90);               // displejem dolů nad hlavou: záda do zenitu
+  // kurz ze Safari: záda na východ (90°) = alfa 270°; deklinace 5° na východ posune azimut o 5°
+  assert.deepEqual(sm(alfaKSeveru({ kurz: 90 }), 90, 0), [0, 90]);
+  assert.deepEqual(sm(alfaKSeveru({ kurz: 90 }, 5), 90, 0), [0, 95]);
+  assert.deepEqual(sm(alfaKSeveru({ alfa: 270 }, 5), 90, 0), [0, 95]);
 });
 
 test('magnetická deklinace z mřížky: do 0,5° proti WMM', () => {

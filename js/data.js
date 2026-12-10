@@ -44,6 +44,7 @@ export const hvezdy6 = () => jednou('hvezdy6', () => json('hvezdy-6.json'));
 export const caryHvezd = () => jednou('cary', () => json('souhvezdi-cary.json'));
 export const hraniceSouhvezdi = () => jednou('hranice', () => json('souhvezdi-hranice.json'));
 export const mlecnaDraha = () => jednou('mlecna', () => json('mlecna-draha.json'));
+export const deklinaceMrizka = () => jednou('deklinace', () => json('deklinace.json'));
 /** Hvězdy 6–7,5 mag (490 kB), až při přiblížení. */
 export const hvezdy7 = () => jednou('hvezdy7', () => json('hvezdy-7.json'));
 

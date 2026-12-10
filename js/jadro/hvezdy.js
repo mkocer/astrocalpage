@@ -199,3 +199,21 @@ export function kruzniceVysky(promitni, h) {
   }
   return { primka: [body[0], body[body.length - 1]] };
 }
+
+/**
+ * Kam míří záda telefonu: výška a azimut (stupně) z natočení podle DeviceOrientationEvent.
+ * alfa je natočení kolem svislé osy proti směru hodinových ručiček od severu (u absolutního natočení),
+ * beta náklon kolem osy x displeje, gama kolem osy y. Matice Rz(alfa)·Rx(beta)·Ry(gama) převádí osy
+ * telefonu do os [východ, sever, nahoru]; záda telefonu jsou osa −z.
+ */
+export function smerTelefonu(alfa, beta, gama) {
+  const a = alfa * RAD, b = beta * RAD, g = gama * RAD;
+  const ca = Math.cos(a), sa = Math.sin(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
+  return vyskaAzimut([-(ca * sg + sa * sb * cg), -(sa * sg - ca * sb * cg), -cb * cg]);
+}
+
+/**
+ * Alfa vůči zeměpisnému severu. Safari dává kompasový kurz (po směru hodinových ručiček od magnetického severu),
+ * ostatní absolutní alfu od magnetického severu; deklinace (kladná na východ) se přičte ke kurzu.
+ */
+export const alfaKSeveru = ({ alfa, kurz }, deklinace = 0) => (kurz != null ? 360 - kurz : alfa) - deklinace;

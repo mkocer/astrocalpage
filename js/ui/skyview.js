@@ -1,10 +1,11 @@
 // Pohled Skyview: mapa oblohy na plátně (canvas). Celá obloha v kruhu, nebo výřez s obzorem dole,
-// který se posouvá tahem a přibližuje dvěma prsty, kolečkem nebo tlačítky.
+// který se posouvá tahem a přibližuje dvěma prsty, kolečkem nebo tlačítky. Na telefonu se výřez
+// může natáčet podle toho, kam míří záda telefonu (Namířit).
 // Čas, místo a vybrané těleso dodává dnes.js; klepnutí vybere těleso, objekt nebo souhvězdí.
 
-import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha } from '../data.js';
+import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
-import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky } from '../jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
@@ -15,6 +16,8 @@ const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 =
 const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
 const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
+const VYHLAZENI = 0.25;     // podíl nového natočení telefonu; menší = klidnější, ale pomalejší mapa
+const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const STRANY = [['S', 0], ['SV', 45], ['V', 90], ['JV', 135], ['J', 180], ['JZ', 225], ['Z', 270], ['SZ', 315]];
 
 const css = () => getComputedStyle(document.documentElement);
@@ -36,15 +39,23 @@ export function skyview(obal, vyber) {
   };
   const ovladani = document.createElement('div');
   ovladani.className = 'sky-ovladani';
-  const celaB = tlacitko('Celá', 'Celá obloha', () => { pohled = { ...pohled, pole: 180 }; prekresli(); });
+  const celaB = tlacitko('Celá', 'Celá obloha', () => { vypniTelefon(); pohled = { ...pohled, pole: 180 }; prekresli(); });
   const vybraneB = tlacitko('◎', 'Natočit na vybrané', () => naVybrane());
   const triedrB = tlacitko('Triedr', 'Kruhy zorného pole triedru', () => { triedr = !triedr; prekresli(); });
   const mensiB = tlacitko('−', 'Oddálit', () => priblizit(KROK));
   const vetsiB = tlacitko('+', 'Přiblížit', () => priblizit(1 / KROK));
   const poleT = document.createElement('span');
   poleT.className = 'sky-pole';
-  ovladani.append(celaB, vybraneB, triedrB, poleT, mensiB, vetsiB);
-  obal.replaceChildren(platno, ovladani);
+  // namíření telefonem jen tam, kde je dotyk a čidlo natočení
+  const podpora = typeof DeviceOrientationEvent !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+  const namiritB = tlacitko('Namířit', 'Namířit telefonem', () => (telefon ? vypniTelefon() : zapniTelefon()));
+  const doladitB = tlacitko('Doladit', 'Doladit směr podle vybraného tělesa uprostřed', () => doladit());
+  namiritB.hidden = !podpora;
+  ovladani.append(celaB, vybraneB, triedrB, namiritB, doladitB, poleT, mensiB, vetsiB);
+  const zprava = document.createElement('p');
+  zprava.className = 'sky-zprava';
+  zprava.setAttribute('aria-live', 'polite');
+  obal.replaceChildren(platno, ovladani, zprava);
 
   let kat = null, kat7 = null, cary = null, hranice = null, mlecna = null, nacitani = null, nacitani7 = null, chybaDat = false;
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
@@ -52,6 +63,82 @@ export function skyview(obal, vyber) {
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false;
 
   const cela = () => pohled.pole >= POLE[1];
+
+  // telefon: {typ, posluchac, v (vyhlazený směr zad), posun (° azimutu z doladění), deklinace, zamek, hlidac}
+  let telefon = null;
+
+  async function zapniTelefon() {
+    zprava.textContent = '';
+    // Safari se musí zeptat na povolení, a to jen po klepnutí
+    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+      let odpoved = 'denied';
+      try { odpoved = await DeviceOrientationEvent.requestPermission(); } catch { /* zamítnuto */ }
+      if (odpoved !== 'granted') {
+        zprava.textContent = 'Bez povolení pohybu a orientace nemůže telefon mapu natáčet. Povolíte je po novém načtení stránky, nebo v Nastavení → Safari.';
+        return;
+      }
+    }
+    const absolutni = 'ondeviceorientationabsolute' in window;
+    const t = { typ: absolutni ? 'deviceorientationabsolute' : 'deviceorientation', v: null, posun: 0, deklinace: 0, zamek: null, kalibrace: false };
+    t.posluchac = (e) => {
+      const kurz = e.webkitCompassHeading;
+      if (e.beta == null || (kurz == null && (e.alpha == null || !(absolutni || e.absolute)))) return;
+      const smer = smerTelefonu(alfaKSeveru({ alfa: e.alpha, kurz }, t.deklinace), e.beta, e.gamma ?? 0);
+      const n = zVyskyAzimutu(smer.alt, smer.az);
+      t.v = t.v ? t.v.map((x, i) => x + VYHLAZENI * (n[i] - x)) : n;
+      const p = vyskaAzimut(t.v.map((x) => x / Math.hypot(...t.v)));
+      pohled = { ...pohled, alt: p.alt, az: ((p.az + t.posun) % 360 + 360) % 360 };
+      const nepresny = e.webkitCompassAccuracy != null && (e.webkitCompassAccuracy < 0 || e.webkitCompassAccuracy > PRESNOST);
+      if (nepresny !== t.kalibrace) {
+        t.kalibrace = nepresny;
+        zprava.textContent = nepresny ? 'Kompas je nepřesný. Opište telefonem ve vzduchu několikrát osmičku, dál od kovu.' : '';
+      }
+      prekresli();
+    };
+    telefon = t;
+    addEventListener(t.typ, t.posluchac);
+    // čidlo, které nic neposílá (počítač s dotykem, zakázané v prohlížeči)
+    t.hlidac = setTimeout(() => {
+      if (telefon === t && !t.v) {
+        vypniTelefon();
+        zprava.textContent = 'Tento prohlížeč neposílá natočení telefonu ke světovým stranám. Mapu posouvejte prstem.';
+      }
+    }, 3000);
+    if (cela()) pohled = { ...pohled, pole: 90 };
+    deklinaceMrizka().then((d) => {
+      const m = posledni?.misto;
+      if (telefon === t && m) t.deklinace = magnetickaDeklinace(d, posledni.rok, m.lat / RAD, m.lon / RAD) ?? 0;
+    }).catch(() => { /* bez deklinace; doladění ji nahradí */ });
+    zamkni(t);
+    prekresli();
+  }
+
+  /** Displej při míření nezhasne (Wake Lock); po návratu do aplikace se zámek obnoví. */
+  async function zamkni(t) {
+    try { t.zamek = await navigator.wakeLock?.request('screen'); } catch { /* nepodporuje nebo odmítnuto */ }
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (telefon && document.visibilityState === 'visible') zamkni(telefon);
+  });
+
+  function vypniTelefon() {
+    if (!telefon) return;
+    removeEventListener(telefon.typ, telefon.posluchac);
+    clearTimeout(telefon.hlidac);
+    telefon.zamek?.release().catch(() => {});
+    telefon = null;
+    zprava.textContent = '';
+    prekresli();
+  }
+
+  /** Vybrané těleso je uprostřed výřezu: rozdíl azimutu se odečte (nepřesný kompas, kov poblíž). */
+  function doladit() {
+    const v = posledni?.polohy[posledni.vybrane];
+    if (!telefon || !v) return;
+    telefon.posun = ((telefon.posun + v.az - pohled.az + 540) % 360) - 180;
+    zprava.textContent = `Směr doladěn o ${Math.round(telefon.posun)}° podle: ${posledni.nazvy(posledni.vybrane)}.`;
+    prekresli();
+  }
 
   /** Zkratka souhvězdí vybraného objektu (souhvězdí samotného, nebo toho, ve kterém objekt leží). */
   const souhvezdiVybraneho = (stav) => {
@@ -98,7 +185,7 @@ export function skyview(obal, vyber) {
   function kresli(stav) {
     posledni = stav;
     const d = Math.min(obal.clientWidth, NEJVETSI);
-    if (!d) return;
+    if (!d) { vypniTelefon(); return; }
     if (!kat && !chybaDat) nacti();
     const dpr = devicePixelRatio || 1;
     if (platno.width !== Math.round(d * dpr)) {
@@ -109,6 +196,7 @@ export function skyview(obal, vyber) {
     const c = platno.getContext('2d'), s = css();
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.clearRect(0, 0, d, d);
+    if (telefon && cela()) vypniTelefon();   // oddálení až na celou oblohu míření ukončí
     const celaObloha = cela();
     const R = d / 2 - 2, stred = d / 2;
     const { alt, az, pole } = celaObloha ? { alt: 90, az: 180, pole: 180 } : pohled;
@@ -363,6 +451,9 @@ export function skyview(obal, vyber) {
     // ovládání a popis pro čtečku; na celé obloze tah posouvá stránku, ve výřezu mapu
     platno.style.touchAction = celaObloha ? 'pan-y' : 'none';
     celaB.hidden = vybraneB.hidden = triedrB.hidden = celaObloha;
+    vybraneB.hidden ||= Boolean(telefon);
+    namiritB.setAttribute('aria-pressed', Boolean(telefon));
+    doladitB.hidden = !telefon || !stav.polohy[stav.vybrane] || stav.polohy[stav.vybrane].alt < 0;
     triedrB.setAttribute('aria-pressed', triedr);
     mensiB.disabled = celaObloha;
     vetsiB.disabled = pohled.pole <= POLE[0];
@@ -414,7 +505,7 @@ export function skyview(obal, vyber) {
       prekresli();
       return;
     }
-    if (cela() || zacatek.prsty.size !== 1) return;
+    if (cela() || telefon || zacatek.prsty.size !== 1) return;   // při míření telefonem směr určuje telefon
     const [x0, y0] = zacatek.prsty.values().next().value;
     const dx = e.clientX - x0, dy = e.clientY - y0;
     if (!potahnuto && Math.hypot(dx, dy) < POHYB) return;
