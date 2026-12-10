@@ -59,16 +59,18 @@ export function skyview(obal, vyber) {
   // ikona telefonu místo textu: obrys, displej a reproduktor; barva z textu tlačítka
   namiritB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
     + '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 5.5h3M11 18.5h2"/></svg>';
-  // čáry souhvězdí a dráhy družic jdou schovat; ikona Velkého vozu ukazuje stav: čáry plné, nebo jen slabě tečkované
-  const caryB = tlacitko('Čáry', 'Čáry souhvězdí a dráhy družic', () => {
-    caryVypnute = !caryVypnute;
-    try { localStorage.setItem(KLIC_CAR, caryVypnute ? '1' : ''); } catch { /* platí do zavření */ }
+  // Klepání na Velký vůz přepíná dokola: 0 vše, 1 bez čar souhvězdí a drah družic, 2 navíc bez názvů (kromě vybraného);
+  // ikona ukazuje stav: čáry plné, tečkované, žádné. Volba zůstane v zařízení.
+  const CISTOTA = ['Čáry a názvy: všechno', 'Čáry a názvy: bez čar', 'Čáry a názvy: bez čar a názvů'];
+  const caryB = tlacitko('Čáry', CISTOTA[0], () => {
+    cistota = (cistota + 1) % 3;
+    try { localStorage.setItem(KLIC_CAR, cistota ? String(cistota) : ''); } catch { /* platí do zavření */ }
     prekresli();
   });
   caryB.classList.add('cary');
   const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
-  const ikonaCar = (zapnute) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
-    + `<path d="M${VUZ.map(([x, y]) => `${x} ${y}`).join('L')}" stroke-width="${zapnute ? 1.3 : 1}"${zapnute ? '' : ' stroke-dasharray="1 2.5" opacity=".6"'}/>`
+  const ikonaCar = (stav) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
+    + (stav === 2 ? '' : `<path d="M${VUZ.map(([x, y]) => `${x} ${y}`).join('L')}" stroke-width="${stav ? 1 : 1.3}"${stav ? ' stroke-dasharray="1 2.5" opacity=".6"' : ''}/>`)
     + VUZ.slice(0, 7).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="currentColor" stroke="none"/>`).join('')
     + '</svg>';
   let ikonaCarStav = null;
@@ -86,8 +88,8 @@ export function skyview(obal, vyber) {
   let kat = null, kat7 = null, cary = null, hranice = null, mlecna = null, nacitani = null, nacitani7 = null, chybaDat = false;
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
   let posledni = null, zasahy = [], vybranyBod = null;
-  let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, caryVypnute = false;
-  try { caryVypnute = Boolean(localStorage.getItem(KLIC_CAR)); } catch { /* bez úložiště zapnuté */ }
+  let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
+  try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
 
   const cela = () => pohled.pole >= POLE[1];
 
@@ -313,7 +315,7 @@ export function skyview(obal, vyber) {
       c.strokeStyle = barva(s, '--astronomicky');
       c.lineWidth = 1;
       c.beginPath();
-      if (!caryVypnute) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
+      if (!cistota) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
       // hvězdy od nejjasnější po mez, po skupinách barvy podle B−V; v červeném režimu jednou barvou
@@ -400,7 +402,7 @@ export function skyview(obal, vyber) {
     }
 
     // dráha přeletu vybrané družice: kde na ni svítí Slunce plně, ve stínu Země tečkovaně
-    const draha = caryVypnute ? [] : stav.drahaDruzice ?? [];
+    const draha = cistota ? [] : stav.drahaDruzice ?? [];
     if (draha.length > 1) {
       c.strokeStyle = barva(s, '--t-satellite');
       c.lineWidth = 1.4;
@@ -494,6 +496,7 @@ export function skyview(obal, vyber) {
 
     popisky.sort((a, b) => a.poradi - b.poradi);
     for (const l of popisky) {
+      if (cistota === 2 && l.poradi !== 0) continue;   // bez názvů zůstane jen vybrané
       c.font = `${l.tucne ? '600 13px' : '11px'} ${pismo}`;
       const w = c.measureText(l.text).width, x0 = l.kotva === 'left' ? l.x : l.kotva === 'right' ? l.x - w : l.x - w / 2;
       const box = [x0 - 2, l.y - 7, x0 + w + 2, l.y + 7];
@@ -534,8 +537,12 @@ export function skyview(obal, vyber) {
     namiritB.setAttribute('aria-pressed', Boolean(telefon));
     doladitB.hidden = !telefon || !stav.polohy[stav.vybrane] || stav.polohy[stav.vybrane].alt < 0;
     triedrB.setAttribute('aria-pressed', triedr);
-    caryB.setAttribute('aria-pressed', !caryVypnute);
-    if (ikonaCarStav !== caryVypnute) { caryB.innerHTML = ikonaCar(!caryVypnute); ikonaCarStav = caryVypnute; }
+    if (ikonaCarStav !== cistota) {
+      caryB.innerHTML = ikonaCar(cistota);
+      caryB.setAttribute('aria-label', CISTOTA[cistota]);
+      caryB.title = CISTOTA[cistota];
+      ikonaCarStav = cistota;
+    }
     mensiB.disabled = celaObloha;
     vetsiB.disabled = pohled.pole <= POLE[0];
     poleT.textContent = celaObloha ? '' : `${Math.round(pole)}°`;
