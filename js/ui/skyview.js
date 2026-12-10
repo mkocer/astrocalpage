@@ -17,6 +17,7 @@ const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
 const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
+const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const STRANY = [['S', 0], ['SV', 45], ['V', 90], ['JV', 135], ['J', 180], ['JZ', 225], ['Z', 270], ['SZ', 315]];
 
 const css = () => getComputedStyle(document.documentElement);
@@ -253,7 +254,7 @@ export function skyview(obal, vyber) {
       const lomena = (l) => {
         let pred = null;
         for (const v of l) {
-          const o = obz(...v), p = o[2] > -0.3 ? bod(o) : null;
+          const o = obz(...v), p = !celaObloha || o[2] > -0.3 ? bod(o) : null;   // ve výřezu i pod obzorem (pod závojem země)
           if (p && pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) < 2 * d) c.lineTo(...p); else if (p) c.moveTo(...p);
           pred = p;
         }
@@ -290,7 +291,7 @@ export function skyview(obal, vyber) {
       const hvezdy = (k, xyz) => {
         for (let i = 0; i < k.n && k.mag[i] <= mez; i++) {
           const o = obz(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
-          if (o[2] < 0) continue;
+          if (o[2] < 0 && celaObloha) continue;
           const p = bod(o);
           if (!naMape(p)) continue;
           c.globalAlpha = Math.min(1, 0.45 + 0.3 * (mez - k.mag[i]));
@@ -304,7 +305,7 @@ export function skyview(obal, vyber) {
       c.globalAlpha = 1;
     }
 
-    // země pod obzorem (ve výřezu) a obzor
+    // země pod obzorem (ve výřezu) jako závoj přes zastřenou oblohu, vymyšlené kopce a obzor
     const obzor = kruzniceVysky(promitni, 0);
     if (!celaObloha && obzor) {
       const nadir = promitni([0, 0, -1]);
@@ -324,11 +325,20 @@ export function skyview(obal, vyber) {
         if (!uvnitr) c.rect(-d, -d, 3 * d, 3 * d);
         c.arc(stred + obzor.x, stred + obzor.y, obzor.r, 0, 2 * Math.PI, !uvnitr);
       }
-      c.fillStyle = barva(s, '--zem');
+      c.fillStyle = barva(s, '--krajina');
+      c.globalAlpha = ZAVOJ;
       c.fill('evenodd');
+      c.globalAlpha = 1;
+      c.fillStyle = barva(s, '--krajina');
+      krajina(c, promitni, stred, d);
       c.strokeStyle = barva(s, '--nauticky');
-      c.lineWidth = 1.3;
+      c.lineWidth = 1;
+      c.globalAlpha = 0.5;   // matematický obzor jen slabě, ať krajina nepůsobí jako mořská hladina
       kruznice(c, obzor, stred, d);
+      c.globalAlpha = 1;
+    } else if (celaObloha) {
+      c.fillStyle = barva(s, '--krajina');
+      krajina(c, promitni, stred, d);
     }
 
     // souhvězdí, objekty a pojmenované hvězdy z objekty.json (polohy k datu)
@@ -557,6 +567,37 @@ export function skyview(obal, vyber) {
 }
 
 /** Kružnice nebo přímka z kruzniceVysky. */
+/** Výška vymyšlené krajiny nad obzorem ve stupních podle azimutu: nízké kopce, nejvýš asi 3°. */
+export function vyskaKrajiny(az) {
+  const x = az * RAD;
+  const h = 1.1 + 0.7 * Math.sin(2 * x + 1.1) + 0.5 * Math.sin(5 * x + 2.3) + 0.3 * Math.sin(9 * x + 0.4)
+    - 0.35 * Math.abs(Math.sin(17 * x + 1.7)) + 0.12 * Math.sin(41 * x + 0.9) + 0.06 * Math.sin(97 * x);
+  return Math.max(0.2, h);
+}
+
+/** Vyplní siluetu krajiny mezi obzorem a vyskaKrajiny; úseky za zády (bez průmětu) vynechá. */
+function krajina(c, promitni, stred, d) {
+  c.beginPath();
+  let horni = [], dolni = [];
+  const uzavri = () => {
+    if (horni.length > 1) {
+      horni.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])));
+      for (let i = dolni.length - 1; i >= 0; i--) c.lineTo(dolni[i][0], dolni[i][1]);
+      c.closePath();
+    }
+    horni = []; dolni = [];
+  };
+  for (let az = 0; az <= 360; az += 0.5) {
+    const h = promitni(zVyskyAzimutu(vyskaKrajiny(az), az)), z = promitni(zVyskyAzimutu(-0.2, az));
+    const p = h && [stred + h[0], stred + h[1]], q = z && [stred + z[0], stred + z[1]];
+    const pred = horni[horni.length - 1];
+    if (!p || !q || (pred && Math.hypot(p[0] - pred[0], p[1] - pred[1]) > d)) uzavri();
+    if (p && q) { horni.push(p); dolni.push(q); }
+  }
+  uzavri();
+  c.fill();
+}
+
 function kruznice(c, k, stred, d) {
   if (!k) return;
   c.beginPath();
