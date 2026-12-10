@@ -17,15 +17,32 @@ const nasob = (m, [x, y, z]) => [
 ];
 
 /** Hvězdy seřazené od nejjasnější: mag, bv, Bayerovo označení a vektory v osách ICRS. */
+// Barva hvězdy podle barevného indexu B−V: modrobílá (Rigel), bílá (Vega), žlutavá (Slunce), oranžová (Arcturus),
+// oranžovočervená (Antares, Betelgeuze). Odstíny jsou jemné, jak je vidí oko; hranice skupin v B−V.
+export const BARVY_HVEZD = ['#a8bdff', '#c2d1ff', '#dde6ff', '#f4f3ff', '#fff3e6', '#ffe4c2', '#ffd09c', '#ffb980', '#ffa36b'];
+const MEZE_BV = [-0.2, 0, 0.25, 0.45, 0.75, 1.1, 1.45, 1.7];
+const NEZNAMA_BARVA = 2;
+
+/** Skupina barvy (index do BARVY_HVEZD) podle B−V; bez údaje neutrální bílá. */
+export function skupinaBarvy(bv) {
+  if (bv === null || bv === undefined || !Number.isFinite(bv)) return NEZNAMA_BARVA;
+  let i = 0;
+  while (i < MEZE_BV.length && bv >= MEZE_BV[i]) i++;
+  return i;
+}
+
 export function katalog(d) {
   if (d.format !== FORMAT) throw new Error(`Neznámý formát hvězd: ${d.format}`);
   const n = d.stars.length, xyz = new Float64Array(3 * n), mag = new Float32Array(n), bayer = new Map();
-  d.stars.forEach(([ra, dec, m, , oznaceni], i) => {
+  const skupiny = BARVY_HVEZD.map(() => []);
+  d.stars.forEach(([ra, dec, m, bv, oznaceni], i) => {
     xyz.set(vektor(ra / d.unit, dec / d.unit), 3 * i);
     mag[i] = m / 100;
+    skupiny[skupinaBarvy(bv === null || bv === undefined ? null : bv / 100)].push(i);
     if (oznaceni) bayer.set(i, oznaceni);
   });
-  return { n, xyz, mag, bayer, matice: d.to_date ?? null };
+  // indexy v každé skupině zůstávají od nejjasnější, kreslení tedy může skončit u mezní jasnosti
+  return { n, xyz, mag, bayer, skupiny: skupiny.map((s) => Int32Array.from(s)), matice: d.to_date ?? null };
 }
 
 /** Vektory katalogu k rovníku a ekvinokciu data (matice astrocalu pro rok). */

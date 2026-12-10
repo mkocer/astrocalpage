@@ -13,7 +13,7 @@ import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
-import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy, smerTelefonu, alfaKSeveru, vyhladSmer } from '../js/jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy, smerTelefonu, alfaKSeveru, vyhladSmer, skupinaBarvy, BARVY_HVEZD } from '../js/jadro/hvezdy.js';
 import { ROKY } from '../js/data.js';
 
 const cti = (f) => JSON.parse(fs.readFileSync(new URL(`../${f}`, import.meta.url)));
@@ -675,4 +675,24 @@ test('Skyview: celá obloha má sever nahoře, východ vlevo a obzor na okraji',
   }
   assert.ok(j(zVyskyAzimutu(0, 180))[1] > 0);
   assert.ok(kruzniceVysky(promitani({ alt: 0, az: 180, pole: 60, sirka: 400 }), 0).primka);
+});
+
+test('barva hvězd podle B−V: Rigel modrobílý, Vega bílá, Arcturus oranžový, Betelgeuze a Antares nejčervenější', () => {
+  const h = katalog(JSON.parse(fs.readFileSync(new URL('../data/hvezdy-6.json', import.meta.url), 'utf8')));
+  const skupinaI = (i) => h.skupiny.findIndex((s) => s.includes(i));
+  const skupina = (bayer) => skupinaI([...h.bayer].find(([, b]) => b === bayer)[0]);
+  // Antares nemá v katalogu označení, hledá se podle polohy (α 247,35°, δ −26,43°)
+  const antares = h.mag.findIndex((m, i) => {
+    const [x, y, z] = h.xyz.subarray(3 * i, 3 * i + 3), ra = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360, dec = Math.asin(z) * 180 / Math.PI;
+    return m < 1.5 && Math.abs(ra - 247.35) < 0.2 && Math.abs(dec + 26.43) < 0.2;
+  });
+  const posledni = BARVY_HVEZD.length - 1;
+  assert.equal(skupina('α Ori'), posledni);
+  assert.equal(skupinaI(antares), posledni);
+  assert.ok(skupina('β Ori') <= 1);
+  assert.equal(skupina('α Lyr'), 2);
+  assert.ok(skupina('α Boo') >= 5 && skupina('α Boo') < posledni);
+  assert.equal(skupinaBarvy(null), 2);
+  assert.equal(h.skupiny.reduce((a, s) => a + s.length, 0), h.n);
+  for (const s of h.skupiny) for (let j = 1; j < s.length; j++) assert.ok(h.mag[s[j]] >= h.mag[s[j - 1]], 've skupině od nejjasnější');
 });

@@ -6,7 +6,7 @@
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
 import { krajina } from '../kresba/krajina.js';
-import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer } from '../jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer, BARVY_HVEZD } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
@@ -316,10 +316,12 @@ export function skyview(obal, vyber) {
       if (!caryVypnute) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
-      // hvězdy od nejjasnější po mez
-      c.fillStyle = barva(s, '--t-star');
-      const hvezdy = (k, xyz) => {
-        for (let i = 0; i < k.n && k.mag[i] <= mez; i++) {
+      // hvězdy od nejjasnější po mez, po skupinách barvy podle B−V; v červeném režimu jednou barvou
+      const jednobarevne = barva(s, '--hvezdy-barevne') === '0', zakladni = barva(s, '--t-star');
+      const hvezdy = (k, xyz) => k.skupiny.forEach((skupina, b) => {
+        c.fillStyle = jednobarevne ? zakladni : BARVY_HVEZD[b];
+        for (const i of skupina) {
+          if (k.mag[i] > mez) break;
           const o = obz(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
           if (o[2] < 0 && celaObloha) continue;
           const p = bod(o);
@@ -329,7 +331,7 @@ export function skyview(obal, vyber) {
           c.arc(p[0], p[1], polomerHvezdy(k.mag[i], mez), 0, 2 * Math.PI);
           c.fill();
         }
-      };
+      });
       hvezdy(kat, hvezdyRoku);
       if (mez > 6 && kat7 && hvezdy7Roku) hvezdy(kat7, hvezdy7Roku);
       c.globalAlpha = 1;
