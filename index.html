@@ -69,6 +69,11 @@
           <thead><tr><th scope="col">těleso</th><th scope="col">východ</th><th scope="col">nejvýš</th><th scope="col">západ</th><th scope="col" id="mez" class="siroke"></th></tr></thead>
           <tbody id="telesa"></tbody>
         </table>
+        <table class="t-telesa t-prelety" aria-describedby="prelety-pozn">
+          <thead><tr><th scope="col">přelet</th><th scope="col">začátek</th><th scope="col">nejvýš</th><th scope="col">konec</th></tr></thead>
+          <tbody id="prelety"></tbody>
+        </table>
+        <p id="prelety-pozn" class="pozn"></p>
         <footer>© Michal Kočer 2026. Výpočet astrocal, efemerida JPL DE440s. Obce © ČÚZK, města GeoNames, obojí <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>, upraveno.</footer>
       </section>
     </div>
@@ -139,7 +144,7 @@
     <h2>Ovládání</h2>
     <p><strong>Místo</strong> změníte klepnutím na jeho název vlevo nahoře: podle polohy telefonu, podle názvu obce v Česku nebo města v Evropě, z mapy nebo zadáním souřadnic.</p>
     <p><strong>Den</strong> posunete šipkami vedle data, klepnutím na datum otevřete kalendář. <strong>Čas</strong> nastavíte tahem po pásu, a když prst na kraji pásu podržíte, pás se rozjede do dalšího nebo předchozího dne. Tlačítko <strong>Teď</strong> vrátí aktuální čas, který pak dál běží.</p>
-    <p><strong>Těleso</strong> vyberete klepnutím na jeho symbol, na řádek tabulky v pohledu Noc nebo ze seznamu <strong>Co hledat</strong>, který otevře jméno tělesa nad kolem. V seznamu jsou tělesa, hvězdy, souhvězdí, deep-sky objekty, komety a družice, rozdělené podle toho, jestli jsou nad obzorem, a dají se hledat podle názvu i označení.</p>
+    <p><strong>Těleso</strong> vyberete klepnutím na jeho symbol, na řádek tabulky v pohledu Noc nebo ze seznamu <strong>Co hledat</strong>, který otevře jméno tělesa nad kolem. V seznamu jsou tělesa, hvězdy, souhvězdí, deep-sky objekty, komety a družice, rozdělené podle toho, jestli jsou nad obzorem, a dají se hledat podle názvu i označení. Skupiny přepínají ikony nahoře: Saturn pro Slunce, Měsíc a planety, dál hvězda, souhvězdí, galaxie pro deep-sky objekty, kometa a družice.</p>
 
     <h2>Kompas</h2>
     <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
@@ -159,12 +164,13 @@
 
     <h2>Skyview</h2>
     <p><strong>Celá obloha:</strong> uprostřed je zenit, okraj kruhu je obzor. Sever je nahoře, východ vlevo a jih dole, takže mapa sedí, když se díváte k jihu a telefon držíte před sebou. Kružnice ukazují výšku 30° a 60° nad obzorem. Jsou tu hvězdy do 4,5 magnitudy s čarami, tečkovanými hranicemi a názvy souhvězdí, světlejší pás Mléčné dráhy, nejjasnější hvězdy se jménem, jasnější objekty pro triedr, Slunce, Měsíc, planety, vybraná kometa a družice, na které svítí Slunce. Vesmírné stanice mají jméno, ostatní družice ho dostanou po přiblížení. U vybrané družice je vidět dráha přeletu, plnou čarou tam, kde na ni svítí Slunce, tečkovaně ve stínu Země. Když čas běží podle hodin, družice se posouvají každou sekundu.</p>
-    <p><strong>Výřez:</strong> tlačítkem + nebo roztažením dvěma prsty mapu přiblížíte, obzor je pak dole s nízkými kopci pro představu (krajina je vymyšlená) a pod ním je zastřeně vidět i část oblohy, která je pod obzorem. Tahem jedním prstem se rozhlížíte po obloze, tlačítko − nebo stažení prstů ji vzdálí, <strong>Celá</strong> vrátí celou oblohu. Číslo vedle tlačítek je šířka výřezu ve stupních. Čím menší výřez, tím slabší hvězdy: při 60° do 5,5 magnitudy, pod 15° do 7,5 magnitudy, kam dosáhne triedr. Tlačítko ◎ natočí výřez na vybrané těleso, a když je mimo výřez, ukazuje k němu zlatá šipka. <strong>Triedr</strong> zobrazí kolem středu zorné pole triedru 10×50 (5°) a 8×42 (7°).</p>
+    <p><strong>Výřez:</strong> tlačítkem + nebo roztažením dvěma prsty mapu přiblížíte, obzor je pak dole s nízkými kopci pro představu (krajina je vymyšlená) a pod ním je zastřeně vidět i část oblohy, která je pod obzorem. Tahem jedním prstem se rozhlížíte po obloze, tlačítko − nebo stažení prstů ji vzdálí, <strong>Celá</strong> vrátí celou oblohu. Číslo vedle tlačítek je šířka výřezu ve stupních. Čím menší výřez, tím slabší hvězdy: při 60° do 5,5 magnitudy, pod 15° do 7,5 magnitudy, kam dosáhne triedr. Tlačítko ◎ natočí výřez na vybrané těleso, a když je mimo výřez, ukazuje k němu zlatá šipka. <strong>Triedr</strong> zobrazí kolem středu zorné pole triedru 10×50 (5°) a 8×42 (7°). Tlačítko se souhvězdím Pastýře schová čáry souhvězdí a dráhu přeletu družice, ať je mapa čistší; dalším klepnutím je vrátí.</p>
     <p><strong>Tlačítko s telefonem:</strong> na telefonu se výřez natáčí podle toho, kam míří záda telefonu, takže ukazuje oblohu přímo před vámi. Safari se napoprvé zeptá na povolení pohybu a orientace. Kompas v telefonu se plete o 5 až 15°, u kovu, v autě nebo u dalekohledu víc. Proto vyberte jasné těleso, třeba Měsíc nebo planetu, namiřte na něj telefon, aby bylo uprostřed, a klepněte na <strong>Doladit</strong>. Když aplikace hlásí nepřesný kompas, opište telefonem ve vzduchu několikrát osmičku. Displej při míření nezhasne. Míření vypnete dalším klepnutím na tlačítko s telefonem nebo tlačítkem Celá.</p>
     <p>Klepnutím vyberete těleso, objekt nebo souhvězdí, vybrané je ve zlatém kroužku a jeho údaje jsou pod pásem. Hranice souhvězdí, ve kterém vybraný objekt leží, je zlatá. Tahem po pásu se obloha otáčí s časem.</p>
 
     <h2>Noc</h2>
     <p>Pohled Noc shrnuje noc několika větami: kdy je tma, jestli ruší Měsíc a které planety jsou vidět. Pod tím jsou časy soumraků a tabulka těles s východem, nejvyšší polohou, západem a dobou nad 10°. Klepnutím na řádek těleso vyberete.</p>
+    <p><strong>Přelety</strong> ISS a čínské stanice Tchien-kung spočítá aplikace pro nastavenou noc, až v Co hledat → Družice stáhnete jejich dráhy. Začátek a konec platí pro část přeletu, kdy je stanice vidět: výš než 10°, na Slunci a ve tmě. Konec často znamená, že stanice vletí do stínu Země a zhasne. Klepnutím na přelet stanici vyberete, čas se nastaví na její nejvyšší bod a ve Skyview uvidíte dráhu.</p>
 
     <h2>Noční režim</h2>
     <p>Zapnete ho půleným kolečkem vedle času. Obrazovka pak svítí jen červeně, aby si oči udržely přivyknutí na tmu. Jas telefonu si k tomu stáhněte co nejníž. Klávesnici a kalendář kreslí telefon, ty červené nebudou.</p>

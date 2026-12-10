@@ -104,7 +104,8 @@ function prechod(f, a, b) {
 }
 
 /**
- * Přelety nad obzorem v intervalu od–do: [{od, do, vrchol: {cas, alt, az}, vychodAz, zapadAz, viditelne: [[od, do], …], mag}].
+ * Přelety nad obzorem v intervalu od–do: [{od, do, vrchol: {cas, alt, az}, vychodAz, zapadAz, viditelne: [[od, do], …], mag,
+ * a když je družice vidět, i zacatek, nejvys a konec viditelné části: {cas, alt, az}, konec navíc stin (zmizí ve stínu Země)}].
  * Vidět je družice na Slunci, výš než mezVysky a se Sluncem pod sunPod. Přelet, který začal dřív nebo skončí později,
  * má od nebo do na kraji intervalu.
  */
@@ -123,7 +124,7 @@ export function prelety(efem, misto, s, od, do_, { mezVysky = 10, sunPod = -6 } 
 }
 
 function popisPreletu(efem, misto, s, a, b, mezVysky, sunPod) {
-  let vrchol = null, mag = null;
+  let vrchol = null, mag = null, nejvys = null;
   const viditelne = [];
   let usek = null;
   for (let t = a; ; t = Math.min(t + JEMNE, b)) {
@@ -133,13 +134,20 @@ function popisPreletu(efem, misto, s, a, b, mezVysky, sunPod) {
     if (vidi) {
       if (!usek) usek = [t, t];
       usek[1] = t;
+      if (!nejvys || d.alt > nejvys.alt) nejvys = { cas: t, alt: d.alt, az: d.az };
       if (d.mag !== null && (mag === null || d.mag < mag)) mag = d.mag;
     } else if (usek) { viditelne.push(usek); usek = null; }
     if (t >= b) break;
   }
   if (usek) viditelne.push(usek);
   const kde = (t) => druziceVCase(efem, misto, s, t)?.az ?? null;
-  return { od: a, do: b, vrchol, vychodAz: kde(a), zapadAz: kde(b), viditelne, mag };
+  const prelet = { od: a, do: b, vrchol, vychodAz: kde(a), zapadAz: kde(b), viditelne, mag };
+  if (viditelne.length) {
+    const bod = (t) => { const d = druziceVCase(efem, misto, s, t); return { cas: t, alt: d.alt, az: d.az }; };
+    const konec = viditelne.at(-1)[1], za = druziceVCase(efem, misto, s, Math.min(konec + JEMNE, b));
+    Object.assign(prelet, { zacatek: bod(viditelne[0][0]), nejvys, konec: { ...bod(konec), stin: Boolean(za && !za.naSlunci) } });
+  }
+  return prelet;
 }
 
 /** Dráha přeletu po obloze jako body {alt, az, cas, naSlunci} po krocích, pro kresbu. */

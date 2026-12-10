@@ -66,6 +66,11 @@ test('viditelná část přeletu je na Slunci, ve tmě a nad mezí; dráha jde o
       assert.ok(d.naSlunci && d.alt >= 10 && efem.poloha(misto, 'sun', t).alt < -6);
     }
   }
+  for (const x of p.filter((y) => y.viditelne.length)) {
+    assert.equal(x.zacatek.cas, x.viditelne[0][0]);
+    assert.equal(x.konec.cas, x.viditelne.at(-1)[1]);
+    assert.ok(x.nejvys.alt >= x.zacatek.alt && x.nejvys.alt >= x.konec.alt && x.nejvys.alt <= x.vrchol.alt + 0.01);
+  }
   const vidi = p.find((x) => x.viditelne.length);
   assert.ok(vidi.mag < 2 && vidi.mag > -5, `jasnost ISS ${vidi.mag}`);
   assert.ok(prelety(efem, misto, podle(99001), od, od + 3 * 86400).every((x) => x.mag === null), 'bez standardní jasnosti není odhad');

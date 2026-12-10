@@ -19,6 +19,7 @@ const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
 const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
+const KLIC_CAR = 'astrocal-cary-vypnute';
 const STRANY = [['S', 0], ['SV', 45], ['V', 90], ['JV', 135], ['J', 180], ['JZ', 225], ['Z', 270], ['SZ', 315]];
 
 const css = () => getComputedStyle(document.documentElement);
@@ -53,9 +54,19 @@ export function skyview(obal, vyber) {
   // ikona telefonu místo textu: obrys, displej a reproduktor; barva z textu tlačítka
   namiritB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
     + '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 5.5h3M11 18.5h2"/></svg>';
+  // čáry souhvězdí a dráhy družic jdou schovat; ikona je Pastýř (drak s Arkturem dole), volba zůstane v zařízení
+  const caryB = tlacitko('Čáry', 'Skrýt čáry souhvězdí a dráhy družic', () => {
+    caryVypnute = !caryVypnute;
+    try { localStorage.setItem(KLIC_CAR, caryVypnute ? '1' : ''); } catch { /* platí do zavření */ }
+    prekresli();
+  });
+  caryB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">'
+    + '<path d="M11 20.5L15.5 14L16.5 8L13 3L8.5 6.5L8.5 13.5ZM11 20.5L6 22"/>'
+    + [[11, 20.5, 2], [15.5, 14], [16.5, 8], [13, 3], [8.5, 6.5], [8.5, 13.5], [6, 22]].map(([x, y, r = 1.3]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="currentColor" stroke="none"/>`).join('')
+    + '</svg>';
   const doladitB = tlacitko('Doladit', 'Doladit směr podle vybraného tělesa uprostřed', () => doladit());
   namiritB.hidden = !podpora;
-  ovladani.append(celaB, vybraneB, triedrB, namiritB, doladitB, poleT, mensiB, vetsiB);
+  ovladani.append(celaB, vybraneB, triedrB, caryB, namiritB, doladitB, poleT, mensiB, vetsiB);
   const zprava = document.createElement('p');
   zprava.className = 'sky-zprava';
   zprava.setAttribute('aria-live', 'polite');
@@ -64,7 +75,8 @@ export function skyview(obal, vyber) {
   let kat = null, kat7 = null, cary = null, hranice = null, mlecna = null, nacitani = null, nacitani7 = null, chybaDat = false;
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
   let posledni = null, zasahy = [], vybranyBod = null;
-  let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false;
+  let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, caryVypnute = false;
+  try { caryVypnute = Boolean(localStorage.getItem(KLIC_CAR)); } catch { /* bez úložiště zapnuté */ }
 
   const cela = () => pohled.pole >= POLE[1];
 
@@ -290,7 +302,7 @@ export function skyview(obal, vyber) {
       c.strokeStyle = barva(s, '--astronomicky');
       c.lineWidth = 1;
       c.beginPath();
-      for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
+      if (!caryVypnute) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
       // hvězdy od nejjasnější po mez
@@ -375,7 +387,7 @@ export function skyview(obal, vyber) {
     }
 
     // dráha přeletu vybrané družice: kde na ni svítí Slunce plně, ve stínu Země tečkovaně
-    const draha = stav.drahaDruzice ?? [];
+    const draha = caryVypnute ? [] : stav.drahaDruzice ?? [];
     if (draha.length > 1) {
       c.strokeStyle = barva(s, '--t-satellite');
       c.lineWidth = 1.4;
@@ -509,6 +521,7 @@ export function skyview(obal, vyber) {
     namiritB.setAttribute('aria-pressed', Boolean(telefon));
     doladitB.hidden = !telefon || !stav.polohy[stav.vybrane] || stav.polohy[stav.vybrane].alt < 0;
     triedrB.setAttribute('aria-pressed', triedr);
+    caryB.setAttribute('aria-pressed', caryVypnute);
     mensiB.disabled = celaObloha;
     vetsiB.disabled = pohled.pole <= POLE[0];
     poleT.textContent = celaObloha ? '' : `${Math.round(pole)}°`;

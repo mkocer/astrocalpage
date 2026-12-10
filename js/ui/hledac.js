@@ -17,6 +17,13 @@ const $ = (id) => document.getElementById(id);
 export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
   const okno = $('okno-hledat'), pole = $('hledat-text'), skupiny = $('hledat-skupiny');
   let skupina = 'telesa', nyni = null;
+  // místo nápisů ikony; název zůstane pro čtečku a jako bublina
+  const IKONY = { telesa: 'saturn', hvezdy: 'star', souhvezdi: 'constellation', triedr: 'galaxy', komety: 'comet', satelity: 'satellite' };
+  for (const b of skupiny.children) {
+    b.setAttribute('aria-label', b.textContent);
+    b.title = b.textContent;
+    b.innerHTML = ikona(IKONY[b.dataset.skupina]);
+  }
 
   function vypis() {
     const { efem, pravidla, misto, cas, tz, vybrane, objekty } = nyni, text = pole.value.trim();

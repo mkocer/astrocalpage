@@ -112,6 +112,27 @@ function prubehDruzice(d) {
 /** Přelet družice, který právě probíhá nebo přijde nejdřív; bez dalšího ten poslední. */
 const preletKCasu = () => objektNoc.prelety.find((x) => x.do >= cas) ?? objektNoc.prelety.at(-1) ?? null;
 
+/** Viditelné přelety vesmírných stanic za nastavenou noc do tabulky v pohledu Noc. */
+function kresliPrelety() {
+  const stanice = satelity?.satelity.filter((d) => d.stanice) ?? [];
+  if (!stanice.length) {
+    $('prelety').innerHTML = '';
+    $('prelety-pozn').textContent = 'Přelety ISS a Tchien-kungu se ukážou, až v Co hledat → Družice stáhnete jejich dráhy.';
+    return;
+  }
+  const meze = { mezVysky: pravidla.planets.min_altitude, sunPod: pravidla.planets.sun_below };
+  const h = (t) => hodiny(t, misto.tz);
+  const radky = stanice.flatMap((d) => prelety(efem, noc.misto, d, noc.od, noc.do, meze).filter((p) => p.zacatek).map((p) => ({ d, p })))
+    .sort((a, b) => a.p.zacatek.cas - b.p.zacatek.cas);
+  $('prelety').innerHTML = radky.map(({ d, p }) => `<tr data-druzice="druzice ${d.cislo}" data-cas="${p.nejvys.cas}">`
+    + `<th scope="row"><button type="button">${ikona('satellite')}<span>${d.nazev}${p.mag !== null ? `<small>${magnituda(p.mag)}</small>` : ''}</span></button></th>`
+    + `<td>${h(p.zacatek.cas)} ${smer(p.zacatek.az)}</td><td>${h(p.nejvys.cas)} ${stupne(p.nejvys.alt)}</td>`
+    + `<td>${h(p.konec.cas)} ${smer(p.konec.az)}${p.konec.stin ? '<small>do stínu</small>' : ''}</td></tr>`).join('');
+  const dni = Math.abs(noc.od - satelity.stazeno) / 86400;
+  $('prelety-pozn').textContent = (radky.length ? '' : 'Tuto noc ISS ani Tchien-kung vidět nebudou. ')
+    + (dni >= STARE_DRUZICE ? `Dráhy jsou stažené ${den(satelity.stazeno, misto.tz)}, od této noci víc než ${Math.floor(dni)} dny daleko, časy se můžou lišit i o minuty.` : '');
+}
+
 /** Družice od stanic a těch nad obzorem; ostatní jdou najít jménem. */
 function seznamSatelitu() {
   if (!satelity) return [];
@@ -202,6 +223,7 @@ function kresliNoc() {
     const u = casyTelesa(k);
     for (const x of ['vychod', 'vrchol', 'zapad', 'nad']) $(`${x}-${k}`).textContent = u[x];
   }
+  kresliPrelety();
 }
 
 /** Časy východu, nejvyšší polohy a západu tělesa této noci. */
@@ -508,6 +530,13 @@ function ovladani() {
     minule = dvojite ? null : { c, cas: e.timeStamp, x: e.clientX, y: e.clientY };
     if (dvojite) { vpredu = c; kresliCas(); } else if (k) vyber(k);
   });
+  $('prelety').addEventListener('click', (e) => {
+    const r = e.target.closest('[data-druzice]');
+    if (!r) return;
+    vyber(r.dataset.druzice);
+    posunCas(Number(r.dataset.cas));
+    if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#skyview';
+  });
   $('telesa').addEventListener('click', (e) => {
     const k = e.target.closest('[data-teleso]')?.dataset.teleso;
     if (!k) return;
@@ -538,6 +567,7 @@ function ovladani() {
     // vybraná družice má hned novou dráhu
     const nova = objekt?.druzice && seznamSatelitu().find((o) => o.klic === objekt.klic);
     if (nova) { objekt = nova; spoctiObjekt(); kresliPas(); }
+    kresliPrelety();
     kresliCas();
   });
   $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());

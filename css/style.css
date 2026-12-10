@@ -235,6 +235,10 @@ th:first-child { text-align: left; padding-left: 0; }
 thead th { color: var(--popis); font-size: .9rem; }
 .t-soumraky tbody tr { height: 2rem; border-top: 1px solid var(--radek); }
 .t-telesa tbody tr { cursor: pointer; border-top: 1px solid var(--radek); }
+.t-prelety small { display: block; color: var(--popis); font-size: .8rem; }
+.t-prelety:has(tbody:empty) { display: none; }
+.pozn { margin-top: .5rem; color: var(--popis); font-size: .9rem; }
+.pozn:empty { display: none; }
 tbody tr.vybrany { background: var(--radek); }
 tbody button { display: flex; align-items: center; gap: .5rem; width: 100%; min-height: 44px; padding: 0 .4rem; background: none; border: 0; }
 .ikona { flex: none; }
@@ -284,9 +288,8 @@ input::placeholder { color: var(--nauticky); opacity: 1; }
 .seznam .kde { text-align: right; white-space: nowrap; }
 #komety-stav:empty { display: none; }
 #hledat-skupiny { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; margin-top: .6rem; }
-#hledat-skupiny button:nth-child(-n+3) { grid-column: span 2; }
-#hledat-skupiny button:nth-child(n+4) { grid-column: span 3; }
-#hledat-skupiny button { min-height: 44px; padding: 0 .2rem; font-size: .95rem; white-space: nowrap; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
+#hledat-skupiny button { display: grid; place-items: center; min-height: 44px; padding: 0; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
+#hledat-skupiny .ikona { width: 26px; height: 26px; }
 #hledat-skupiny button[aria-pressed="true"] { color: var(--svetly); font-weight: 600; background: var(--radek); border-color: var(--zlato); }
 #okno-hledat h3 { margin: .75rem 0 .25rem; font-size: 1rem; font-weight: 400; color: var(--popis); }
 #souradnice { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .5rem; }
