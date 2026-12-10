@@ -374,13 +374,47 @@ export function skyview(obal, vyber) {
       }
     }
 
-    // Slunce, Měsíc, planety a vybraná kometa
+    // dráha přeletu vybrané družice: kde na ni svítí Slunce plně, ve stínu Země tečkovaně
+    const draha = stav.drahaDruzice ?? [];
+    if (draha.length > 1) {
+      c.strokeStyle = barva(s, '--t-satellite');
+      c.lineWidth = 1.4;
+      c.globalAlpha = 0.75;
+      for (const svetlo of [true, false]) {
+        c.setLineDash(svetlo ? [] : [2, 4]);
+        c.beginPath();
+        for (let i = 1; i < draha.length; i++) {
+          const a = draha[i - 1], b = draha[i];
+          if ((a.naSlunci && b.naSlunci) !== svetlo || Math.max(a.alt, b.alt) < 0) continue;
+          const p = bod(zVyskyAzimutu(a.alt, a.az)), q = bod(zVyskyAzimutu(b.alt, b.az));
+          if (p && q && Math.hypot(q[0] - p[0], q[1] - p[1]) < d) { c.moveTo(...p); c.lineTo(...q); }
+        }
+        c.stroke();
+      }
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+    }
+
+    // družice, na které svítí Slunce; ve stínu Země nejsou vidět
+    c.fillStyle = barva(s, '--t-satellite');
+    for (const z of stav.druzice ?? []) {
+      if (!z.naSlunci) continue;
+      const p = bod(zVyskyAzimutu(z.alt, z.az));
+      if (!naMape(p)) continue;
+      c.beginPath();
+      c.arc(p[0], p[1], z.mag !== null ? Math.max(1.8, polomerHvezdy(z.mag, mez)) : 1.8, 0, 2 * Math.PI);
+      c.fill();
+      if (z.stanice || velke) popisky.push({ text: z.nazev, x: p[0] + 6, y: p[1], kotva: 'left', barva: BARVY.satellite, alfa: 0.9, poradi: z.stanice ? 1.5 : 2.8 });
+      zasahy.push({ k: z.klic, x: p[0], y: p[1], vaha: z.stanice ? 1 : 1.2 });
+    }
+
+    // Slunce, Měsíc, planety, vybraná kometa a družice
     for (const [k, p0] of Object.entries(stav.polohy)) {
-      if (p0.alt < 0) continue;
+      if (!(p0.alt >= 0)) continue;
       const p = bod(zVyskyAzimutu(p0.alt, p0.az)), druh = stav.druhy[k] ?? k;
-      if ((druh !== k && druh !== 'comet') || !naMape(p)) continue;   // objekty už jsou nakreslené
+      if ((druh !== k && druh !== 'comet' && druh !== 'satellite') || !naMape(p)) continue;   // objekty už jsou nakreslené
       symbol(c, s, druh, p, (k === 'sun' || k === 'moon' ? 0.75 : 0.6) * (velke ? 1.3 : 1), 1.6);
-      if (velke && druh !== 'comet') popisky.push({ text: stav.nazvy(k), x: p[0] + 13, y: p[1], kotva: 'left', barva: BARVY[k], alfa: 1, poradi: 1 });
+      if ((velke || druh === 'satellite') && druh !== 'comet') popisky.push({ text: stav.nazvy(k), x: p[0] + 13, y: p[1], kotva: 'left', barva: BARVY[druh], alfa: 1, poradi: 1 });
       zasahy.push({ k, x: p[0], y: p[1], vaha: 0.8 });
       obsazeno.push([p[0] - 8, p[1] - 8, p[0] + 8, p[1] + 8]);
     }

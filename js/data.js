@@ -3,6 +3,7 @@
 import { Efemerida } from './jadro/efemerida.js';
 import { objekty } from './jadro/objekty.js';
 import { kometyZeSouboru } from './jadro/komety.js';
+import { satelityZeSouboru } from './jadro/satelity.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
 // stejné roky uvádí astrocal v data/objekty.json (years), shodu hlídá test
@@ -87,7 +88,7 @@ export function ulozeneKomety() {
   } catch { return null; }
 }
 
-/** Jediné spojení s cizím serverem, vždy jen na pokyn uživatele. Posílá se pouze žádost o soubor. */
+/** Spojení s cizím serverem (Minor Planet Center), vždy jen na pokyn uživatele. Posílá se pouze žádost o soubor. */
 export async function stahniKomety() {
   const o = await fetch(KOMETY, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
   if (!o.ok) throw new Error(`Minor Planet Center odpověděl ${o.status}`);
@@ -96,4 +97,31 @@ export async function stahniKomety() {
     localStorage.setItem(KLIC_KOMET, JSON.stringify({ stazeno, text }));
   } catch { /* komety platí aspoň do zavření stránky */ }
   return { stazeno, drahy };
+}
+
+const SATELITY = ['stations', 'visual'].map((g) => `https://celestrak.org/NORAD/elements/gp.php?GROUP=${g}&FORMAT=tle`);
+const KLIC_SATELITU = 'astrocal-satelity';
+export const SATELITY_ZNOVU = 2 * 3600;   // s; CelesTrak data obnovuje asi po dvou hodinách a častější stahování nechce
+
+/** Dráhy družic uložené v zařízení: {stazeno (s), satelity}, nebo null. */
+export function ulozeneSatelity() {
+  try {
+    const { stazeno, text } = JSON.parse(localStorage.getItem(KLIC_SATELITU));
+    return { stazeno, satelity: satelityZeSouboru(text) };
+  } catch { return null; }
+}
+
+/** Stáhne dráhy vesmírných stanic a jasných družic z CelesTraku, jen na pokyn uživatele; posílá se jen žádost o soubor. */
+export async function stahniSatelity() {
+  const texty = await Promise.all(SATELITY.map(async (u) => {
+    const o = await fetch(u, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' });
+    if (!o.ok) throw new Error(`CelesTrak odpověděl ${o.status}`);
+    return o.text();
+  }));
+  const text = texty.join('\n'), stazeno = Math.floor(Date.now() / 1000), satelity = satelityZeSouboru(text);
+  if (!satelity.length) throw new Error('CelesTrak neposlal žádné dráhy');
+  try {
+    localStorage.setItem(KLIC_SATELITU, JSON.stringify({ stazeno, text }));
+  } catch { /* dráhy platí aspoň do zavření stránky */ }
+  return { stazeno, satelity };
 }

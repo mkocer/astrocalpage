@@ -40,6 +40,7 @@
   --t-constellation: #C3B8F2;
   --t-comet: #C5E59A;
   --t-triedr: #8FD6CB;
+  --t-satellite: #9CC8F5;
   --okraj: 1rem;
   color-scheme: dark;
 }
@@ -84,6 +85,7 @@
   --t-constellation: #F02400;
   --t-comet: #F02400;
   --t-triedr: #F02400;
+  --t-satellite: #F02400;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }

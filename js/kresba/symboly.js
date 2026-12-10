@@ -1,7 +1,7 @@
 // Astronomické symboly jako vlastní tahy v poli 20 × 20 se středem v nule.
 
 // barvy jsou v css/style.css, aby je mohl přepnout noční režim; hvězdokupy, mlhoviny a galaxie mají společnou
-const DRUHY = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'star', 'constellation', 'comet'];
+const DRUHY = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'star', 'constellation', 'comet', 'satellite'];
 const TRIEDR = ['open_cluster', 'globular_cluster', 'nebula', 'galaxy', 'star_cloud', 'asterism'];
 export const BARVY = Object.fromEntries([...DRUHY.map((k) => [k, `var(--t-${k})`]), ...TRIEDR.map((k) => [k, 'var(--t-triedr)'])]);
 
@@ -15,6 +15,8 @@ const TAHY = {
   galaxy: 'M-7.8 4.5A9 4.2-30 1 0 7.8-4.5A9 4.2-30 1 0-7.8 4.5Z',
   constellation: `M-8.5-3.5L-4.5 5L0-2L4.5 5L8.5-5${[[-8.5, -3.5], [-4.5, 5], [0, -2], [4.5, 5], [8.5, -5]].map(([x, y]) => `M${x - 1} ${y}h2M${x} ${y - 1}v2`).join('')}`,
   comet: 'M-4.5 1.5A3.2 3.2 0 1 0-4.49 1.5M-2 2L8-8M1 5L9-1M-5 0L1-9',
+  // družice: těleso se dvěma slunečními panely
+  satellite: 'M-2.5-2.5H2.5V2.5H-2.5ZM-9.5-2H-5V2H-9.5ZM5-2H9.5V2H5ZM-5 0H-2.5M2.5 0H5',
   star_cloud: 'M-6 5A4 4 0 0 1-5-3A5.5 5.5 0 0 1 5-3A4 4 0 0 1 6 5Z',
   asterism: `M-8-1H8M0-1V-5A2.5 2.5 0 1 1 3 -7${tecka(-8, -1)}${tecka(8, -1)}`,
   sun: 'M0-7.5A7.5 7.5 0 1 0 .01-7.5M0-.8A.8.8 0 1 0 .01-.8',

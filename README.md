@@ -19,12 +19,13 @@ na plochu jako aplikace.
   do 7,5 mag pro triedr. Čáry, hranice a názvy souhvězdí, Mléčná dráha, objekty, Měsíc a planety, kruhy zorného pole triedru, na telefonu natáčení podle toho, kam telefon míří, a šipka
   k vybranému tělesu.
 - **Noc:** shrnutí noci několika větami, časy soumraků a tabulka východů, nejvyšších poloh a západů.
-- **Co hledat:** Slunce, Měsíc a planety, jasné hvězdy, souhvězdí, deep-sky objekty pro triedr a komety, podle toho,
-  jestli jsou nad obzorem.
+- **Co hledat:** Slunce, Měsíc a planety, jasné hvězdy, souhvězdí, deep-sky objekty pro triedr, komety a družice,
+  podle toho, jestli jsou nad obzorem.
+- **Družice:** ISS, Tchien-kung a asi 160 jasných družic ve Skyview, přelety vybrané družice a kdy je vidět.
 - **Místo** v Česku i v Evropě podle názvu, GPS, mapy nebo souřadnic; noční červený režim; provoz bez připojení.
 
-Web je statický (HTML, CSS, JavaScript) bez sestavování a cizích knihoven. Nic neposílá, jen na klepnutí stáhne dráhy
-komet z Minor Planet Center.
+Web je statický (HTML, CSS, JavaScript) bez sestavování, z cizích knihoven má jen výpočet drah družic SGP4
+ze satellite.js. Nic neposílá, jen na klepnutí stáhne dráhy komet z Minor Planet Center a družic z CelesTraku.
 
 ## Ovládání
 
@@ -51,12 +52,15 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
 - Zobrazené výšky nezahrnují lom světla v ovzduší, časy východu a západu ano.
 - Jasnost komet je jen odhad z dráhy a může se lišit o několik magnitud. Dráhy stárnou, před pozorováním je stáhněte
   znovu. Komety slabší než 6 mag nebo s neznámou jasností jsou v seznamu ztlumené.
+- Družice se od Skyfieldu liší do 0,02°, časy přeletů o pár sekund. Dráhy nízkých družic ale stárnou rychle a ISS
+  občas zvedá dráhu, takže po pár dnech se přelety můžou lišit i o minuty. Jasnost je odhad jen u stanic.
 
 ## Soukromí
 
 Aplikace nemá účty, vlastní server ani měření návštěvnosti, výpočty dělá prohlížeč. Zvolené místo, stažené dráhy
-komet a zapnutý červený režim zůstávají jen v zařízení. Poloha z GPS se zjišťuje jen na klepnutí a nikam se neposílá.
-Stránku hostí GitHub Pages, dráhy komet se stahují z Minor Planet Center; oba uvidí jen IP adresu.
+komet a družic a zapnutý červený režim zůstávají jen v zařízení. Poloha z GPS se zjišťuje jen na klepnutí a nikam se
+neposílá. Stránku hostí GitHub Pages, dráhy komet se stahují z Minor Planet Center a družic z CelesTraku; všichni
+uvidí jen IP adresu.
 
 ## Inspirace
 

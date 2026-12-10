@@ -9,8 +9,15 @@ Texty, grafiku a data smíte volně sdílet, upravovat i použít ve výuce, pok
 
 ## Převzatá díla a data
 
-Web nepoužívá cizí knihovny, písma ani obrázky. Data ve složkách `data/` a `tests/data/` připravil privátní
-projekt astrocal z těchto zdrojů:
+Web nepoužívá cizí písma ani obrázky a jedinou cizí knihovnu:
+
+- **satellite.js** 7.2.0 (`js/vendor/sgp4/`), výpočet drah družic modelem SGP4,
+  © 2013 Shashwat Kandadai, UCSC Jack Baskin School of Engineering, a přispěvatelé, licence
+  [MIT](js/vendor/sgp4/LICENSE.md), jejíž text je u převzatých souborů. Převzaté jsou jen soubory pro načtení TLE
+  a SGP4, beze změn. Knihovna vychází z [python-sgp4](https://github.com/brandon-rhodes/python-sgp4)
+  © Brandon Rhodes (MIT) a ta z referenčního kódu SGP4 D. A. Vallada a kol. (Revisiting Spacetrack Report #3, 2006).
+
+Data ve složkách `data/` a `tests/data/` připravil privátní projekt astrocal z těchto zdrojů:
 
 - **Efemerida JPL DE440s** (NASA/JPL) přes knihovnu [Skyfield](https://rhodesmill.org/skyfield/) (MIT).
   Samotná efemerida ani knihovna tu nejsou.
@@ -39,6 +46,10 @@ projekt astrocal z těchto zdrojů:
 - **Dráhy komet** nejsou součástí webu ani tohoto repozitáře. Na pokyn uživatele je jeho zařízení stáhne přímo
   z [Minor Planet Center](https://www.minorplanetcenter.net/iau/Ephemerides/Soft00.html), které je dává k osobnímu použití
   a nedovoluje je dál šířit. Komety v `tests/data/kontrola-komety.json` jsou vymyšlené.
+- **Dráhy družic** také nejsou součástí webu ani tohoto repozitáře. Na pokyn uživatele je jeho zařízení stáhne
+  přímo z [CelesTraku](https://celestrak.org/) (T. S. Kelso), který je přebírá od amerických vesmírných sil
+  (Space-Track) a jejich další šíření nedovoluje. Dráhy v `tests/data/kontrola-satelity.json` jsou vymyšlené,
+  jen podobné ISS a Tchien-kungu; polohy a přelety k nim vypočetla knihovna Skyfield.
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).

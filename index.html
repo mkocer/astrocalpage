@@ -113,11 +113,16 @@
       <label for="hledat-text">Název, označení nebo souhvězdí</label>
       <input id="hledat-text" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="Plejády, M31, Orion">
     </form>
-    <div id="hledat-skupiny" role="group" aria-label="Skupiny"><button type="button" data-skupina="telesa">Tělesa</button><button type="button" data-skupina="hvezdy">Hvězdy</button><button type="button" data-skupina="souhvezdi">Souhvězdí</button><button type="button" data-skupina="triedr">Deep-sky</button><button type="button" data-skupina="komety">Komety</button></div>
+    <div id="hledat-skupiny" role="group" aria-label="Skupiny"><button type="button" data-skupina="telesa">Tělesa</button><button type="button" data-skupina="hvezdy">Hvězdy</button><button type="button" data-skupina="souhvezdi">Souhvězdí</button><button type="button" data-skupina="triedr">Deep-sky</button><button type="button" data-skupina="komety">Komety</button><button type="button" data-skupina="satelity">Družice</button></div>
     <div id="komety" hidden>
       <p id="komety-uvod">Dráhy komet stáhne vaše zařízení přímo z <a href="https://www.minorplanetcenter.net/">Minor Planet Center</a> (asi 170 kB). Pak fungují i bez připojení. Vaše poloha se neposílá, server uvidí jen IP adresu jako při každém stažení.</p>
       <p id="komety-stav" role="status"></p>
       <button type="button" id="komety-stahnout" class="siroke-tlacitko">Stáhnout komety</button>
+    </div>
+    <div id="satelity" hidden>
+      <p id="satelity-uvod">Dráhy vesmírných stanic a asi 160 jasných družic stáhne vaše zařízení přímo z <a href="https://celestrak.org/">CelesTraku</a> (asi 30 kB). Pak fungují i bez připojení, ale rychle stárnou: po pár dnech stáhněte nové. Vaše poloha se neposílá, server uvidí jen IP adresu jako při každém stažení.</p>
+      <p id="satelity-stav" role="status"></p>
+      <button type="button" id="satelity-stahnout" class="siroke-tlacitko">Stáhnout družice</button>
     </div>
     <p id="deep-sky" hidden>Objekty vzdáleného vesmíru: hvězdokupy, mlhoviny a galaxie, které jsou vidět i triedrem.</p>
     <p id="hledat-nic" hidden>Nic takového v seznamu není.</p>
@@ -128,13 +133,13 @@
 
   <dialog id="napoveda" aria-labelledby="nadpis-napovedy">
     <div class="hlava"><h2 id="nadpis-napovedy">Nápověda</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
-    <p>Aplikace ukazuje, kde na obloze právě je Slunce, Měsíc, planeta, hvězda, objekt pro triedr nebo kometa, jak vysoko a jak dlouho bude tma. Pohled <strong>Kompas</strong> slouží k hledání na obloze, <strong>Skyview</strong> ukazuje mapu celé oblohy a pohled <strong>Noc</strong> shrnuje celou noc.</p>
+    <p>Aplikace ukazuje, kde na obloze právě je Slunce, Měsíc, planeta, hvězda, objekt pro triedr, kometa nebo družice, jak vysoko a jak dlouho bude tma. Pohled <strong>Kompas</strong> slouží k hledání na obloze, <strong>Skyview</strong> ukazuje mapu celé oblohy a pohled <strong>Noc</strong> shrnuje celou noc.</p>
     <ul id="symboly"></ul>
 
     <h2>Ovládání</h2>
     <p><strong>Místo</strong> změníte klepnutím na jeho název vlevo nahoře: podle polohy telefonu, podle názvu obce v Česku nebo města v Evropě, z mapy nebo zadáním souřadnic.</p>
     <p><strong>Den</strong> posunete šipkami vedle data, klepnutím na datum otevřete kalendář. <strong>Čas</strong> nastavíte tahem po pásu, a když prst na kraji pásu podržíte, pás se rozjede do dalšího nebo předchozího dne. Tlačítko <strong>Teď</strong> vrátí aktuální čas, který pak dál běží.</p>
-    <p><strong>Těleso</strong> vyberete klepnutím na jeho symbol, na řádek tabulky v pohledu Noc nebo ze seznamu <strong>Co hledat</strong>, který otevře jméno tělesa nad kolem. V seznamu jsou tělesa, hvězdy, souhvězdí, deep-sky objekty a komety, rozdělené podle toho, jestli jsou nad obzorem, a dají se hledat podle názvu i označení.</p>
+    <p><strong>Těleso</strong> vyberete klepnutím na jeho symbol, na řádek tabulky v pohledu Noc nebo ze seznamu <strong>Co hledat</strong>, který otevře jméno tělesa nad kolem. V seznamu jsou tělesa, hvězdy, souhvězdí, deep-sky objekty, komety a družice, rozdělené podle toho, jestli jsou nad obzorem, a dají se hledat podle názvu i označení.</p>
 
     <h2>Kompas</h2>
     <p><strong>Kolo azimutu:</strong> jih je nahoře, východ vlevo a západ vpravo. Položte telefon vodorovně a natočte ho horním okrajem k jihu. Paprsek pak ukazuje směr, ve kterém těleso hledat. Azimut se počítá od severu přes východ.</p>
@@ -149,10 +154,11 @@
     <p><strong>Souhvězdí</strong> se ukazuje jako jeden bod ve svém středu, ve skutečnosti zabírá velký kus oblohy. Místo jasnosti má plochu ve čtverečních stupních. Pod údaji jsou jeho hvězdy a objekty, klepnutím je vyberete.</p>
     <p><strong>Deep-sky</strong> jsou objekty vzdáleného vesmíru, tedy hvězdokupy, mlhoviny a galaxie. V seznamu jsou ty, které jdou pozorovat i triedrem.</p>
     <p><strong>Komety</strong> se v seznamu objeví, až stáhnete jejich dráhy. Jasnost komety je jen odhad a slabší než 6 mag bývají i v triedru těžko vidět, proto jsou ztlumené.</p>
+    <p><strong>Družice</strong> se v seznamu objeví, až stáhnete jejich dráhy. Družici uvidíte, jen když na ni svítí Slunce a vy jste ve tmě, tedy hlavně večer a ráno. U vybrané družice ukazují údaje pod pásem přelet, který právě probíhá nebo přijde: od kdy do kdy je nad obzorem, nejvyšší bod a kdy je vidět. Na pásu jsou všechny viditelné přelety. Dráhy družic stárnou rychle, po pár dnech stáhněte nové.</p>
     <p>Výšky nezahrnují lom světla v ovzduší, který těleso u obzoru zvedne asi o půl stupně. Časy platí pro zvolené místo.</p>
 
     <h2>Skyview</h2>
-    <p><strong>Celá obloha:</strong> uprostřed je zenit, okraj kruhu je obzor. Sever je nahoře, východ vlevo a jih dole, takže mapa sedí, když se díváte k jihu a telefon držíte před sebou. Kružnice ukazují výšku 30° a 60° nad obzorem. Jsou tu hvězdy do 4,5 magnitudy s čarami, tečkovanými hranicemi a názvy souhvězdí, světlejší pás Mléčné dráhy, nejjasnější hvězdy se jménem, jasnější objekty pro triedr, Slunce, Měsíc, planety a vybraná kometa.</p>
+    <p><strong>Celá obloha:</strong> uprostřed je zenit, okraj kruhu je obzor. Sever je nahoře, východ vlevo a jih dole, takže mapa sedí, když se díváte k jihu a telefon držíte před sebou. Kružnice ukazují výšku 30° a 60° nad obzorem. Jsou tu hvězdy do 4,5 magnitudy s čarami, tečkovanými hranicemi a názvy souhvězdí, světlejší pás Mléčné dráhy, nejjasnější hvězdy se jménem, jasnější objekty pro triedr, Slunce, Měsíc, planety, vybraná kometa a družice, na které svítí Slunce. Vesmírné stanice mají jméno, ostatní družice ho dostanou po přiblížení. U vybrané družice je vidět dráha přeletu, plnou čarou tam, kde na ni svítí Slunce, tečkovaně ve stínu Země. Když čas běží podle hodin, družice se posouvají každou sekundu.</p>
     <p><strong>Výřez:</strong> tlačítkem + nebo roztažením dvěma prsty mapu přiblížíte, obzor je pak dole s nízkými kopci pro představu (krajina je vymyšlená) a pod ním je zastřeně vidět i část oblohy, která je pod obzorem. Tahem jedním prstem se rozhlížíte po obloze, tlačítko − nebo stažení prstů ji vzdálí, <strong>Celá</strong> vrátí celou oblohu. Číslo vedle tlačítek je šířka výřezu ve stupních. Čím menší výřez, tím slabší hvězdy: při 60° do 5,5 magnitudy, pod 15° do 7,5 magnitudy, kam dosáhne triedr. Tlačítko ◎ natočí výřez na vybrané těleso, a když je mimo výřez, ukazuje k němu zlatá šipka. <strong>Triedr</strong> zobrazí kolem středu zorné pole triedru 10×50 (5°) a 8×42 (7°).</p>
     <p><strong>Tlačítko s telefonem:</strong> na telefonu se výřez natáčí podle toho, kam míří záda telefonu, takže ukazuje oblohu přímo před vámi. Safari se napoprvé zeptá na povolení pohybu a orientace. Kompas v telefonu se plete o 5 až 15°, u kovu, v autě nebo u dalekohledu víc. Proto vyberte jasné těleso, třeba Měsíc nebo planetu, namiřte na něj telefon, aby bylo uprostřed, a klepněte na <strong>Doladit</strong>. Když aplikace hlásí nepřesný kompas, opište telefonem ve vzduchu několikrát osmičku. Displej při míření nezhasne. Míření vypnete dalším klepnutím na tlačítko s telefonem nebo tlačítkem Celá.</p>
     <p>Klepnutím vyberete těleso, objekt nebo souhvězdí, vybrané je ve zlatém kroužku a jeho údaje jsou pod pásem. Hranice souhvězdí, ve kterém vybraný objekt leží, je zlatá. Tahem po pásu se obloha otáčí s časem.</p>
@@ -170,11 +176,11 @@
     <p>Aplikace se pak spouští jako samostatná ikona bez adresního řádku prohlížeče.</p>
 
     <h2>Bez připojení a nové verze</h2>
-    <p>Po prvním otevření funguje aplikace i bez připojení. Letošní a příští rok má v zařízení vždy, ostatní roky si uloží při prvním otevření. Stažené dráhy komet zůstávají v zařízení.</p>
+    <p>Po prvním otevření funguje aplikace i bez připojení. Letošní a příští rok má v zařízení vždy, ostatní roky si uloží při prvním otevření. Stažené dráhy komet a družic zůstávají v zařízení.</p>
     <p>Když je připravená nová verze, objeví se nahoře lišta s tlačítkem <strong>Načíst</strong>. Dokud na něj neklepnete, běží dál ta dosavadní.</p>
 
     <h2>Soukromí</h2>
-    <p>Aplikace nemá účty ani vlastní server a nic neposílá. Výpočty dělá telefon. Zvolené místo, stažené komety a noční režim se ukládají jen v tomto zařízení a prohlížeči, poloha z GPS se použije jen pro výpočet. Stránka a data se stahují z GitHubu, který je hostí, dráhy komet na klepnutí z Minor Planet Center. Oba servery uvidí jen IP adresu, jako při každém stažení. Tlačítko Otevřít mapu při výběru místa předá mapě v telefonu souřadnice právě nastaveného místa.</p>
+    <p>Aplikace nemá účty ani vlastní server a nic neposílá. Výpočty dělá telefon. Zvolené místo, stažené komety a družice a noční režim se ukládají jen v tomto zařízení a prohlížeči, poloha z GPS se použije jen pro výpočet. Stránka a data se stahují z GitHubu, který je hostí, dráhy komet na klepnutí z Minor Planet Center a družic z CelesTraku. Všechny servery uvidí jen IP adresu, jako při každém stažení. Tlačítko Otevřít mapu při výběru místa předá mapě v telefonu souřadnice právě nastaveného místa.</p>
 
     <h2>O aplikaci</h2>
     <p>Aplikace je inspirovaná programem <a href="https://www.aho.ch/pilotplanets/">Planetarium pro PalmOS</a>, jehož autorem je Andreas Hofer. Z něj pochází nápad ukázat směr na kole azimutu a výšku na půlkruhu. Kresba, výpočty i program jsou vlastní.</p>
@@ -189,6 +195,7 @@
       <li>Mléčná dráha vypočtená z počtů hvězd katalogu <a href="https://doi.org/10.1088/0004-6256/145/2/44">UCAC4</a> (U.S. Naval Observatory, N. Zacharias a kol. 2013)</li>
       <li><a href="https://rhodesmill.org/skyfield/">Skyfield</a>, hranice souhvězdí IAU podle tabulky N. G. Roman 1987 (MIT)</li>
       <li><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a>, dráhy komet; stahuje je jen vaše zařízení na klepnutí</li>
+      <li><a href="https://celestrak.org/">CelesTrak</a>, dráhy družic; stahuje je jen vaše zařízení na klepnutí; výpočet SGP4 z knihovny satellite.js (MIT)</li>
       <li><a href="https://www.astroleague.org/">Astronomical League</a>, inspirace výběrem objektů pro triedr</li>
       <li><a href="https://cuzk.gov.cz/">ČÚZK</a>, obce a nadmořské výšky z RÚIAN a DMR 5G (© ČÚZK, CC BY 4.0, upraveno)</li>
       <li><a href="https://www.geonames.org/">GeoNames</a>, města Evropy (CC BY 4.0, upraveno)</li>
