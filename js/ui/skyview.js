@@ -1,7 +1,8 @@
 // Pohled Skyview: mapa oblohy na plátně (canvas). Celá obloha v kruhu, nebo výřez s obzorem dole,
 // který se posouvá tahem a přibližuje dvěma prsty, kolečkem nebo tlačítky. Na telefonu se výřez
 // může natáčet podle toho, kam míří záda telefonu (tlačítko s telefonem).
-// Čas, místo a vybrané těleso dodává dnes.js; klepnutí vybere těleso, objekt nebo souhvězdí.
+// Čas, místo a vybrané těleso dodává dnes.js; klepnutí vybere těleso, objekt nebo souhvězdí,
+// klepnutí na jinou hvězdu ukáže její označení a jasnost.
 
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
 import { RAD } from '../jadro/efemerida.js';
@@ -11,6 +12,7 @@ import { tahSymbolu, BARVY } from '../kresba/symboly.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
 const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso ještě vybere
+const DOSAH_HVEZDY = 14;    // px, totéž pro hvězdu z katalogu (je jich hustě)
 const POPSANE = 1.6;        // mag, pojmenované hvězdy jasnější než tohle mají jméno, když se vejde
 const OBJEKTY_DO = 6;       // mag, slabší deep-sky objekty se na celé obloze nekreslí
 const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 = celá obloha
@@ -88,6 +90,7 @@ export function skyview(obal, vyber) {
   let kat = null, kat7 = null, cary = null, hranice = null, mlecna = null, nacitani = null, nacitani7 = null, chybaDat = false;
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
   let posledni = null, zasahy = [], vybranyBod = null;
+  let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
   try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
 
@@ -240,6 +243,26 @@ export function skyview(obal, vyber) {
     const naMape = (p) => p && (celaObloha ? Math.hypot(p[0] - stred, p[1] - stred) < R + 10 : p[0] > -20 && p[0] < d + 20 && p[1] > -20 && p[1] < d + 20);
     const pismo = getComputedStyle(document.body).fontFamily;
     zasahy = [];
+    const kHvezde = (k, xyz, i) => {   // bod hvězdy na mapě, nebo null
+      const o = obz(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
+      if (o[2] < 0 && celaObloha) return null;
+      const p = bod(o);
+      return naMape(p) ? p : null;
+    };
+    const vrstvy = () => [[kat, hvezdyRoku], ...(mez > 6 && kat7 && hvezdy7Roku ? [[kat7, hvezdy7Roku]] : [])];
+    hledejHvezdu = (x, y) => {   // nejbližší kreslená hvězda; jasnější má přednost, když jsou blízko u sebe
+      if (!kat || !hvezdyRoku) return null;
+      let nej = null, skore = Infinity;
+      for (const [k, xyz] of vrstvy()) {
+        for (let i = 0; i < k.n && k.mag[i] <= mez; i++) {
+          const p = kHvezde(k, xyz, i);
+          if (!p) continue;
+          const vzd = Math.hypot(p[0] - x, p[1] - y);
+          if (vzd < DOSAH_HVEZDY && vzd + 2 * k.mag[i] < skore) { skore = vzd + 2 * k.mag[i]; nej = { k, i }; }
+        }
+      }
+      return nej;
+    };
 
     c.save();
     c.beginPath();
@@ -467,6 +490,22 @@ export function skyview(obal, vyber) {
       c.textAlign = 'center';
     }
 
+    // hvězda ukázaná klepnutím: kroužek a označení s jasností, i ve stavu bez názvů
+    if (klepnuta && klepnuta.k.mag[klepnuta.i] <= mez) {
+      const { k, i } = klepnuta, xyz = k === kat ? hvezdyRoku : hvezdy7Roku;
+      const p = xyz && kHvezde(k, xyz, i);
+      if (p) {
+        c.strokeStyle = barva(s, '--popis');
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(p[0], p[1], 8, 0, 2 * Math.PI);
+        c.stroke();
+        const vpravo = p[0] > d - 110;
+        popisky.push({ text: popisHvezdy(k, i), x: p[0] + (vpravo ? -12 : 12), y: p[1], kotva: vpravo ? 'right' : 'left', barva: '--popis', alfa: 1, poradi: 0.5 });
+        obsazeno.push([p[0] - 8, p[1] - 8, p[0] + 8, p[1] + 8]);
+      }
+    }
+
     // vybrané má jméno vždy, ostatní popisky jen tam, kde se nepřekrývají
     const v = stav.polohy[stav.vybrane];
     vybranyBod = v ? zVyskyAzimutu(v.alt, v.az) : null;
@@ -496,12 +535,12 @@ export function skyview(obal, vyber) {
 
     popisky.sort((a, b) => a.poradi - b.poradi);
     for (const l of popisky) {
-      if (cistota === 2 && l.poradi !== 0) continue;   // bez názvů zůstane jen vybrané
+      if (cistota === 2 && l.poradi >= 1) continue;   // bez názvů zůstane jen vybrané a klepnutá hvězda
       c.font = `${l.tucne ? '600 13px' : '11px'} ${pismo}`;
       const w = c.measureText(l.text).width, x0 = l.kotva === 'left' ? l.x : l.kotva === 'right' ? l.x - w : l.x - w / 2;
       const box = [x0 - 2, l.y - 7, x0 + w + 2, l.y + 7];
       const venku = celaObloha ? [box[0], box[2]].some((x) => Math.hypot(x - stred, l.y - stred) > R - 2) : box[0] < 2 || box[2] > d - 2;
-      if (l.poradi > 0 && (venku || obsazeno.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3]))) continue;
+      if (l.poradi >= 1 && (venku || obsazeno.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3]))) continue;
       obsazeno.push(box);
       c.globalAlpha = l.alfa;
       c.fillStyle = barva(s, l.barva);
@@ -631,12 +670,22 @@ export function skyview(obal, vyber) {
       const dd = Math.hypot(z.x - x, z.y - y) * z.vaha;
       if (dd < vzd) { vzd = dd; nej = z; }
     }
-    if (nej) vyber(nej.k);
+    if (nej) { klepnuta = null; vyber(nej.k); return; }
+    const h = hledejHvezdu(x, y);
+    klepnuta = h && !(klepnuta && h.k === klepnuta.k && h.i === klepnuta.i) ? h : null;   // druhé klepnutí popis schová
+    prekresli();
   });
   // noční režim mění barvy v CSS, plátno je musí nakreslit znovu
   new MutationObserver(() => prekresli()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
 
   return { kresli, naVybrane, celaObloha: cela };
+}
+
+/** „α Sco, 0,9 mag“; hvězda bez označení jen s jasností. */
+function popisHvezdy(k, i) {
+  const mag = k.mag[i].toFixed(1).replace('.', ',').replace('-', '−');
+  const oznaceni = k.bayer.get(i);
+  return oznaceni ? `${oznaceni}, ${mag} mag` : `hvězda ${mag} mag`;
 }
 
 /** Kružnice nebo přímka z kruzniceVysky. */
