@@ -67,6 +67,8 @@ uvidí jen IP adresu.
 
 Hlavní pohled je inspirovaný programem [Planetarium](https://www.aho.ch/pilotplanets/) pro PalmOS (Andreas Hofer).
 
+Podobný cíl měl už středověký pražský orloj, jeho simulátor je na [orloj.org](https://orloj.org/).
+
 ## Licence
 
 Kód je pod licencí [MIT](LICENSE), texty, grafika a data kalendáře pod
