@@ -5,7 +5,7 @@
 // klepnutí na jinou hvězdu ukáže její označení a jasnost.
 
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
-import { RAD } from '../jadro/efemerida.js';
+import { RAD, SKLON_EKLIPTIKY } from '../jadro/efemerida.js';
 import { krajina } from '../kresba/krajina.js';
 import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer, BARVY_HVEZD } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
@@ -22,6 +22,11 @@ const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupn
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const KLIC_CAR = 'astrocal-cary-vypnute';
+// ekliptika jako body po 2° v rovníku a ekvinokciu data (stejná soustava jako polohy objektů)
+const EKLIPTIKA = Array.from({ length: 181 }, (_, i) => {
+  const l = 2 * i * RAD;
+  return [Math.cos(l), Math.sin(l) * Math.cos(SKLON_EKLIPTIKY), Math.sin(l) * Math.sin(SKLON_EKLIPTIKY)];
+});
 const STRANY = [['S', 0], ['SV', 45], ['V', 90], ['JV', 135], ['J', 180], ['JZ', 225], ['Z', 270], ['SZ', 315]];
 
 const css = () => getComputedStyle(document.documentElement);
@@ -333,6 +338,19 @@ export function skyview(obal, vyber) {
       }
       c.setLineDash([]);
       c.globalAlpha = 1;
+
+      // ekliptika jemně čárkovaně barvou Slunce; vypíná se s čarami souhvězdí
+      if (!cistota) {
+        c.strokeStyle = barva(s, '--t-sun');
+        c.globalAlpha = 0.35;
+        c.lineWidth = 1;
+        c.setLineDash([6, 5]);
+        c.beginPath();
+        lomena(EKLIPTIKA);
+        c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = 1;
+      }
 
       // čáry souhvězdí
       c.strokeStyle = barva(s, '--astronomicky');

@@ -5,7 +5,7 @@ export const FORMAT = 1;
 export const RAD = Math.PI / 180;
 const BODU = 8;                         // interpolace z 8 bodů
 const ZEME_KM = 6378.137, ZPLOSTENI = 1 / 298.257223563;   // WGS84
-const SKLON_EKLIPTIKY = 23.436 * RAD;
+export const SKLON_EKLIPTIKY = 23.436 * RAD;
 
 /** Lagrangeova interpolace v posloupnosti s jednotkovým krokem. */
 export function interpoluj(a, x) {
