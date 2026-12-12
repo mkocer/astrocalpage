@@ -9,7 +9,7 @@ export function objekty(d) {
     const oznaceni = o.designations ?? [];
     return {
       klic: o.key, nazev: o.name, druh: o.kind, druhText: d.kinds[o.kind], skupina: o.kind === 'star' ? 'hvezdy' : 'triedr',
-      oznaceni, souhvezdi: o.constellation, mag: o.mag, velikost: o.size ?? null, tezsi: Boolean(o.hard), pozn: o.note ?? '', pos: o.pos,
+      oznaceni, souhvezdi: o.constellation, mag: o.mag, velikost: o.size ?? null, tezsi: Boolean(o.hard), jizni: Boolean(o.south), pozn: o.note ?? '', pos: o.pos,
       hledat: [o.name, ...oznaceni, ...(o.aliases ?? [])].map(normalizuj), hledatSouhvezdi: normalizuj(o.constellation),
     };
   });

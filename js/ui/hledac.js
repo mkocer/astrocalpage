@@ -5,7 +5,7 @@ import { najdi } from '../jadro/objekty.js';
 import { obzorText, smer, stupne } from '../jadro/popis.js';
 import { ikona } from '../kresba/symboly.js';
 
-const NEJVYS = 80;   // delší výpis by nikdo nečetl
+const NEJVYS = 80;   // víc výsledků hledání by nikdo nečetl
 const $ = (id) => document.getElementById(id);
 
 /**
@@ -27,11 +27,13 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
 
   function vypis() {
     const { efem, pravidla, misto, cas, tz, vybrane, objekty } = nyni, text = pole.value.trim();
-    const vyber = (text ? najdi(objekty, text) : objekty.filter((o) => o.skupina === skupina)).slice(0, NEJVYS);
+    const vyber = text ? najdi(objekty, text).slice(0, NEJVYS) : objekty.filter((o) => o.skupina === skupina);   // skupiny celé (triedr 84)
     const radky = vyber.map((o) => ({
       ...o, ...efem.poloha(misto, o.teleso, cas),
       obzor: o.obzorDruzice ? { nad: o.obzorDruzice.nad, zmena: null } : naObzoru(efem, pravidla, misto, o.teleso, cas),
-    }));
+    }))
+      // objekty jižní oblohy jen tam, kde vycházejí (z Evropy většinou ne); hledáním je najdete vždy
+      .filter((o) => text || !o.jizni || o.obzor.nad || o.obzor.zmena !== null);
     const html = (o) => `<li><button type="button"${o.slaby ? ' class="slaby"' : ''} data-klic="${o.klic}"${o.klic === vybrane ? ' aria-current="true"' : ''}>${ikona(o.druh)}`
       + `<span class="nazev">${o.nazev}</span><span class="kde">${stupne(o.alt)} ${smer(o.az)}</span>`
       + `<span class="popis-objektu">${o.popis}</span><span class="kdy">${o.obzorDruzice?.text ?? obzorText(o.obzor, tz)}</span></button></li>`;

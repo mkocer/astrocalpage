@@ -353,7 +353,8 @@ test('seznam objektů a hledání', () => {
   for (const o of seznam) {
     assert.ok(o.druhText && o.pos[2026] && o.pos[2027], o.klic);
     if (o.druh === 'constellation') assert.ok(o.plocha > 0 && o.oznaceni.length === 2, o.klic);
-    else assert.ok(Number.isFinite(o.mag) && seznam.some((c) => c.druh === 'constellation' && c.nazev === o.souhvezdi), o.klic);
+    // souhvězdí jižní oblohy (Mečoun, Tukan …) v seznamu nejsou, objekt je má jen jako text
+    else assert.ok(Number.isFinite(o.mag) && (o.jizni || seznam.some((c) => c.druh === 'constellation' && c.nazev === o.souhvezdi)), o.klic);
     assert.ok(BARVY[o.druh] && !symbol(o.druh).includes('undefined'), o.druh);
   }
   const klice = (t) => najdi(seznam, t).map((o) => o.klic);
