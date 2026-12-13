@@ -136,6 +136,26 @@
     <p class="zdroj">Výšky a směry platí pro čas nastavený na pásu.</p>
   </dialog>
 
+  <dialog id="okno-zblizka" aria-labelledby="nadpis-zblizka">
+    <div class="hlava"><h2 id="nadpis-zblizka">Zblízka</h2><button type="button" id="zavrit-zblizka">Zavřít</button></div>
+    <canvas id="zblizka-platno" role="img"></canvas>
+    <canvas id="zblizka-prehled" aria-hidden="true"></canvas>
+    <div class="zblizka-ovladani">
+      <button type="button" class="sipka" id="zblizka-zpet-h" aria-label="O hodinu zpět" title="O hodinu zpět">−1 h</button>
+      <button type="button" class="sipka" id="zblizka-zpet" aria-label="O 10 minut zpět" title="O 10 minut zpět">−10</button>
+      <button type="button" class="sipka" id="zblizka-ted" aria-label="Čas jako v aplikaci" title="Čas jako v aplikaci">Teď</button>
+      <button type="button" class="sipka" id="zblizka-dal" aria-label="O 10 minut dál" title="O 10 minut dál">+10</button>
+      <button type="button" class="sipka" id="zblizka-dal-h" aria-label="O hodinu dál" title="O hodinu dál">+1 h</button>
+    </div>
+    <div class="zblizka-ovladani">
+      <button type="button" class="sipka" id="zblizka-mensi" aria-label="Oddálit" title="Oddálit">−</button>
+      <button type="button" class="sipka" id="zblizka-vetsi" aria-label="Přiblížit" title="Přiblížit">+</button>
+      <button type="button" class="sipka siroke" id="zblizka-prevratit" aria-pressed="false" title="Převrácený obraz hvězdářského dalekohledu">Převrátit</button>
+    </div>
+    <p id="zblizka-cas" class="pozn"></p>
+    <p id="zblizka-udaje" aria-live="polite"></p>
+  </dialog>
+
   <dialog id="napoveda" aria-labelledby="nadpis-napovedy">
     <div class="hlava"><h2 id="nadpis-napovedy">Nápověda</h2><button type="button" id="napoveda-zavrit">Zavřít</button></div>
     <p>Aplikace ukazuje, kde na obloze právě je Slunce, Měsíc, planeta, hvězda, objekt pro triedr, kometa nebo družice, jak vysoko a jak dlouho bude tma. Pohled <strong>Kompas</strong> slouží k hledání na obloze, <strong>Skyview</strong> ukazuje mapu celé oblohy a pohled <strong>Noc</strong> shrnuje celou noc.</p>
@@ -167,7 +187,7 @@
     <p><strong>Celá obloha:</strong> uprostřed je zenit, okraj kruhu je obzor. Sever je nahoře, východ vlevo a jih dole, takže mapa sedí, když se díváte k jihu a telefon držíte před sebou. Kružnice ukazují výšku 30° a 60° nad obzorem. Jsou tu hvězdy do 4,5 magnitudy s čarami, tečkovanými hranicemi a názvy souhvězdí, světlejší pás Mléčné dráhy, nejjasnější hvězdy se jménem, jasnější objekty pro triedr, Slunce, Měsíc, planety, vybraná kometa a družice, na které svítí Slunce. Vesmírné stanice mají jméno, ostatní družice ho dostanou po přiblížení. U vybrané družice je vidět dráha přeletu, plnou čarou tam, kde na ni svítí Slunce, tečkovaně ve stínu Země. Slabá žlutá čárkovaná čára je ekliptika, dráha Slunce mezi hvězdami; Měsíc a planety jsou vždy blízko ní. Měsíc je osvětlenou stranou vždy ke Slunci, kolem novu aspoň jako srpek; při přiblížení má skutečnou velikost a fázi. Od zorného pole 20° jsou vidět i Galileovy měsíce Jupiteru a Titan u Saturnu ve skutečném postavení, jen když nesplývají s planetou; od 10° mají jména. Když čas běží podle hodin, družice se posouvají každou sekundu.</p>
     <p><strong>Výřez:</strong> tlačítkem + nebo roztažením dvěma prsty mapu přiblížíte, obzor je pak dole s nízkými kopci pro představu (krajina je vymyšlená) a pod ním je zastřeně vidět i část oblohy, která je pod obzorem. Tahem jedním prstem se rozhlížíte po obloze, tlačítko − nebo stažení prstů ji vzdálí, tlačítko s klenbou oblohy vrátí celou oblohu. Číslo vedle tlačítek je šířka výřezu ve stupních. Čím menší výřez, tím slabší hvězdy: při 60° do 5,5 magnitudy, pod 15° do 7,5 magnitudy, kam dosáhne triedr. Tlačítko ◎ natočí výřez na vybrané těleso, a když je mimo výřez, ukazuje k němu zlatá šipka. Tlačítko s triedrem zobrazí kolem středu zorné pole triedru 10×50 (5°) a 8×42 (7°). Tlačítko s Velkým vozem čistí mapu: první klepnutí schová čáry souhvězdí, ekliptiku a dráhu přeletu družice (ikona má čáry tečkovaně), druhé i názvy, zůstane jen název vybraného tělesa a světové strany (ikona je bez čar), třetí vrátí všechno.</p>
     <p><strong>Tlačítko s telefonem:</strong> na telefonu se výřez natáčí podle toho, kam míří záda telefonu, takže ukazuje oblohu přímo před vámi. Safari se napoprvé zeptá na povolení pohybu a orientace. Kompas v telefonu se plete o 5 až 15°, u kovu, v autě nebo u dalekohledu víc. Proto vyberte jasné těleso, třeba Měsíc nebo planetu, namiřte na něj telefon, aby bylo uprostřed, a klepněte na tlačítko <strong>Doladit</strong> se zaměřovačem a šipkami. Když aplikace hlásí nepřesný kompas, opište telefonem ve vzduchu několikrát osmičku. Displej při míření nezhasne. Míření vypnete dalším klepnutím na tlačítko s telefonem nebo tlačítkem s klenbou oblohy.</p>
-    <p>Klepnutím vyberete těleso, objekt nebo souhvězdí, vybrané je ve zlatém kroužku a jeho údaje jsou pod pásem. Hranice souhvězdí, ve kterém vybraný objekt leží, je zlatá. Klepnutím na ostatní hvězdy uvidíte jejich označení a jasnost, třeba „α Sco, 0,9 mag“. U jasných hvězd je to řecké písmeno a zkratka souhvězdí, u některých číslo (27 Tau), slabší mají jen jasnost. Další klepnutí popis schová. Tahem po pásu se obloha otáčí s časem.</p>
+    <p>Klepnutím vyberete těleso, objekt nebo souhvězdí, vybrané je ve zlatém kroužku a jeho údaje jsou pod pásem. Hranice souhvězdí, ve kterém vybraný objekt leží, je zlatá. Klepnutím na ostatní hvězdy uvidíte jejich označení a jasnost, třeba „α Sco, 0,9 mag“. U jasných hvězd je to řecké písmeno a zkratka souhvězdí, u některých číslo (27 Tau), slabší mají jen jasnost. Další klepnutí popis schová. Dvojím klepnutím na Venuši, Mars, Jupiter nebo Saturn (nebo odkazem Zblízka pod pásem) otevřete planetu jako v dalekohledu: kotouč ve fázi, pásy Jupiteru, prstence Saturnu ve skutečném sklonu a měsíce v jejich poloze. Nahoře je zenit jako na obloze, tlačítko Převrátit otočí obraz o 180° jako hvězdářský dalekohled. Šipkami posunete čas a uvidíte pohyb měsíců. Tahem po pásu se obloha otáčí s časem.</p>
 
     <h2>Noc</h2>
     <p>Pohled Noc shrnuje noc několika větami: kdy je tma, jestli ruší Měsíc a které planety jsou vidět. Pod tím jsou časy soumraků a tabulka těles s východem, nejvyšší polohou, západem a dobou nad 10°. Klepnutím na řádek těleso vyberete.</p>
@@ -202,6 +222,7 @@
       <li><a href="https://github.com/MarcvdSluys/ConstellationLines">ConstellationLines</a>, čáry souhvězdí (© Marc van der Sluys, <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>, upraveno)</li>
       <li><a href="https://rhodesmill.org/skyfield/">Skyfield</a>, hranice souhvězdí IAU podle tabulky N. G. Roman 1987 (MIT)</li>
       <li><a href="https://www.minorplanetcenter.net/">Minor Planet Center</a>, dráhy komet; stahuje je jen vaše zařízení na klepnutí</li>
+      <li><a href="https://ssd.jpl.nasa.gov/horizons/">JPL Horizons</a> (NASA/JPL), dráhy měsíců Jupiteru a Saturnu proložené jejich efemeridami a kontrolní data pro pohled Zblízka; póly a rotace planet podle IAU</li>
       <li><a href="https://celestrak.org/">CelesTrak</a>, dráhy družic; stahuje je jen vaše zařízení na klepnutí; výpočet SGP4 z knihovny satellite.js (MIT)</li>
       <li><a href="https://www.astroleague.org/">Astronomical League</a>, inspirace výběrem objektů pro triedr</li>
       <li><a href="https://cuzk.gov.cz/">ČÚZK</a>, obce a nadmořské výšky z RÚIAN a DMR 5G (© ČÚZK, CC BY 4.0, upraveno)</li>

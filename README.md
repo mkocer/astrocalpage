@@ -18,6 +18,9 @@ na plochu jako aplikace.
 - **Skyview:** mapa celé oblohy, nebo výřez s obzorem dole, který se posouvá prstem a přibližuje až na hvězdy
   do 7,5 mag pro triedr. Čáry, hranice a názvy souhvězdí, Mléčná dráha, objekty, Měsíc a planety, kruhy zorného pole triedru, na telefonu natáčení podle toho, kam telefon míří, a šipka
   k vybranému tělesu.
+- **Zblízka:** dvojím klepnutím na Venuši, Mars, Jupiter nebo Saturn se otevře planeta jako v dalekohledu:
+  kotouč ve fázi, pásy Jupiteru, prstence Saturnu ve skutečném sklonu, Galileovy měsíce a pět měsíců Saturnu,
+  obraz jak na obloze nebo převrácený jako v hvězdářském dalekohledu.
 - **Noc:** shrnutí noci několika větami, časy soumraků a tabulka východů, nejvyšších poloh a západů.
 - **Co hledat:** Slunce, Měsíc a planety, jasné hvězdy, souhvězdí, deep-sky objekty pro triedr, komety a družice,
   podle toho, jestli jsou nad obzorem.
@@ -55,6 +58,8 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
 - Družice se od Skyfieldu liší do 0,02°, časy přeletů o pár sekund. Dráhy nízkých družic ale stárnou rychle a ISS
   občas zvedá dráhu, proto se družice ukazují jen 2 dny od epochy dráhy a komety 90 dní od stažení; mimo tato okna
   se neukazují vůbec. Jasnost družic je odhad jen u stanic.
+- Měsíce Jupiteru a Saturnu se od JPL Horizons liší do 2″ (model platí pro roky 2025–2035), průměr, fáze a natočení
+  planet do 0,5°. Pásy Jupiteru a Saturnu jsou jen naznačené, Velká rudá skvrna ani povrch Marsu se nekreslí.
 
 ## Soukromí
 

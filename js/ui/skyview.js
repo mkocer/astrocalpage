@@ -10,6 +10,7 @@ import { krajina } from '../kresba/krajina.js';
 import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer, BARVY_HVEZD } from '../jadro/hvezdy.js';
 import { tahSymbolu, plnySymbol, BARVY } from '../kresba/symboly.js';
 import { mesicePlanety } from '../jadro/mesice.js';
+import { ZBLIZKA } from './zblizka.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
 const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso ještě vybere
@@ -38,7 +39,8 @@ const css = () => getComputedStyle(document.documentElement);
 const barva = (s, v) => s.getPropertyValue(v.startsWith('var(') ? v.slice(4, -1) : v).trim();
 const omez = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export function skyview(obal, vyber) {
+export function skyview(obal, vyber, zblizka = () => {}) {
+  let minuleKlepnuti = null;   // dvojí klepnutí na planetu otevře okénko Zblízka
   const platno = document.createElement('canvas');
   platno.setAttribute('role', 'img');
   const tlacitko = (text, popis, akce) => {
@@ -750,7 +752,13 @@ export function skyview(obal, vyber) {
       const dd = Math.hypot(z.x - x, z.y - y) * z.vaha;
       if (dd < vzd) { vzd = dd; nej = z; }
     }
-    if (nej) { klepnuta = null; vyber(nej.k); return; }
+    if (nej) {
+      klepnuta = null;
+      const dvojite = minuleKlepnuti?.k === nej.k && e.timeStamp - minuleKlepnuti.cas < 450;
+      minuleKlepnuti = dvojite ? null : { k: nej.k, cas: e.timeStamp };
+      if (dvojite && ZBLIZKA.includes(nej.k)) zblizka(nej.k); else vyber(nej.k);
+      return;
+    }
     const h = hledejHvezdu(x, y);
     klepnuta = h && !(klepnuta && h.k === klepnuta.k && h.i === klepnuta.i) ? h : null;   // druhé klepnutí popis schová
     prekresli();

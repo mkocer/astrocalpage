@@ -16,6 +16,7 @@ import { vyberMista } from './misto.js';
 import { hledac } from './hledac.js';
 import { tahPasu } from './tah.js';
 import { skyview } from './skyview.js';
+import { zblizka, ZBLIZKA } from './zblizka.js';
 import { VERZE } from '../../version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -288,6 +289,7 @@ function kresliUdaje(polohy) {
       + `<tbody>${soumrak('večer', 1)}${soumrak('ráno', 2)}</tbody></table>`;
   }
   if (!pravidla.names[vybrane]) o += popisObjektu(polohy);
+  if (ZBLIZKA.includes(vybrane)) o += `<p><button type="button" class="odkaz" data-zblizka="${vybrane}">Zblízka jako v dalekohledu</button></p>`;
   // beze změny nepřekreslovat, ať tlačítka neztratí fokus a klepnutí
   if (o !== udajeHtml) { udajeHtml = o; $('udaje').innerHTML = o; }
 }
@@ -575,7 +577,12 @@ function ovladani() {
     if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas';
   });
   addEventListener('hashchange', pohled);
-  obloha = skyview($('skyview'), vyber);
+  const okenko = zblizka(() => ({ efem, misto: noc.misto, cas, tz: misto.tz, nazvy: nazev }));
+  obloha = skyview($('skyview'), vyber, (k) => { vyber(k); okenko.otevri(k); });
+  $('udaje').addEventListener('click', (e) => {
+    const k = e.target.closest('[data-zblizka]')?.dataset.zblizka;
+    if (k) okenko.otevri(k);
+  });
   vyberMista($('misto'), () => misto, nastavMisto);
   hledac($('hledat-objekt'), () => ({
     efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,

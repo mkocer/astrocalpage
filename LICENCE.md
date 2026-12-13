@@ -50,6 +50,10 @@ Data ve složkách `data/` a `tests/data/` připravil privátní projekt astroca
   přímo z [CelesTraku](https://celestrak.org/) (T. S. Kelso), který je přebírá od amerických vesmírných sil
   (Space-Track) a jejich další šíření nedovoluje. Dráhy v `tests/data/kontrola-satelity.json` jsou vymyšlené,
   jen podobné ISS a Tchien-kungu; polohy a přelety k nim vypočetla knihovna Skyfield.
+- **Měsíce Jupiteru a Saturnu** (`js/jadro/mesice.js`): koeficienty modelu jsou proložené efemeridami
+  [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA/JPL-Caltech) na roky 2025–2035. Kontrolní hodnoty
+  v `tests/data/kontrola-mesice-planet.json` (polohy měsíců, průměr, fáze a natočení planet) jsou z téže služby.
+  Póly a rotace planet podle zprávy IAU WGCCRE (Archinal a kol. 2011, 2018).
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).
