@@ -20,7 +20,6 @@ const TAHY = {
   star_cloud: 'M-6 5A4 4 0 0 1-5-3A5.5 5.5 0 0 1 5-3A4 4 0 0 1 6 5Z',
   asterism: `M-8-1H8M0-1V-5A2.5 2.5 0 1 1 3 -7${tecka(-8, -1)}${tecka(8, -1)}`,
   sun: 'M0-7.5A7.5 7.5 0 1 0 .01-7.5M0-.8A.8.8 0 1 0 .01-.8',
-  moon: 'M3.5-8A8 8 0 1 0 3.5 8A10 10 0 0 1 3.5-8Z',
   mercury: 'M0-5A4 4 0 1 0 .01-5M0 3V10M-3.5 6.5H3.5M-4-9.5A4 4.3 0 0 0 4-9.5',
   venus: 'M0-9A5 5 0 1 0 .01-9M0 1V10M-4 5.5H4',
   mars: 'M-2-3A5.3 5.3 0 1 0-1.99-3M1.8-1.5L8-8M3-8H8V-3',
@@ -28,12 +27,32 @@ const TAHY = {
   saturn: 'M-3-10V5M-6.5-6.5H2M-3-.5C0-5 6-3.5 5 1C4.3 4 1.5 5.5 3 8.5C3.8 9.8 5.5 9.3 6 8',
 };
 
+// Měsíc podle fáze, jak ho vidíme ze severní polokoule: dorůstá jako D, couvá jako C
+const MESIC = {
+  nov: 'M0-8A8 8 0 1 0 .01-8Z',
+  dorusta: 'M-3.5-8A8 8 0 1 1-3.5 8A10 10 0 0 0-3.5-8Z',
+  uplnek: 'M0-8A8 8 0 1 0 .01-8Z',
+  couva: 'M3.5-8A8 8 0 1 0 3.5 8A10 10 0 0 1 3.5-8Z',
+};
+let faze = 'couva';
+
+/** Nastaví fázi pro symbol Měsíce; vrátí true, když se změnila. Kolem novu a úplňku do 6 % od krajní hodnoty. */
+export function nastavFaziMesice(osvetleni, dorusta) {
+  const nova = osvetleni < 0.06 ? 'nov' : osvetleni > 0.94 ? 'uplnek' : dorusta ? 'dorusta' : 'couva';
+  const zmena = nova !== faze;
+  faze = nova;
+  return zmena;
+}
+
+/** Měsíc kolem novu se kreslí jen obrysem. */
+export const plnySymbol = (k) => k === 'moon' && faze !== 'nov';
+
 /** Tah symbolu (cesta SVG v poli 20 × 20), pro kresbu na plátno. */
-export const tahSymbolu = (k) => TAHY[k];
+export const tahSymbolu = (k) => (k === 'moon' ? MESIC[faze] : TAHY[k]);
 
 export function symbol(k, x = 0, y = 0, meritko = 0.85, tah = 1.9) {
-  return `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${meritko})" d="${TAHY[k]}"`
-    + ` style="fill:${k === 'moon' ? BARVY.moon : 'none'};stroke:${BARVY[k]}" stroke-width="${((k === 'open_cluster' ? tah * 1.37 : tah) / meritko).toFixed(2)}"`
+  return `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${meritko})" d="${tahSymbolu(k)}"`
+    + ` style="fill:${plnySymbol(k) ? BARVY.moon : 'none'};stroke:${BARVY[k]}" stroke-width="${((k === 'open_cluster' ? tah * 1.37 : tah) / meritko).toFixed(2)}"`
     + ' stroke-linecap="round" stroke-linejoin="round"/>';
 }
 

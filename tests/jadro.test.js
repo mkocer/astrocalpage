@@ -10,7 +10,7 @@ import { shrnuti, soumraky, zbyva, udajeMesice, obzorText, stupne, azimut, magni
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
 import { pas } from '../js/kresba/pas.js';
-import { BARVY, symbol } from '../js/kresba/symboly.js';
+import { BARVY, symbol, nastavFaziMesice, tahSymbolu } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
 import { cifernik, rozmisti } from '../js/kresba/cifernik.js';
 import { katalog, naDatum, caryZeSouboru, obzorovy, vyskaAzimut, zVyskyAzimutu, promitani, mezPole, polomerHvezdy, kruzniceVysky, hraniceZeSouboru, bodVSouhvezdi, souhvezdiBodu, magnetickaDeklinace, mlecnaZeSouboru, stupenMlecneDrahy, smerTelefonu, alfaKSeveru, vyhladSmer, skupinaBarvy, BARVY_HVEZD } from '../js/jadro/hvezdy.js';
@@ -696,4 +696,14 @@ test('barva hvězd podle B−V: Rigel modrobílý, Vega bílá, Arcturus oranžo
   assert.equal(skupinaBarvy(null), 2);
   assert.equal(h.skupiny.reduce((a, s) => a + s.length, 0), h.n);
   for (const s of h.skupiny) for (let j = 1; j < s.length; j++) assert.ok(h.mag[s[j]] >= h.mag[s[j - 1]], 've skupině od nejjasnější');
+});
+
+test('symbol Měsíce podle fáze', () => {
+  const tvar = (o, d) => { nastavFaziMesice(o, d); return [tahSymbolu('moon'), symbol('moon')]; };
+  const [nov, novSvg] = tvar(0.02, true), [dorusta] = tvar(0.3, true), [uplnek, uplnekSvg] = tvar(0.97, false), [couva] = tvar(0.3, false);
+  assert.equal(new Set([nov, dorusta, couva]).size, 3);
+  assert.equal(nov, uplnek);
+  assert.ok(novSvg.includes('fill:none') && !uplnekSvg.includes('fill:none'));
+  assert.equal(nastavFaziMesice(0.3, false), false);
+  assert.equal(nastavFaziMesice(0.3, true), true);
 });

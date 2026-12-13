@@ -11,7 +11,7 @@ import { telesoDruzice, druziceVCase, prelety, drahaPreletu, hledatDruzici } fro
 import { CASTI_DNE, shrnuti, soumraky, zbyva, dobaNad, udajeMesice, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
-import { ikona, BARVY } from '../kresba/symboly.js';
+import { ikona, BARVY, nastavFaziMesice } from '../kresba/symboly.js';
 import { vyberMista } from './misto.js';
 import { hledac } from './hledac.js';
 import { tahPasu } from './tah.js';
@@ -347,6 +347,11 @@ function kresliPosun() {
 }
 
 function kresliCas() {
+  const faze = efem.mesic(cas);
+  if (nastavFaziMesice(faze.osvetleni, faze.dorusta)) {   // ikona Měsíce podle fáze (tabulka, pás, seznamy)
+    const stara = document.querySelector('#radek-moon .ikona');
+    if (stara) stara.outerHTML = ikona('moon');
+  }
   if (platnostVyberu()) kresliPas();
   const polohy = {};
   for (const k of TELESA) polohy[k] = efem.poloha(noc.misto, k, cas);
@@ -392,12 +397,11 @@ function kresliCas() {
     obloha.kresli({
       misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy, vybrane, objekty,
       druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
-      druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: efem.mesic(cas).osvetleni,
+      druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: faze.osvetleni,
     });
   }
   sledujDruzice(polohy, naObloze);
   if (!$('cifernik').clientWidth) return;
-  const faze = efem.mesic(cas);
   $('cifernik').innerHTML = cifernik({
     vpredu, polohy, vybrane, druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, den: polohy.sun.alt > pravidla.sun.rise_set, sirka: $('cifernik').clientWidth, nejvyse: innerHeight - 60,
     mesic: {
