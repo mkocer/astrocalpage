@@ -36,9 +36,9 @@ const MESIC = {
 };
 let faze = 'couva';
 
-/** Nastaví fázi pro symbol Měsíce; vrátí true, když se změnila. Kolem novu a úplňku do 6 % od krajní hodnoty. */
+/** Nastaví fázi pro symbol Měsíce; vrátí true, když se změnila. Nov do 3 % (asi 1,5 dne), úplněk od 94 %. */
 export function nastavFaziMesice(osvetleni, dorusta) {
-  const nova = osvetleni < 0.06 ? 'nov' : osvetleni > 0.94 ? 'uplnek' : dorusta ? 'dorusta' : 'couva';
+  const nova = osvetleni < 0.03 ? 'nov' : osvetleni > 0.94 ? 'uplnek' : dorusta ? 'dorusta' : 'couva';
   const zmena = nova !== faze;
   faze = nova;
   return zmena;

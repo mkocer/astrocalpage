@@ -23,6 +23,7 @@ const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupn
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const MESICE_DO = 20;       // °, od jakého zorného pole jsou vidět měsíce Jupiteru a Saturnu (jména od poloviny)
 const POLOMER_MESICE = 1737.4;   // km
+const SRPEK = 0.2;          // nejmenší osvětlení, jak se kreslí malý Měsíc
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const KLIC_CAR = 'astrocal-cary-vypnute';
 // ekliptika jako body po 2° v rovníku a ekvinokciu data (stejná soustava jako polohy objektů)
@@ -510,7 +511,9 @@ export function skyview(obal, vyber) {
       // Měsíc při přiblížení ve skutečné velikosti a fázi, osvětlená strana ke Slunci
       const rm = k === 'moon' && stav.osvetleniMesice !== undefined && p0.km ? polomerNaMape(p0, Math.asin(POLOMER_MESICE / p0.km) / RAD) : 0;
       if (k === 'moon' && stav.osvetleniMesice !== undefined) {   // vždy skutečná fáze a natočení, malý aspoň jako symbol
-        diskMesice(c, s, p, Math.max(rm, 6 * (velke ? 1.3 : 1)), stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun), rm < 7);
+        // malý jako symbol: aspoň srpek (20 %), ať není kolem novu jen kolečko; ve skutečné velikosti skutečná fáze
+        const maly = rm < 7;
+        diskMesice(c, s, p, maly ? 6 * (velke ? 1.3 : 1) : rm, maly ? Math.max(stav.osvetleniMesice, SRPEK) : stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
         if (k === stav.vybrane) polomerVybraneho = rm + 4;
       } else if ((k === 'jupiter' || k === 'saturn') && !celaObloha && pole <= MESICE_DO / 2) {
         c.fillStyle = barva(s, BARVY[k]);   // malý kotouček, ať symbol nezakryje blízké měsíce
@@ -860,7 +863,7 @@ function sipka(c, s, promitni, cil, stred, d, nazev, pismo, obsazeno) {
 }
 
 /** Kotouč Měsíce o poloměru r px: neosvětlená část jen slabě, osvětlená k úhlu smer (radiány na plátně). */
-function diskMesice(c, s, [x, y], r, osvetleni, smer, obrys = false) {
+function diskMesice(c, s, [x, y], r, osvetleni, smer) {
   const b = r * (1 - 2 * osvetleni);   // poloosa terminátoru; kladná = srpek, záporná = víc než půl
   c.save();
   c.translate(x, y);
@@ -875,14 +878,6 @@ function diskMesice(c, s, [x, y], r, osvetleni, smer, obrys = false) {
   c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
   c.ellipse(0, 0, Math.abs(b), r, 0, Math.PI / 2, b > 0 ? -Math.PI / 2 : 1.5 * Math.PI, b > 0);
   c.fill();
-  if (obrys) {   // malý kotouček: tenký okraj, ať je vidět i kolem novu
-    c.strokeStyle = c.fillStyle;
-    c.globalAlpha = 0.6;
-    c.lineWidth = 1;
-    c.beginPath();
-    c.arc(0, 0, r, 0, 2 * Math.PI);
-    c.stroke();
-  }
   c.restore();
 }
 
