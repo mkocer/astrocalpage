@@ -392,7 +392,7 @@ function kresliCas() {
     obloha.kresli({
       misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy, vybrane, objekty,
       druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
-      druzice: naObloze, drahaDruzice: drahaVybrane(),
+      druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: efem.mesic(cas).osvetleni,
     });
   }
   sledujDruzice(polohy, naObloze);

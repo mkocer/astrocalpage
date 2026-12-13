@@ -9,6 +9,7 @@ import { RAD, SKLON_EKLIPTIKY } from '../jadro/efemerida.js';
 import { krajina } from '../kresba/krajina.js';
 import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer, BARVY_HVEZD } from '../jadro/hvezdy.js';
 import { tahSymbolu, BARVY } from '../kresba/symboly.js';
+import { mesicePlanety } from '../jadro/mesice.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
 const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso ještě vybere
@@ -20,6 +21,8 @@ const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
 const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
+const MESICE_DO = 20;       // °, od jakého zorného pole jsou vidět měsíce Jupiteru a Saturnu (jména od poloviny)
+const POLOMER_MESICE = 1737.4;   // km
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const KLIC_CAR = 'astrocal-cary-vypnute';
 // ekliptika jako body po 2° v rovníku a ekvinokciu data (stejná soustava jako polohy objektů)
@@ -216,6 +219,15 @@ export function skyview(obal, vyber) {
 
   let snimek = 0;
   /** Překreslí nejvýš jednou za snímek obrazovky (tah a dva prsty posílají události častěji). */
+  /** Strana mapy v px: šířka sloupce, na šířku položené obrazovce (počítač) i výška, ať se tlačítka pod mapou vejdou nad lištu. */
+  function velikost() {
+    const sirka = Math.min(obal.clientWidth, NEJVETSI);
+    if (!sirka || innerWidth <= innerHeight) return sirka;
+    const lista = document.getElementById('pohledy')?.offsetHeight ?? 0;
+    const volno = innerHeight - (obal.getBoundingClientRect().top + scrollY) - ovladani.offsetHeight - lista - 16;
+    return Math.max(Math.min(sirka, 280), Math.min(sirka, Math.floor(volno)));
+  }
+
   function prekresli() {
     if (!posledni || snimek) return;
     snimek = requestAnimationFrame(() => { snimek = 0; kresli(posledni); });
@@ -224,7 +236,7 @@ export function skyview(obal, vyber) {
   /** stav: {misto, hvezdnyCas, rok, polohy, nazvy, vybrane, objekty, druhy} */
   function kresli(stav) {
     posledni = stav;
-    const d = Math.min(obal.clientWidth, NEJVETSI);
+    const d = velikost();
     if (!d) { vypniTelefon(); return; }
     if (!kat && !chybaDat) nacti();
     const dpr = devicePixelRatio || 1;
@@ -248,6 +260,19 @@ export function skyview(obal, vyber) {
     const naMape = (p) => p && (celaObloha ? Math.hypot(p[0] - stred, p[1] - stred) < R + 10 : p[0] > -20 && p[0] < d + 20 && p[1] > -20 && p[1] < d + 20);
     const pismo = getComputedStyle(document.body).fontFamily;
     zasahy = [];
+    /** Úhlový poloměr tělesa (°) v pixelech mapy v místě tělesa. */
+    const polomerNaMape = (p0, uhel) => {
+      const a = bod(zVyskyAzimutu(p0.alt, p0.az)), b = bod(zVyskyAzimutu(p0.alt + (p0.alt > 80 ? -uhel : uhel), p0.az));
+      return a && b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
+    };
+    /** Směr na mapě (radiány, jako atan2 v pixelech) od tělesa ke Slunci. */
+    const smerKeSlunci = (p0, slunce) => {
+      const m = zVyskyAzimutu(p0.alt, p0.az), sv = zVyskyAzimutu(slunce.alt, slunce.az);
+      const k = sv[0] * m[0] + sv[1] * m[1] + sv[2] * m[2], t = sv.map((x, i) => x - k * m[i]), n = Math.hypot(...t) || 1;
+      const e = 0.5 * RAD, q = m.map((x, i) => x * Math.cos(e) + t[i] / n * Math.sin(e));
+      const a = bod(m), b = bod(q);
+      return a && b ? Math.atan2(b[1] - a[1], b[0] - a[0]) : 0;
+    };
     const kHvezde = (k, xyz, i) => {   // bod hvězdy na mapě, nebo null
       const o = obz(xyz[3 * i], xyz[3 * i + 1], xyz[3 * i + 2]);
       if (o[2] < 0 && celaObloha) return null;
@@ -477,11 +502,22 @@ export function skyview(obal, vyber) {
     }
 
     // Slunce, Měsíc, planety, vybraná kometa a družice
+    let polomerVybraneho = 12;
     for (const [k, p0] of Object.entries(stav.polohy)) {
       if (!(p0.alt >= 0)) continue;
       const p = bod(zVyskyAzimutu(p0.alt, p0.az)), druh = stav.druhy[k] ?? k;
       if ((druh !== k && druh !== 'comet' && druh !== 'satellite') || !naMape(p)) continue;   // objekty už jsou nakreslené
-      symbol(c, s, druh, p, (k === 'sun' || k === 'moon' ? 0.75 : 0.6) * (velke ? 1.3 : 1), 1.6);
+      // Měsíc při přiblížení ve skutečné velikosti a fázi, osvětlená strana ke Slunci
+      const rm = k === 'moon' && stav.osvetleniMesice !== undefined && p0.km ? polomerNaMape(p0, Math.asin(POLOMER_MESICE / p0.km) / RAD) : 0;
+      if (rm >= 7) {
+        diskMesice(c, s, p, rm, stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
+        if (k === stav.vybrane) polomerVybraneho = rm + 4;
+      } else if ((k === 'jupiter' || k === 'saturn') && !celaObloha && pole <= MESICE_DO / 2) {
+        c.fillStyle = barva(s, BARVY[k]);   // malý kotouček, ať symbol nezakryje blízké měsíce
+        c.beginPath();
+        c.arc(p[0], p[1], 3, 0, 2 * Math.PI);
+        c.fill();
+      } else symbol(c, s, druh, p, (k === 'sun' || k === 'moon' ? 0.75 : 0.6) * (velke ? 1.3 : 1), 1.6);
       if ((velke || druh === 'satellite') && druh !== 'comet') popisky.push({ text: stav.nazvy(k), x: p[0] + 13, y: p[1], kotva: 'left', barva: BARVY[druh], alfa: 1, poradi: 1 });
       zasahy.push({ k, x: p[0], y: p[1], vaha: 0.8 });
       obsazeno.push([p[0] - 8, p[1] - 8, p[0] + 8, p[1] + 8]);
@@ -532,13 +568,36 @@ export function skyview(obal, vyber) {
       c.strokeStyle = barva(s, '--zlato');
       c.lineWidth = 1.8;
       c.beginPath();
-      c.arc(pv[0], pv[1], 12, 0, 2 * Math.PI);
+      c.arc(pv[0], pv[1], polomerVybraneho, 0, 2 * Math.PI);
       c.stroke();
       const vpravo = pv[0] > d - 90;
-      popisky.push({ text: stav.nazvy(stav.vybrane), x: pv[0] + (vpravo ? -16 : 16), y: pv[1], kotva: vpravo ? 'right' : 'left', barva: '--zlato', alfa: 1, poradi: 0, tucne: true });
-      obsazeno.push([pv[0] - 12, pv[1] - 12, pv[0] + 12, pv[1] + 12]);
+      popisky.push({ text: stav.nazvy(stav.vybrane), x: pv[0] + (vpravo ? -1 : 1) * (polomerVybraneho + 4), y: pv[1], kotva: vpravo ? 'right' : 'left', barva: '--zlato', alfa: 1, poradi: 0, tucne: true });
+      obsazeno.push([pv[0] - polomerVybraneho, pv[1] - polomerVybraneho, pv[0] + polomerVybraneho, pv[1] + polomerVybraneho]);
     } else if (v && !celaObloha) {
       sipka(c, s, promitni, vybranyBod, stred, d, stav.nazvy(stav.vybrane), pismo, obsazeno);
+    }
+
+    // měsíce Jupiteru a Saturnu ve skutečném postavení, při přiblížení
+    if (!celaObloha && pole <= MESICE_DO && stav.cas) {
+      for (const planeta of ['jupiter', 'saturn']) {
+        const p0 = stav.polohy[planeta];
+        if (!p0 || !(p0.alt >= 0)) continue;
+        const a = p0.ra * 15 * RAD, dd = p0.dec * RAD;
+        const vp = [p0.km * Math.cos(dd) * Math.cos(a), p0.km * Math.cos(dd) * Math.sin(a), p0.km * Math.sin(dd)];
+        const pp = bod(zVyskyAzimutu(p0.alt, p0.az));
+        if (!naMape(pp)) continue;
+        c.fillStyle = barva(s, '--t-star');
+        for (const m of mesicePlanety(planeta, stav.cas, vp)) {
+          const delka = Math.hypot(...m.v), p = bod(obz(m.v[0] / delka, m.v[1] / delka, m.v[2] / delka));
+          if (!p || Math.hypot(p[0] - pp[0], p[1] - pp[1]) < 4.5) continue;   // u planety splývá
+          c.globalAlpha = 0.9;
+          c.beginPath();
+          c.arc(p[0], p[1], Math.max(1.2, polomerHvezdy(m.mag, Math.max(mez, m.mag))), 0, 2 * Math.PI);
+          c.fill();
+          if (pole <= MESICE_DO / 2) popisky.push({ text: m.nazev, x: p[0], y: p[1] + 9, kotva: 'center', barva: '--popis', alfa: 0.8, poradi: 2.7 });
+        }
+        c.globalAlpha = 1;
+      }
     }
 
     // světové strany na obzoru
@@ -640,7 +699,7 @@ export function skyview(obal, vyber) {
   platno.addEventListener('pointermove', (e) => {
     if (!prsty.has(e.pointerId) || !zacatek) return;
     prsty.set(e.pointerId, [e.clientX, e.clientY]);
-    const d = Math.min(obal.clientWidth, NEJVETSI);
+    const d = velikost();
     if (prsty.size >= 2 && zacatek.prsty.size >= 2) {
       const [a, b] = [...prsty.values()], [a0, b0] = [...zacatek.prsty.values()];
       const f = Math.hypot(b0[0] - a0[0], b0[1] - a0[1]) / Math.max(10, Math.hypot(b[0] - a[0], b[1] - a[1]));
@@ -693,6 +752,7 @@ export function skyview(obal, vyber) {
     klepnuta = h && !(klepnuta && h.k === klepnuta.k && h.i === klepnuta.i) ? h : null;   // druhé klepnutí popis schová
     prekresli();
   });
+  addEventListener('resize', () => prekresli());   // výška okna mění velikost mapy na počítači
   // noční režim mění barvy v CSS, plátno je musí nakreslit znovu
   new MutationObserver(() => prekresli()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
 
@@ -797,6 +857,25 @@ function sipka(c, s, promitni, cil, stred, d, nazev, pismo, obsazeno) {
   c.fillText(nazev, tx, ty);
   obsazeno.push([Math.min(tx, x) - 80, ty - 9, Math.max(tx, x) + 80, ty + 9]);
   c.textAlign = 'center';
+}
+
+/** Kotouč Měsíce o poloměru r px: neosvětlená část jen slabě, osvětlená k úhlu smer (radiány na plátně). */
+function diskMesice(c, s, [x, y], r, osvetleni, smer) {
+  const b = r * (1 - 2 * osvetleni);   // poloosa terminátoru; kladná = srpek, záporná = víc než půl
+  c.save();
+  c.translate(x, y);
+  c.rotate(smer);
+  c.fillStyle = barva(s, BARVY.moon);
+  c.globalAlpha = 0.18;
+  c.beginPath();
+  c.arc(0, 0, r, 0, 2 * Math.PI);
+  c.fill();
+  c.globalAlpha = 1;
+  c.beginPath();
+  c.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
+  c.ellipse(0, 0, Math.abs(b), r, 0, Math.PI / 2, b > 0 ? -Math.PI / 2 : 1.5 * Math.PI, b > 0);
+  c.fill();
+  c.restore();
 }
 
 /** Astronomický symbol na plátně, stejný tah jako v SVG. */
