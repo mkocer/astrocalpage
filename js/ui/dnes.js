@@ -2,7 +2,7 @@
 
 import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, ulozeneKomety, stahniKomety, ulozeneSatelity, stahniSatelity, SATELITY_ZNOVU, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
-import { vecer, castDne, pozorovani, prubeh, TELESA } from '../jadro/vecer.js';
+import { vecer, castDne, pozorovani, prubeh, TELESA, VZDALENE } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
 import { normalizuj } from '../jadro/mista.js';
@@ -23,6 +23,11 @@ const $ = (id) => document.getElementById(id);
 const ted = () => Date.now() / 1000;
 const VEDLE_SEBE = '(min-width: 60rem)';   // stejně v css/style.css
 const PORADI = [...TELESA.slice(1), 'sun'];
+// co čekat u slabých planet, které nejsou v tabulce
+const SLABE = {
+  uranus: 'Okem jen za velmi tmavé oblohy na hranici viditelnosti, v triedru jako nazelenalá hvězdička. Kotouček ukáže až dalekohled se zvětšením asi 100×.',
+  neptune: 'Jen triedrem nebo dalekohledem, jako slabá namodralá hvězdička. Hledejte ho podle mapy ve Skyview, mezi hvězdami se posouvá velmi pomalu.',
+};
 
 const KOMET_V_SEZNAMU = 20;
 const SLABA_KOMETA = 6;   // mag; slabší bude i v triedru sotva vidět, protože se její světlo rozloží do plochy
@@ -289,6 +294,7 @@ function kresliUdaje(polohy) {
       + `<tbody>${soumrak('večer', 1)}${soumrak('ráno', 2)}</tbody></table>`;
   }
   if (!pravidla.names[vybrane]) o += popisObjektu(polohy);
+  if (SLABE[vybrane]) o += `<p>${SLABE[vybrane]}</p>`;
   if (ZBLIZKA.includes(vybrane)) o += `<p><button type="button" class="odkaz" data-zblizka="${vybrane}">Zblízka jako v dalekohledu</button></p>`;
   // beze změny nepřekreslovat, ať tlačítka neztratí fokus a klepnutí
   if (o !== udajeHtml) { udajeHtml = o; $('udaje').innerHTML = o; }
@@ -357,6 +363,8 @@ function kresliCas() {
   if (platnostVyberu()) kresliPas();
   const polohy = {};
   for (const k of TELESA) polohy[k] = efem.poloha(noc.misto, k, cas);
+  const vzdalene = Object.fromEntries(VZDALENE.map((k) => [k, efem.poloha(noc.misto, k, cas)]));
+  if (vzdalene[vybrane]) polohy[vybrane] = vzdalene[vybrane];   // na ciferníku jen vybraná
   if (objekt) polohy[objekt.klic] = efem.poloha(noc.misto, telesoObjektu, cas);
   vybrane ??= vychoziTeleso(polohy);
 
@@ -397,7 +405,7 @@ function kresliCas() {
   const naObloze = $('skyview').clientWidth ? druziceProOblohu() : [];
   if ($('skyview').clientWidth) {
     obloha.kresli({
-      misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy, vybrane, objekty,
+      misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy: { ...vzdalene, ...polohy }, vybrane, objekty,
       druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
       druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: faze.osvetleni,
     });
@@ -587,7 +595,7 @@ function ovladani() {
   hledac($('hledat-objekt'), () => ({
     efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,
     objekty: [
-      ...PORADI.map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'telesa', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
+      ...[...PORADI, ...VZDALENE].map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'telesa', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
       ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), teleso: bod(o, noc.datum.rok) })),
       ...seznamKomet(),
       ...seznamSatelitu(),

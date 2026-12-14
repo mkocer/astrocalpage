@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { Efemerida, RAD, pozorovatel, smerNaObloze } from '../js/jadro/efemerida.js';
 import { pruchody, useky, prunik } from '../js/jadro/pruchody.js';
 import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doIso, zIso, naHodinach } from '../js/jadro/cas.js';
-import { nadMezi, obzorMesice, vecer, castDne, pozorovani, prubeh, naObzoru, TELESA } from '../js/jadro/vecer.js';
+import { nadMezi, obzorMesice, vecer, castDne, pozorovani, prubeh, naObzoru, TELESA, VZDALENE } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, udajeMesice, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
 import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
@@ -29,7 +29,7 @@ for (const rok of [2026, 2027, 2035]) {
     let n = 0;
     for (const p of kontrola.places) {
       const m = pozorovatel(p.lat, p.lon, p.elevation_m);
-      for (const k of TELESA) p.times.forEach((t, i) => {
+      for (const k of [...TELESA, ...VZDALENE]) p.times.forEach((t, i) => {
         const [alt, az] = p.altaz[k][i], q = efem.poloha(m, k, t);
         const dAz = ((q.az - az + 540) % 360 - 180) * Math.cos(alt * RAD) * 3600;
         // do 1° od Slunce se světlo planety ohýbá až o 2″ a denní tabulka to nezachytí; vidět tam stejně není
@@ -38,7 +38,7 @@ for (const rok of [2026, 2027, 2035]) {
         n++;
       });
     }
-    assert.equal(n, 9 * 7 * 40);
+    assert.equal(n, 9 * 9 * 40);
   });
 
   test(`${rok}: průchody mezními výškami do 0,5 s a všechny`, () => {

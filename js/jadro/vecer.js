@@ -7,6 +7,8 @@ import { poledne, posunDen } from './cas.js';
 
 export const PLANETY = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 export const TELESA = ['sun', 'moon', ...PLANETY];
+// slabé planety: jen ve Skyview, hledači a údajích, ne v tabulce, na pásu ani na ciferníku (když nejsou vybrané)
+export const VZDALENE = ['uranus', 'neptune'];
 const NEJKRATSI = 20 * 60;   // astrocal počítá viditelnost po 20 minutách
 const DEN = 86400;
 
@@ -97,7 +99,7 @@ export function vecer(efem, pravidla, mistoZem, datum) {
 
   const tma = P.sun_below === S.civil ? slunce.obcansky : podMezi(P.sun_below);
   const telesa = {};
-  for (const k of TELESA) {
+  for (const k of [...TELESA, ...VZDALENE]) {
     const mag = efem.jasnost(k, stred);
     const jasna = mag !== null && (P.always.includes(k) || mag <= P.mag_limit);
     telesa[k] = prubeh(efem, pravidla, { misto, od, do: do_, nejhloub, tma }, k, jasna);
