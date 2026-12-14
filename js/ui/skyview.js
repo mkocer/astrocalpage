@@ -27,6 +27,15 @@ const POLOMER_MESICE = 1737.4;   // km
 const SRPEK = 0.2;          // nejmenší osvětlení, jak se kreslí malý Měsíc
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const KLIC_CAR = 'astrocal-cary-vypnute';
+const KLIC_VRSTEV = 'astrocal-vrstvy';
+// vrstvy mapy, které jde vypnout v okénku (dlouhé podržení tlačítka s Velkým vozem); hvězdy vypnout nejdou
+const VRSTVY = [
+  ['cary', 'čáry souhvězdí'], ['hranice', 'hranice souhvězdí'], ['nazvySouhvezdi', 'názvy souhvězdí'], ['nazvyHvezd', 'názvy hvězd'],
+  ['mlecna', 'Mléčná dráha'], ['ekliptika', 'ekliptika'], ['kruznice', 'kružnice výšky 30° a 60°'], ['objekty', 'deep-sky objekty'],
+  ['roje', 'radianty meteorických rojů'], ['druzice', 'družice'], ['mesice', 'měsíce Jupiteru a Saturnu'],
+];
+const PLANETY_TECKOU = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
+const DLOUHE = 500;   // ms podržení, které otevře okénko vrstev
 // ekliptika jako body po 2° v rovníku a ekvinokciu data (stejná soustava jako polohy objektů)
 const EKLIPTIKA = Array.from({ length: 181 }, (_, i) => {
   const l = 2 * i * RAD;
@@ -81,6 +90,13 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     prekresli();
   });
   caryB.classList.add('cary');
+  caryB.title = `${CISTOTA[0]}; podržením další volby`;
+  // dlouhé podržení (nebo pravé tlačítko myši) otevře okénko vrstev; klepnutí, které po něm přijde, se nepočítá
+  let drzeni = null, podrzeno = false;
+  caryB.addEventListener('pointerdown', () => { podrzeno = false; clearTimeout(drzeni); drzeni = setTimeout(() => { podrzeno = true; otevriVrstvy(); }, DLOUHE); });
+  for (const u of ['pointerup', 'pointerleave', 'pointercancel']) caryB.addEventListener(u, () => clearTimeout(drzeni));
+  caryB.addEventListener('click', (e) => { if (podrzeno) { podrzeno = false; e.stopImmediatePropagation(); } }, { capture: true });
+  caryB.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(drzeni); if (!podrzeno) otevriVrstvy(); });
   const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
   const ikonaCar = (stav) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
     + (stav === 2 ? '' : `<path d="M${VUZ.map(([x, y]) => `${x} ${y}`).join('L')}" stroke-width="${stav ? 1 : 1.3}"${stav ? ' stroke-dasharray="1 2.5" opacity=".6"' : ''}/>`)
@@ -104,6 +120,33 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
   try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
+  let volby = { planety: 'symboly' };   // vypnutá vrstva má false, ostatní se ukazují
+  try { volby = { ...volby, ...JSON.parse(localStorage.getItem(KLIC_VRSTEV) || '{}') }; } catch { /* bez úložiště vše */ }
+  const ma = (k) => volby[k] !== false;
+
+  const oknoV = document.getElementById('okno-vrstvy');
+  function otevriVrstvy() {
+    if (!oknoV) return;
+    const seznam = document.getElementById('vrstvy-seznam');
+    seznam.querySelectorAll('label').forEach((l) => l.remove());
+    for (const [k, nazev] of VRSTVY) {
+      const l = document.createElement('label');
+      l.innerHTML = `<input type="checkbox" data-vrstva="${k}"${ma(k) ? ' checked' : ''}> ${nazev}`;
+      seznam.append(l);
+    }
+    for (const r of oknoV.querySelectorAll('input[name=planety]')) r.checked = r.value === volby.planety;
+    if (!oknoV.open) oknoV.showModal();
+  }
+  if (oknoV) {
+    document.getElementById('zavrit-vrstvy').addEventListener('click', () => oknoV.close());
+    oknoV.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.dataset.vrstva) volby = { ...volby, [t.dataset.vrstva]: t.checked };
+      else if (t.name === 'planety') volby = { ...volby, planety: t.value };
+      try { localStorage.setItem(KLIC_VRSTEV, JSON.stringify(volby)); } catch { /* platí do zavření */ }
+      prekresli();
+    });
+  }
 
   const cela = () => pohled.pole >= POLE[1];
 
@@ -305,7 +348,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     c.clip();
 
     // Mléčná dráha: stupně jasu přes sebe, každý slabě
-    if (kat) {
+    if (kat && ma('mlecna')) {
       proRok(stav.rok);
       c.fillStyle = barva(s, '--t-star');
       c.globalAlpha = 0.07;
@@ -335,7 +378,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     // kružnice výšky 30° a 60°
     c.strokeStyle = barva(s, '--radek');
     c.lineWidth = 1;
-    for (const h of [30, 60]) kruznice(c, kruzniceVysky(promitni, h), stred, d);
+    if (ma('kruznice')) for (const h of [30, 60]) kruznice(c, kruzniceVysky(promitni, h), stred, d);
 
     if (kat) {
       proRok(stav.rok);
@@ -354,7 +397,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.globalAlpha = 0.5;
       c.lineWidth = 0.8;
       c.beginPath();
-      for (const h of hraniceRoku) if (!h.c.includes(zvyraznene)) lomena(h.body);
+      if (ma('hranice')) for (const h of hraniceRoku) if (!h.c.includes(zvyraznene)) lomena(h.body);
       c.stroke();
       if (zvyraznene) {
         c.strokeStyle = barva(s, '--zlato');
@@ -368,7 +411,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.globalAlpha = 1;
 
       // ekliptika jemně čárkovaně barvou Slunce; vypíná se s čarami souhvězdí
-      if (!cistota) {
+      if (!cistota && ma('ekliptika')) {
         c.strokeStyle = barva(s, '--t-sun');
         c.globalAlpha = 0.35;
         c.lineWidth = 1;
@@ -384,7 +427,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.strokeStyle = barva(s, '--astronomicky');
       c.lineWidth = 1;
       c.beginPath();
-      if (!cistota) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
+      if (!cistota && ma('cary')) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
       // hvězdy od nejjasnější po mez, po skupinách barvy podle B−V; v červeném režimu jednou barvou
@@ -457,17 +500,20 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     for (const o of stav.objekty) {
       const p = naObloze(o);
       if (!p) continue;
+      const vybrany = o.klic === stav.vybrane;
       if (o.druh === 'constellation') {
+        if (!ma('nazvySouhvezdi') && !vybrany) continue;
         popisky.push({ text: o.nazev, x: p[0], y: p[1], kotva: 'center', barva: BARVY.constellation, alfa: 0.75, poradi: 3 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1.5 });
       } else if (o.druh === 'meteor') {   // radiant aktivního roje: vždy se jménem
+        if (!ma('roje') && !vybrany) continue;
         symbol(c, s, o.druh, p, velke ? 0.75 : 0.6, 1.4);
         popisky.push({ text: o.nazev, x: p[0] + 10, y: p[1], kotva: 'left', barva: BARVY.meteor, alfa: 0.95, poradi: 1.8 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
       } else if (o.druh === 'star') {
-        if (o.mag <= (velke ? 4 : POPSANE)) popisky.push({ text: o.nazev, x: p[0] + 5, y: p[1], kotva: 'left', barva: '--popis', alfa: 1, poradi: 2 + o.mag / 10 });
+        if (o.mag <= (velke ? 4 : POPSANE) && ma('nazvyHvezd')) popisky.push({ text: o.nazev, x: p[0] + 5, y: p[1], kotva: 'left', barva: '--popis', alfa: 1, poradi: 2 + o.mag / 10 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
-      } else if (o.mag <= OBJEKTY_DO || velke || o.klic === stav.vybrane) {
+      } else if (vybrany || (ma('objekty') && (o.mag <= OBJEKTY_DO || velke))) {
         symbol(c, s, o.druh, p, velke ? 0.65 : 0.45, 1.3);
         if (velke) popisky.push({ text: o.oznaceni[0] ?? o.nazev, x: p[0] + 9, y: p[1], kotva: 'left', barva: BARVY[o.druh], alfa: 0.9, poradi: 2.5 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
@@ -475,7 +521,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
 
     // dráha přeletu vybrané družice: kde na ni svítí Slunce plně, ve stínu Země tečkovaně
-    const draha = cistota ? [] : stav.drahaDruzice ?? [];
+    const draha = cistota || !ma('druzice') ? [] : stav.drahaDruzice ?? [];
     if (draha.length > 1) {
       c.strokeStyle = barva(s, '--t-satellite');
       c.lineWidth = 1.4;
@@ -498,7 +544,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     // družice, na které svítí Slunce; ve stínu Země nejsou vidět
     c.fillStyle = barva(s, '--t-satellite');
     for (const z of stav.druzice ?? []) {
-      if (!z.naSlunci) continue;
+      if (!z.naSlunci || (!ma('druzice') && z.klic !== stav.vybrane)) continue;
       const p = bod(zVyskyAzimutu(z.alt, z.az));
       if (!naMape(p)) continue;
       c.beginPath();
@@ -521,6 +567,13 @@ export function skyview(obal, vyber, zblizka = () => {}) {
         const maly = rm < 7;
         diskMesice(c, s, p, maly ? 6 * (velke ? 1.3 : 1) : rm, maly ? Math.max(stav.osvetleniMesice, SRPEK) : stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
         if (k === stav.vybrane) polomerVybraneho = rm + 4;
+      } else if (volby.planety === 'tecky' && PLANETY_TECKOU.includes(k) && stav.jasnost) {
+        // tečka podle jasnosti jako hvězda, jasné planety o něco větší než nejjasnější hvězdy
+        const m = stav.jasnost(k) ?? 6, r = Math.min(6, Math.max(1.4, 0.6 + 0.55 * (mez - m)));
+        c.fillStyle = barva(s, BARVY[k]);
+        c.beginPath();
+        c.arc(p[0], p[1], r, 0, 2 * Math.PI);
+        c.fill();
       } else if ((k === 'jupiter' || k === 'saturn') && !celaObloha && pole <= MESICE_DO / 2) {
         c.fillStyle = barva(s, BARVY[k]);   // malý kotouček, ať symbol nezakryje blízké měsíce
         c.beginPath();
@@ -587,7 +640,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
 
     // měsíce Jupiteru a Saturnu ve skutečném postavení, při přiblížení
-    if (!celaObloha && pole <= MESICE_DO && stav.cas) {
+    if (!celaObloha && pole <= MESICE_DO && stav.cas && ma('mesice')) {
       for (const planeta of ['jupiter', 'saturn']) {
         const p0 = stav.polohy[planeta];
         if (!p0 || !(p0.alt >= 0)) continue;
@@ -665,7 +718,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     if (ikonaCarStav !== cistota) {
       caryB.innerHTML = ikonaCar(cistota);
       caryB.setAttribute('aria-label', CISTOTA[cistota]);
-      caryB.title = CISTOTA[cistota];
+      caryB.title = `${CISTOTA[cistota]}; podržením další volby`;
       ikonaCarStav = cistota;
     }
     mensiB.disabled = celaObloha;

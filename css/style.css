@@ -152,7 +152,7 @@ svg text { fill: var(--svetly); font-family: inherit; }
 .sky-ovladani { display: flex; align-items: center; justify-content: center; gap: .3rem; padding: .5rem var(--okraj) 0; }
 /* jedna řada i na úzkém telefonu: tlačítka se smí trochu zúžit */
 .sky-ovladani .sipka { flex: 0 1 44px; min-width: 34px; padding: 0 .15rem; }
-.sky-ovladani .sipka.cary { flex-basis: 50px; }
+.sky-ovladani .sipka.cary { flex-basis: 50px; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 .sky-ovladani .sipka { font-size: 1.05rem; }
 .sky-ovladani .sipka svg { display: block; margin: auto; }
 .sky-ovladani .sipka[aria-pressed="true"] { color: var(--hlubina); background: var(--zlato); }
@@ -270,6 +270,10 @@ dialog {
 }
 dialog::backdrop { background: var(--zaves, rgb(0 0 0 / .75)); }
 dialog p { margin-top: .6rem; }
+#okno-vrstvy fieldset { margin: .8rem 0 0; padding: 0; border: 0; }
+#okno-vrstvy legend { margin-bottom: .2rem; color: var(--popis); font-size: .85rem; }
+#okno-vrstvy label { display: flex; align-items: center; gap: .6rem; min-height: 40px; }
+#okno-vrstvy input { width: 1.2rem; height: 1.2rem; accent-color: var(--zlato); }
 /* hlavička okna zůstává při rolování nahoře, ať je Zavřít vždy po ruce */
 .hlava { position: sticky; top: -.5rem; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 -1rem; padding: 0 1rem; background: var(--noc); transform: translate3d(0, 0, 0); }
 .hlava h2 { margin: 0; font-size: 1.25rem; font-weight: 600; }

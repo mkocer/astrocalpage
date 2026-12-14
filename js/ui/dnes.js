@@ -433,7 +433,7 @@ function kresliCas() {
     obloha.kresli({
       misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy: { ...vzdalene, ...polohy }, vybrane, objekty: [...objekty, ...rojeNoci.filter((o) => o.aktivni || o.klic === vybrane)],
       druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
-      druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: faze.osvetleni,
+      druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: faze.osvetleni, jasnost: (k) => efem.jasnost(k, cas),
     });
   }
   sledujDruzice(polohy, naObloze);
