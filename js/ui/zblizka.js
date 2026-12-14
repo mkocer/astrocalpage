@@ -31,6 +31,19 @@ const vektorovy = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2
 const jednotkovy = (v) => { const d = Math.hypot(...v); return v.map((x) => x / d); };
 const cislo = (x, mist = 1) => x.toFixed(mist).replace('.', ',').replace('-', '−');
 
+/** Jméno k tečce tam, kde nepřekryje jiné: pod ní, nad ní, nebo o řádek dál. */
+function popisek(c, text, x, y, obsazeno, sirka) {
+  const w = c.measureText(text).width, x0 = Math.max(2, Math.min(sirka - w - 2, x - w / 2));
+  for (const dy of [14, -8, 26, -20, 38]) {
+    const box = [x0 - 2, y + dy - 10, x0 + w + 2, y + dy + 2];
+    if (obsazeno.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) continue;
+    obsazeno.push(box);
+    c.textAlign = 'left';
+    c.fillText(text, x0, y + dy);
+    return;
+  }
+}
+
 /** Okénko nad <dialog id="okno-zblizka">; stav() vrací {efem, misto (pozorovatel), cas, tz, nazvy}. */
 export function zblizka(stav) {
   const $ = (id) => document.getElementById(id);
@@ -170,7 +183,7 @@ export function zblizka(stav) {
     };
     const naKotouci = (m) => { const [X, Y] = otoc(m.xy); return Math.hypot(X / r, Y / r / q) < 1; };
     c.font = `11px ${pismo}`;
-    c.textAlign = 'center';
+    const obsazeno = [];
     for (const m of mesice) {
       if (naKotouci(m) && m.dal) { skryte.push(m.nazev); continue; }
       if (naKotouci(m)) pred.push(m.nazev);
@@ -180,7 +193,7 @@ export function zblizka(stav) {
       if (naKotouci(m)) { c.strokeStyle = hlubina; c.lineWidth = 1; c.stroke(); }
       c.fillStyle = popis;
       c.globalAlpha = 0.9;
-      c.fillText(m.nazev, x, y + 14);
+      popisek(c, m.nazev, x, y, obsazeno, d);
       c.globalAlpha = 1;
     }
     // měřítko a orientace
@@ -219,23 +232,29 @@ export function zblizka(stav) {
         h.ellipse(sx, sy, Math.max(3, r * k * 2.27), Math.max(0.8, r * k * 2.27 * Math.abs(Math.sin(D))), 0, 0, 2 * Math.PI);
         h.stroke();
       }
+      // malý kotouček; u Jupiteru dva tmavé pásy jako „hamburger“, podle nich se pozná rovník
+      const rx = Math.max(planeta === 'jupiter' ? 8 : 2.5, r * k), ry = rx * q;   // Jupiter aspoň 8 px, ať jsou pásy vidět
+      h.save();
       h.fillStyle = css(ZONA[planeta](0));
       h.beginPath();
-      h.ellipse(sx, sy, Math.max(2.5, r * k), Math.max(2.2, r * k * q), 0, 0, 2 * Math.PI);
+      h.ellipse(sx, sy, rx, ry, 0, 0, 2 * Math.PI);
       h.fill();
+      h.clip();
+      h.fillStyle = css(ZONA[planeta](planeta === 'jupiter' ? 12 : 20));
+      for (const [b1, b2] of planeta === 'jupiter' ? [[7, 17], [-19, -7]] : [[16, 24], [-24, -16]]) {
+        const y1 = sy - Math.sin(b2 * RAD) * ry, y2 = sy - Math.sin(b1 * RAD) * ry;
+        h.fillRect(sx - rx, y1, 2 * rx, Math.max(1, y2 - y1));
+      }
+      h.restore();
       h.font = `11px ${pismo}`;
-      h.textAlign = 'center';
-      const jmena = [];
+      const kraj = Math.max(4, r * k * (planeta === 'saturn' ? 2.27 : 1)), jmena = [[sx - kraj, sy - 5, sx + kraj, sy + 5]];
       for (const { m, p } of body) {
         if (naKotouci(m) && m.dal) continue;
         let x = sx + p[0] * k, y = sy + p[1] * k, sipka = false;
         if (x < 6 || x > d - 6) { x = Math.max(8, Math.min(d - 8, x)); sipka = true; }
         tecka(h, m, x, y);
-        const dole = !jmena.some(([jx, jy]) => Math.abs(jx - x) < 48 && jy > y);
-        const ty = dole ? y + 15 : y - 9;
-        jmena.push([x, ty]);
         h.fillStyle = popis;
-        h.fillText(sipka ? `${m.nazev} ${x < d / 2 ? '←' : '→'}` : m.nazev, Math.max(28, Math.min(d - 28, x)), ty);
+        popisek(h, sipka ? `${x < d / 2 ? '← ' : ''}${m.nazev}${x < d / 2 ? '' : ' →'}` : m.nazev, x, y, jmena, d);
       }
     }
 

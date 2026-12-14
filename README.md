@@ -12,6 +12,13 @@ na plochu jako aplikace.
 
 *Kompas, Noc a noční červený režim; České Budějovice 10. 1. 2027 ve 21:00, na displeji 390 × 844 bodů.*
 
+<p>
+  <img src="snimky/skyview.png" width="260" alt="Pohled Skyview: mapa celé oblohy se souhvězdími, Mléčnou dráhou a vybraným Jupiterem na východě">
+  <img src="snimky/zblizka.png" width="260" alt="Okénko Zblízka: Saturn s prstenci skloněnými o 6,6° a pod ním pruh s Titanem, Rheou, Dione a Tethys">
+</p>
+
+*Skyview a Saturn zblízka; České Budějovice 10. 1. 2027 ve 21:00.*
+
 - **Kompas:** kolo azimutu ukazuje, kterým směrem těleso hledat, půlkruh výšky, jak vysoko je. Uvnitř je fáze
   Měsíce a údaje tělesa, pod nimi večerní pás od poledne do poledne s barvami soumraků a s dobou, kdy jsou planety
   vidět. Tahem po pásu se mění čas.

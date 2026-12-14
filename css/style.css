@@ -331,6 +331,6 @@ summary { min-height: 44px; display: list-item; padding: .6rem 0; cursor: pointe
 #zblizka-prehled[hidden] { display: none; }
 .zblizka-ovladani { display: flex; justify-content: center; gap: .3rem; margin-top: .5rem; }
 .zblizka-ovladani .sipka { flex: 0 1 56px; min-width: 40px; padding: 0 .2rem; }
-.zblizka-ovladani .siroke { flex-basis: 96px; }
+.zblizka-ovladani .zblizka-siroke { flex-basis: 96px; }
 .zblizka-ovladani .sipka[aria-pressed="true"] { color: var(--hlubina); background: var(--zlato); }
 #zblizka-cas { text-align: center; }
