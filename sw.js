@@ -1,7 +1,7 @@
 // Aplikace bez připojení. Každá verze se stáhne celá najednou, takže se nikdy nesmíchají staré a nové soubory.
 // Po každé změně webu zvýšit VERZE tady i ve version.js; nový soubor přidat do SOUBORY (hlídá test).
 
-const VERZE = '1.8.1';
+const VERZE = '1.8.2';
 const CACHE = `astrocal-${VERZE}`;
 const SOUBORY = [
   'index.html', 'version.js', 'manifest.webmanifest', 'css/style.css',
@@ -19,7 +19,7 @@ const SOUBORY = [
 ];
 // uloží se až při prvním použití a pak se přenáší i do dalších verzí; letošní a příští rok se stáhne vždy
 const NA_VYZADANI = [
-  'data/mista-evropa.json', 'data/hvezdy-7.json',
+  'data/mista-evropa.json', 'data/hvezdy-7.json', 'textury/mars.jpg',
   'data/polohy-2025.json', 'data/polohy-2026.json', 'data/polohy-2027.json', 'data/polohy-2028.json',
   'data/polohy-2029.json', 'data/polohy-2030.json', 'data/polohy-2031.json', 'data/polohy-2032.json',
   'data/polohy-2033.json', 'data/polohy-2034.json', 'data/polohy-2035.json',

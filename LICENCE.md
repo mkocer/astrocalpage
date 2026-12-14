@@ -54,6 +54,9 @@ Data ve složkách `data/` a `tests/data/` připravil privátní projekt astroca
   [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA/JPL-Caltech) na roky 2025–2035. Kontrolní hodnoty
   v `tests/data/kontrola-mesice-planet.json` (polohy měsíců, průměr, fáze a natočení planet) jsou z téže služby.
   Póly a rotace planet podle zprávy IAU WGCCRE (Archinal a kol. 2011, 2018).
+- **Mapa povrchu Marsu** (`textury/mars.jpg`): Mars Viking MDIM 2.1 Colorized Global Mosaic,
+  [USGS Astrogeology Science Center](https://astrogeology.usgs.gov/search/map/mars_viking_colorized_global_mosaic_232m)
+  (NASA/JPL/USGS), volné dílo. Převzatý náhled 1024 × 512 bodů, jen znovu uložený.
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).

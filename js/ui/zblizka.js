@@ -13,18 +13,62 @@ const NEJVETSI = 420;
 // výchozí výřez: kolik šířky obrázku zabere kotouč (u Saturnu prstence)
 const PODIL = { venus: 0.5, mars: 0.5, jupiter: 0.42, saturn: 0.84 };
 
-// barvy kotoučů podle planetografické šířky (°) a prstenců; v červeném režimu jen jas v červené
+// barvy kotoučů podle planetografické šířky (°): body [šířka, r, g, b], mezi nimi plynulý přechod.
+// Pásy Jupiteru podle obvyklých šířek (NEB, SEB se dvěma složkami, NTB, STB, polární oblasti), bez Velké rudé skvrny.
+const BODY = {
+  jupiter: [[90, 168, 156, 142], [52, 182, 168, 150], [46, 192, 168, 140], [38, 226, 212, 188], [28, 196, 166, 132], [21, 233, 221, 197],
+    [16, 172, 122, 86], [9, 166, 116, 80], [6, 232, 218, 190], [0, 238, 226, 200], [-6, 232, 218, 190], [-9, 178, 128, 90],
+    [-13, 204, 166, 126], [-17, 176, 128, 92], [-21, 234, 222, 198], [-29, 198, 170, 136], [-36, 226, 212, 188], [-47, 192, 170, 142],
+    [-55, 180, 168, 150], [-90, 168, 156, 142]],
+  saturn: [[90, 176, 172, 150], [70, 186, 176, 146], [55, 210, 192, 146], [40, 226, 208, 160], [26, 214, 190, 138], [18, 206, 180, 128],
+    [10, 232, 214, 166], [0, 238, 222, 174], [-10, 232, 214, 166], [-18, 206, 180, 128], [-26, 214, 190, 138], [-40, 226, 208, 160],
+    [-55, 210, 192, 146], [-70, 186, 176, 146], [-90, 176, 172, 150]],
+};
+const podleSirky = (body) => (b) => {
+  let k = 0;
+  while (k < body.length - 2 && b < body[k + 1][0]) k++;
+  const [b1, ...c1] = body[k], [b2, ...c2] = body[k + 1], t = Math.max(0, Math.min(1, (b1 - b) / (b1 - b2)));
+  const h = t * t * (3 - 2 * t);
+  return c1.map((x, i) => x + (c2[i] - x) * h);
+};
 const ZONA = {
   venus: () => [255, 241, 216],   // B−V 0,82 jako hvězdy třídy K0, oko ji ale vidí skoro bílou
-  mars: (b) => (Math.abs(b) > 78 ? [244, 241, 234] : [201, 103, 63]),
-  jupiter: (b) => (b > 55 || b < -55 ? [184, 158, 124] : (b > 6 && b < 17) || (b < -7 && b > -19) ? [176, 134, 92]
-    : (b > 23 && b < 29) || (b < -26 && b > -32) ? [205, 178, 140] : [234, 220, 188]),
-  saturn: (b) => (b > 55 || b < -55 ? [190, 165, 118] : Math.abs(b) > 16 && Math.abs(b) < 24 ? [206, 180, 128] : [230, 210, 160]),
+  mars: (b) => (Math.abs(b) > 78 ? [244, 241, 234] : [214, 132, 90]),   // jen než se načte mapa povrchu
+  jupiter: podleSirky(BODY.jupiter),
+  saturn: podleSirky(BODY.saturn),
 };
-// prstence Saturnu: km od středu od–do, barva, krytí (C, B, A; mezi B a A Cassiniho dělení)
+// mapa povrchu Marsu: mozaika z Vikingů (USGS, volné dílo), válcová, střed 0° v. d., planetocentrická šířka
+const TEXTURY = { mars: 'textury/mars.jpg' };
+const nactene = {};
+function textura(planeta, hotovo) {
+  if (!TEXTURY[planeta]) return null;
+  if (nactene[planeta] !== undefined) return nactene[planeta];
+  nactene[planeta] = null;
+  const obr = new Image();
+  obr.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = obr.naturalWidth;
+    c.height = obr.naturalHeight;
+    const x = c.getContext('2d');
+    x.drawImage(obr, 0, 0);
+    nactene[planeta] = { w: c.width, h: c.height, data: x.getImageData(0, 0, c.width, c.height).data };
+    hotovo();
+  };
+  obr.onerror = () => { delete nactene[planeta]; };
+  obr.src = TEXTURY[planeta];
+  return null;
+}
+// prstence Saturnu podle sondy Cassini: km od středu od–do, barva, krytí. C, B (vnitřní, střední, jádro, vnější),
+// Cassiniho dělení, A s Enckeho mezerou.
+const PRSTENCE = [
+  [74490, 84750, [120, 108, 86], 0.18], [84750, 91980, [136, 122, 96], 0.3],
+  [91980, 99000, [206, 190, 156], 0.75], [99000, 104500, [226, 210, 174], 0.95], [104500, 110000, [236, 222, 186], 1],
+  [110000, 117580, [222, 206, 170], 0.9], [117580, 122170, [110, 100, 82], 0.12],
+  [122170, 133410, [208, 194, 158], 0.8], [133740, 136775, [196, 182, 148], 0.65],
+];
+
 // ztmavení k okraji: Venuše skoro žádné (husté mraky), plynní obři výrazné
 const OKRAJ = { venus: 0.12, mars: 0.3, jupiter: 0.38, saturn: 0.38 };
-const PRSTENCE = [[74658, 92000, [142, 126, 96], 0.35], [92000, 117580, [226, 210, 172], 1], [122170, 136775, [205, 190, 152], 0.85]];
 
 const skalar = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const vektorovy = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -103,7 +147,7 @@ export function zblizka(stav) {
     const css = (b, a = 1) => `rgb(${rgb(b).join(' ')} / ${a})`;
     const d = Math.min(NEJVETSI, okno.clientWidth - 32 || NEJVETSI), dpr = devicePixelRatio || 1;
     const r = f.prumer / 2 / 3600 * RAD;   // poloměr kotouče v radiánech
-    const naPx = d * PODIL[planeta] / 2 / (r * (planeta === 'saturn' ? PRSTENCE[2][1] / PLANETY.saturn.rov : 1)) * meritko;
+    const naPx = d * PODIL[planeta] / 2 / (r * (planeta === 'saturn' ? PRSTENCE.at(-1)[1] / PLANETY.saturn.rov : 1)) * meritko;
 
     // natočení: pól na obraze (úhel od „nahoru“ po směru hodin), šířka středu kotouče, Slunce
     const [px, py] = naObraz(f.pol), uhel = Math.atan2(px, -py), cu = Math.cos(uhel), su = Math.sin(uhel);
@@ -147,7 +191,8 @@ export function zblizka(stav) {
       const pomocne = document.createElement('canvas');
       pomocne.width = pomocne.height = 2 * pul;
       const pc = pomocne.getContext('2d'), obr = pc.createImageData(2 * pul, 2 * pul), data = obr.data;
-      const a2 = vb[0] ** 2 + vb[1] ** 2 + (vb[2] / q) ** 2, zona = ZONA[planeta];
+      const a2 = vb[0] ** 2 + vb[1] ** 2 + (vb[2] / q) ** 2, zona = ZONA[planeta], tex = textura(planeta, () => okno.open && kresli());
+      const stred = -(f.delka ?? 0) * RAD;   // východní délka středu kotouče
       const qn = Math.sqrt(1 - (1 - q * q) * Math.cos(D) ** 2);   // zdánlivé zploštění kotouče
       for (let yy = 0; yy < 2 * pul; yy++) {
         for (let xx = 0; xx < 2 * pul; xx++) {
@@ -162,7 +207,13 @@ export function zblizka(stav) {
           const mu = Math.max(0, skalar(n, vb)), svit = skalar(n, sb);
           if (svit <= -0.02) continue;
           const jas = Math.min(1, Math.max(0, svit + 0.02) * 1.6) ** 0.5 * (1 - OKRAJ[planeta] + OKRAJ[planeta] * Math.sqrt(mu));
-          const [cr, cg, cb] = rgb(zona(Math.asin(Math.max(-1, Math.min(1, n[2]))) / RAD));
+          let barvaBodu;
+          if (tex) {   // doprava je na planetě východ
+            const dl = ((stred + Math.atan2(P[1], P[0])) / (2 * Math.PI) + 2.5) % 1, sir = Math.atan2(P[2], Math.hypot(P[0], P[1]));
+            const tx = Math.min(tex.w - 1, Math.floor(dl * tex.w)), ty = Math.min(tex.h - 1, Math.floor((0.5 - sir / Math.PI) * tex.h)), o = 4 * (ty * tex.w + tx);
+            barvaBodu = [tex.data[o], tex.data[o + 1], tex.data[o + 2]];
+          } else barvaBodu = zona(Math.asin(Math.max(-1, Math.min(1, n[2]))) / RAD);
+          const [cr, cg, cb] = rgb(barvaBodu);
           const k = 4 * (yy * 2 * pul + xx);
           data[k] = cr * jas; data[k + 1] = cg * jas; data[k + 2] = cb * jas;
           data[k + 3] = 255 * Math.min(1, Math.max(0, okraj + 1) / 1.5) * Math.min(1, (svit + 0.02) * 20);
@@ -226,7 +277,7 @@ export function zblizka(stav) {
       h.fillRect(0, 0, d, vyska);
       const sx = d / 2, sy = vyska / 2;
       if (planeta === 'saturn') {
-        h.strokeStyle = css(PRSTENCE[1][2], 0.9);
+        h.strokeStyle = css(PRSTENCE[4][2], 0.9);
         h.lineWidth = 1.2;
         h.beginPath();
         h.ellipse(sx, sy, Math.max(3, r * k * 2.27), Math.max(0.8, r * k * 2.27 * Math.abs(Math.sin(D))), 0, 0, 2 * Math.PI);

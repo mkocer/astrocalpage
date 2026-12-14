@@ -66,7 +66,8 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
   občas zvedá dráhu, proto se družice ukazují jen 2 dny od epochy dráhy a komety 90 dní od stažení; mimo tato okna
   se neukazují vůbec. Jasnost družic je odhad jen u stanic.
 - Měsíce Jupiteru a Saturnu se od JPL Horizons liší do 2″ (model platí pro roky 2025–2035), průměr, fáze a natočení
-  planet do 0,5°. Pásy Jupiteru a Saturnu jsou jen naznačené, Velká rudá skvrna ani povrch Marsu se nekreslí.
+  planet do 0,5°. Pásy Jupiteru a Saturnu jsou jen naznačené podle obvyklých
+  šířek a Velká rudá skvrna se nekreslí; Mars má mapu povrchu z mozaiky sond Viking (USGS).
 
 ## Soukromí
 
