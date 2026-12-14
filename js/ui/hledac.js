@@ -18,7 +18,7 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
   const okno = $('okno-hledat'), pole = $('hledat-text'), skupiny = $('hledat-skupiny');
   let skupina = 'telesa', nyni = null;
   // místo nápisů ikony; název zůstane pro čtečku a jako bublina
-  const IKONY = { telesa: 'saturn', hvezdy: 'star', souhvezdi: 'constellation', triedr: 'galaxy', komety: 'comet', satelity: 'satellite' };
+  const IKONY = { telesa: 'saturn', hvezdy: 'star', souhvezdi: 'constellation', triedr: 'galaxy', komety: 'comet', roje: 'meteor', satelity: 'satellite' };
   for (const b of skupiny.children) {
     b.setAttribute('aria-label', b.textContent);
     b.title = b.textContent;
@@ -39,10 +39,11 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
       + `<span class="popis-objektu">${o.popis}</span><span class="kdy">${o.obzorDruzice?.text ?? obzorText(o.obzor, tz)}</span></button></li>`;
     const presne = (a, b) => Boolean(b.presne) - Boolean(a.presne);
     const komety = !text && skupina === 'komety', druzice = !text && skupina === 'satelity';
+    const poradi = komety || (!text && skupina === 'roje');   // komety podle jasnosti, roje aktivní první a podle začátku
     // co dnes nevyjde, patří na konec
     const vychod = (o) => o.obzor.zmena ?? Number.MAX_VALUE;
-    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => presne(a, b) || (komety ? 0 : b.alt - a.alt));
-    const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => presne(a, b) || (komety ? 0 : vychod(a) - vychod(b)));
+    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => presne(a, b) || (poradi ? 0 : b.alt - a.alt));
+    const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => presne(a, b) || (poradi ? 0 : vychod(a) - vychod(b)));
     for (const [id, seznam] of [['hledat-nad', nad], ['hledat-pod', pod]]) {
       $(id).innerHTML = seznam.map(html).join('');
       $(`${id}-cast`).hidden = !seznam.length;

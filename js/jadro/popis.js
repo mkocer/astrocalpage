@@ -72,9 +72,23 @@ function planety(v, jmena, tz) {
 /** Časy a čísla s jednotkou se nesmí zalomit uprostřed. */
 const nezalamuj = (s) => s.replace(/ %/g, '\u00a0%').replace(/ (od|do|v) (?=\d)/g, ' $1\u00a0').replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060');
 
-/** Věty o noci: tma, Měsíc, planety. */
-export const shrnuti = (v, jmena, tz) =>
-  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz)].filter(Boolean).map(nezalamuj);
+/**
+ * Věta o aktivním meteorickém roji: maximum, počet za ideálních podmínek a kdy je radiant za tmy dost vysoko.
+ * roj: {nazev, max, zhr, viditelna} (viditelna = úseky, kdy je radiant za tmy nad mezní výškou)
+ */
+function roj(v, r, tz, mez) {
+  const m = mistni(r.max + 30, tz);
+  const max = `maximum ${m.den}. ${m.mesic}. v ${hodiny(r.max, tz)}`;
+  const pocet = r.zhr ? `, za ideálních podmínek až ${r.zhr} meteorů za hodinu` : '';
+  const radiant = !v.tma.length ? '' : r.viditelna.length
+    ? ` Radiant je nad ${mez}° ${seznam(r.viditelna, rozsah(v.tma), tz)}.`
+    : ` Radiant je za tmy níž než ${mez}°, meteorů bude málo.`;
+  return `Meteorický roj ${r.nazev}: ${max}${pocet}.${radiant}`;
+}
+
+/** Věty o noci: tma, Měsíc, planety, aktivní meteorické roje. */
+export const shrnuti = (v, jmena, tz, roje = [], mez = 10) =>
+  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz), ...roje.map((r) => roj(v, r, tz, mez))].filter(Boolean).map(nezalamuj);
 
 /** Kolik zbývá do rána nebo do večera: [text, doba, čas]; rozdíl sedí na zobrazené minuty (hodiny se nezaokrouhlují, jevy ano). */
 export function zbyva({ tma, zmena }, cas, tz) {

@@ -4,6 +4,7 @@ import { Efemerida } from './jadro/efemerida.js';
 import { objekty } from './jadro/objekty.js';
 import { kometyZeSouboru } from './jadro/komety.js';
 import { satelityZeSouboru } from './jadro/satelity.js';
+import { rojeZeSouboru } from './jadro/roje.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
 // stejné roky uvádí astrocal v data/objekty.json (years), shodu hlídá test
@@ -33,8 +34,11 @@ export async function pripravRoky(rok) {
   for (const r of [rok, rok + 1]) if (ROKY.includes(r)) await fetch(new URL(`../data/polohy-${r}.json`, import.meta.url)).catch(() => {});
 }
 /** Novy a úplňky za všechny roky, časy v sekundách. */
-export const fazeMesice = () => jednou('faze', async () => (await Promise.all(ROKY.map((r) => json(`jevy-${r}.json`))))
+const jevy = () => jednou('jevy', () => Promise.all(ROKY.map((r) => json(`jevy-${r}.json`))));
+export const fazeMesice = () => jednou('faze', async () => (await jevy())
   .flatMap((d) => d.moon_phases).filter((f) => f.phase === 'new' || f.phase === 'full').map((f) => ({ ...f, cas: Date.parse(f.time) / 1000 })));
+/** Meteorické roje za všechny roky. */
+export const meteorickeRoje = () => jednou('roje', async () => rojeZeSouboru(await jevy()));
 export const pravidla = () => json('pravidla.json');
 
 /** Hvězdy, deep-sky objekty a souhvězdí. */

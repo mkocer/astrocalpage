@@ -38,6 +38,7 @@
   --t-saturn: #D6CB8E;
   --t-uranus: #A8DCD9;
   --t-neptune: #8FA8F0;
+  --t-meteor: #F2A7C8;
   --t-star: #DCE6FF;
   --t-constellation: #C3B8F2;
   --t-comet: #C5E59A;
@@ -86,6 +87,7 @@
   --t-saturn: #D81C00;
   --t-uranus: #C01800;
   --t-neptune: #C01800;
+  --t-meteor: #F02400;
   --t-star: #FF2C00;
   --t-constellation: #F02400;
   --t-comet: #F02400;
@@ -295,7 +297,7 @@ input::placeholder { color: var(--nauticky); opacity: 1; }
 .seznam .kdy { text-align: right; color: var(--popis); font-size: .9rem; white-space: nowrap; }
 .seznam .kde { text-align: right; white-space: nowrap; }
 #komety-stav:empty { display: none; }
-#hledat-skupiny { display: grid; grid-template-columns: repeat(6, 1fr); gap: .3rem; margin-top: .6rem; }
+#hledat-skupiny { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin-top: .6rem; }
 #hledat-skupiny button { display: grid; place-items: center; min-height: 44px; padding: 0; color: var(--popis); background: none; border: 1px solid var(--astronomicky); border-radius: .5rem; }
 #hledat-skupiny .ikona { width: 26px; height: 26px; }
 #hledat-skupiny button[aria-pressed="true"] { color: var(--svetly); font-weight: 600; background: var(--radek); border-color: var(--zlato); }

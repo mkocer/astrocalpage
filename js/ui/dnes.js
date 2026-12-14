@@ -1,10 +1,11 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
-import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, ulozeneKomety, stahniKomety, ulozeneSatelity, stahniSatelity, SATELITY_ZNOVU, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
-import { denVecera, hodiny, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
+import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, meteorickeRoje, ulozeneKomety, stahniKomety, ulozeneSatelity, stahniSatelity, SATELITY_ZNOVU, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
+import { denVecera, hodiny, mistni, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, castDne, pozorovani, prubeh, TELESA, VZDALENE } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
+import { rojeKDatu, rojJakoObjekt } from '../jadro/roje.js';
 import { normalizuj } from '../jadro/mista.js';
 import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
 import { telesoDruzice, druziceVCase, prelety, drahaPreletu, hledatDruzici } from '../jadro/satelity.js';
@@ -49,6 +50,8 @@ let objekty = [];                 // hvězdy, deep-sky objekty a souhvězdí
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
 let telesoObjektu = null;         // totéž pro výpočet polohy
 let faze = null;                  // novy a úplňky
+let roje = [];                    // všechny meteorické roje
+let rojeNoci = [];                // radianty rojů jako objekty: aktivní této noci, ostatní s příští aktivitou
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
 let satelity = null;              // {stazeno, satelity} po stažení z CelesTraku
 let drahaDruzice = null;          // body přeletu vybrané družice pro Skyview: {od, body}
@@ -91,6 +94,7 @@ async function nastavDen(datum, novyCas) {
     return;
   }
   noc = vecer(efem, pravidla, misto, datum);
+  spoctiRoje();
   cas = Math.max(noc.od, Math.min(noc.do, novyCas));
   chyba('');
   $('dnes').hidden = false;
@@ -119,6 +123,11 @@ function platnostVyberu() {
 }
 
 const proVypocet = (o) => (o.draha ? kometaNoci(efem, o.draha, noc) : o.druzice ? telesoDruzice(o.druzice) : bod(o, noc.datum.rok));
+
+/** Radianty rojů aktivních této noci. */
+function spoctiRoje() {
+  rojeNoci = rojeKDatu(roje, noc.od, noc.do).map((r) => ({ ...rojJakoObjekt(r, ROKY), aktivni: r.aktivni }));
+}
 
 function spoctiObjekt() {
   telesoObjektu = objekt && proVypocet(objekt);
@@ -243,7 +252,8 @@ function kresliNoc() {
   $('datum-vyber').value = doIso(noc.datum);
   $('predchozi').disabled = !ROKY.includes(posunDen(noc.datum, -1).rok);
   $('dalsi').disabled = !ROKY.includes(posunDen(noc.datum, 1).rok);
-  $('shrnuti').replaceChildren(...shrnuti(noc, pravidla.names, misto.tz).map((veta) => {
+  const radianty = rojeNoci.filter((o) => o.aktivni).map((o) => ({ ...o.roj, viditelna: prubeh(efem, pravidla, noc, bod(o, noc.datum.rok)).viditelna }));
+  $('shrnuti').replaceChildren(...shrnuti(noc, pravidla.names, misto.tz, radianty, pravidla.planets.min_altitude).map((veta) => {
     const p = document.createElement('p');
     p.textContent = veta;
     return p;
@@ -308,6 +318,7 @@ function popisObjektu(polohy) {
     return `<p>Kometa, od Slunce ${au(k.odSlunce)}, přísluní ${den(prisluni(objekt.draha), misto.tz)}. `
       + `Jasnost je jen odhad z dráhy a může se lišit o několik magnitud. Dráha stažená ${den(komety.stazeno, misto.tz)}.</p>`;
   }
+  if (objekt.roj) return popisRoje(objekt.roj);
   const prejdi = (o, text, trida) => `<button type="button" class="${trida}" data-klic="${o.klic}">${text}</button>`;
   if (objekt.druh === 'constellation') {
     const clenove = vSouhvezdi(objekty, objekt).map((o) => `<li>${prejdi(o, ikona(o.druh) + o.nazev, 'clen')}</li>`).join('');
@@ -322,6 +333,21 @@ function popisObjektu(polohy) {
   if (druh !== 'star' && m.alt > 0 && polohy.sun.alt < pravidla.planets.sun_below) {
     vety.push(`Měsíc je ${Math.round(odstup(m, polohy[vybrane]))}° daleko, osvětlení ${Math.round(efem.mesic(cas).osvetleni * 100)}\u00a0%.`);
   }
+  return `<p>${vety.join(' ')}</p>`;
+}
+
+const denMesic = (t) => { const m = mistni(t, misto.tz); return `${m.den}. ${m.mesic}.`; };
+/** „do 20. 12., maximum 14. 12.“ u aktivního roje, „od 14. 4., maximum 22. 4.“ u ostatních. */
+const popisRojeVSeznamu = (r, aktivni) => `${aktivni ? `do ${denMesic(r.do - 86400)}` : `od ${denMesic(r.od)}`}, maximum ${denMesic(r.max + 30)}${r.zhr ? `, ZHR ${r.zhr}` : ''}`;
+
+/** Meteorický roj: aktivita, maximum, počet, rychlost a kam se dívat. */
+function popisRoje(r) {
+  const d = denMesic;
+  const vety = [`Meteorický roj, aktivní ${d(r.od)}–${d(r.do - 86400)}, maximum ${d(r.max + 30)} v ${hodiny(r.max, misto.tz)}.`];
+  if (r.zhr) vety.push(`Za ideálních podmínek, s radiantem v zenitu a na úplně tmavé obloze, až ${r.zhr} meteorů za hodinu, ve skutečnosti méně.`);
+  vety.push(`Meteory létají rychlostí ${r.rychlost} km/s a objevují se po celé obloze, jejich stopy ale míří od radiantu; čím výš radiant je, tím víc jich uvidíte.`);
+  if (r.mesic !== null) vety.push(`Měsíc v maximu svítí z ${Math.round(r.mesic * 100)}\u00a0%.`);
+  vety.push('Poloha radiantu platí pro maximum, během aktivity se posouvá asi o 1° za den.');
   return `<p>${vety.join(' ')}</p>`;
 }
 
@@ -405,7 +431,7 @@ function kresliCas() {
   const naObloze = $('skyview').clientWidth ? druziceProOblohu() : [];
   if ($('skyview').clientWidth) {
     obloha.kresli({
-      misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy: { ...vzdalene, ...polohy }, vybrane, objekty,
+      misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy: { ...vzdalene, ...polohy }, vybrane, objekty: [...objekty, ...rojeNoci.filter((o) => o.aktivni || o.klic === vybrane)],
       druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
       druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: faze.osvetleni,
     });
@@ -518,7 +544,7 @@ function vyberData() {
 function vyber(k) {
   vybrane = k;
   if (!pravidla.names[k] && objekt?.klic !== k) {
-    objekt = objekty.find((o) => o.klic === k) ?? seznamKomet().find((o) => o.klic === k) ?? seznamSatelitu().find((o) => o.klic === k);
+    objekt = objekty.find((o) => o.klic === k) ?? rojeNoci.find((o) => o.klic === k) ?? seznamKomet().find((o) => o.klic === k) ?? seznamSatelitu().find((o) => o.klic === k);
     spoctiObjekt();
     kresliPas();
   }
@@ -597,6 +623,7 @@ function ovladani() {
     objekty: [
       ...[...PORADI, ...VZDALENE].map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'telesa', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
       ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), teleso: bod(o, noc.datum.rok) })),
+      ...rojeNoci.map((o) => ({ ...o, popis: popisRojeVSeznamu(o.roj, o.aktivni), slaby: !o.aktivni, teleso: bod(o, noc.datum.rok) })),
       ...seznamKomet(),
       ...seznamSatelitu(),
     ],
@@ -684,5 +711,6 @@ export async function spust() {
   pripravRoky(new Date().getFullYear());
   // bez fází aplikace funguje dál, jen u Měsíce chybí řádek
   faze = await fazeMesice().catch((e) => { console.error(e); return null; });
-  if (faze && noc) kresliCas();
+  roje = await meteorickeRoje().catch((e) => { console.error(e); return []; });
+  if (noc) { spoctiRoje(); kresliNoc(); kresliCas(); }
 }

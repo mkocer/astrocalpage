@@ -460,6 +460,10 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       if (o.druh === 'constellation') {
         popisky.push({ text: o.nazev, x: p[0], y: p[1], kotva: 'center', barva: BARVY.constellation, alfa: 0.75, poradi: 3 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1.5 });
+      } else if (o.druh === 'meteor') {   // radiant aktivního roje: vždy se jménem
+        symbol(c, s, o.druh, p, velke ? 0.75 : 0.6, 1.4);
+        popisky.push({ text: o.nazev, x: p[0] + 10, y: p[1], kotva: 'left', barva: BARVY.meteor, alfa: 0.95, poradi: 1.8 });
+        zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
       } else if (o.druh === 'star') {
         if (o.mag <= (velke ? 4 : POPSANE)) popisky.push({ text: o.nazev, x: p[0] + 5, y: p[1], kotva: 'left', barva: '--popis', alfa: 1, poradi: 2 + o.mag / 10 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });

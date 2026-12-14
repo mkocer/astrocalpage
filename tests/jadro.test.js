@@ -707,3 +707,23 @@ test('symbol Měsíce podle fáze', () => {
   assert.equal(nastavFaziMesice(0.3, false), false);
   assert.equal(nastavFaziMesice(0.3, true), true);
 });
+
+test('meteorické roje: aktivní v noci, každý jednou, věta ve shrnutí', async () => {
+  const { rojeZeSouboru, aktivniRoje, rojeKDatu, rojJakoObjekt } = await import('../js/jadro/roje.js');
+  const roje = rojeZeSouboru(ROKY.map((r) => cti(`data/jevy-${r}.json`)));
+  // Kvadrantidy přes Nový rok jsou ve dvou souborech, počítají se jednou
+  assert.equal(roje.filter((r) => r.kod === 'QUA' && new Date(r.max * 1000).getUTCFullYear() === 2026).length, 1);
+  const noc = (d) => [iso(`${d}T12:00:00Z`), iso(`${d}T12:00:00Z`) + 86400];
+  assert.deepEqual(aktivniRoje(roje, ...noc('2026-12-13')).map((r) => r.kod), ['GEM']);
+  assert.deepEqual(aktivniRoje(roje, ...noc('2026-08-01')).map((r) => r.kod).sort(), ['PER', 'SDA']);
+  assert.deepEqual(aktivniRoje(roje, ...noc('2026-03-01')), []);
+  const k = rojeKDatu(roje, ...noc('2026-12-13'));
+  assert.equal(k.length, new Set(roje.map((r) => r.kod)).size);
+  assert.ok(k[0].aktivni && k[0].kod === 'GEM' && k.slice(1).every((r) => !r.aktivni && r.od > iso('2026-12-13T12:00:00Z')));
+  assert.equal(k.find((r) => r.kod === 'LYR').max > iso('2027-04-01T00:00:00Z'), true);
+  const o = rojJakoObjekt(k[0], ROKY);
+  assert.deepEqual(bod(o, 2030), { ra: 112 / 15, dec: 33 });
+  const v = vecer(new Efemerida(cti('data/polohy-2026.json')), cti('data/pravidla.json'), { lat: 50.08, lon: 14.42, elevation_m: 200, tz: 'Europe/Prague' }, { rok: 2026, mesic: 12, den: 13 });
+  const vety = shrnuti(v, cti('data/pravidla.json').names, 'Europe/Prague', [{ ...k[0], viditelna: [[v.tma[0][0], v.tma[0][1]]] }]);
+  assert.match(vety.at(-1).replace(/[\u00a0\u2060]/g, (z) => (z === '\u00a0' ? ' ' : '')), /^Meteorický roj Geminidy: maximum 14\. 12\. v 14:49, za ideálních podmínek až 150 meteorů za hodinu\. Radiant je nad 10° celou noc\.$/);
+});

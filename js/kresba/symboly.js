@@ -1,7 +1,7 @@
 // Astronomické symboly jako vlastní tahy v poli 20 × 20 se středem v nule.
 
 // barvy jsou v css/style.css, aby je mohl přepnout noční režim; hvězdokupy, mlhoviny a galaxie mají společnou
-const DRUHY = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'star', 'constellation', 'comet', 'satellite'];
+const DRUHY = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'meteor', 'star', 'constellation', 'comet', 'satellite'];
 const TRIEDR = ['open_cluster', 'globular_cluster', 'nebula', 'galaxy', 'star_cloud', 'asterism'];
 export const BARVY = Object.fromEntries([...DRUHY.map((k) => [k, `var(--t-${k})`]), ...TRIEDR.map((k) => [k, 'var(--t-triedr)'])]);
 
@@ -27,6 +27,8 @@ const TAHY = {
   saturn: 'M-3-10V5M-6.5-6.5H2M-3-.5C0-5 6-3.5 5 1C4.3 4 1.5 5.5 3 8.5C3.8 9.8 5.5 9.3 6 8',
   uranus: 'M-5.5-9V1M5.5-9V1M-5.5-4H5.5M0-9V3.5M0 3.5A2.8 2.8 0 1 0 .01 3.5',
   neptune: 'M0-9V9M-4 5H4M-6.5-8.5C-6.5-1 6.5-1 6.5-8.5',
+  // radiant meteorického roje: stopy rozbíhající se od bodu
+  meteor: 'M0-3V-9.5M0 3V9.5M-3 0H-9.5M3 0H9.5M-2.1-2.1L-6.5-6.5M2.1 2.1L6.5 6.5M2.1-2.1L6.5-6.5M-2.1 2.1L-6.5 6.5',
 };
 
 // Měsíc podle fáze, jak ho vidíme ze severní polokoule: dorůstá jako D, couvá jako C

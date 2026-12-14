@@ -28,9 +28,9 @@ na plochu jako aplikace.
 - **Zblízka:** dvojím klepnutím na Venuši, Mars, Jupiter nebo Saturn se otevře planeta jako v dalekohledu:
   kotouč ve fázi, pásy Jupiteru, prstence Saturnu ve skutečném sklonu, Galileovy měsíce a pět měsíců Saturnu,
   obraz jak na obloze nebo převrácený jako v hvězdářském dalekohledu.
-- **Noc:** shrnutí noci několika větami, časy soumraků a tabulka východů, nejvyšších poloh a západů.
-- **Co hledat:** Slunce, Měsíc a planety (i Uran a Neptun), jasné hvězdy, souhvězdí, deep-sky objekty pro triedr, komety a družice,
-  podle toho, jestli jsou nad obzorem.
+- **Noc:** shrnutí noci několika větami včetně aktivních meteorických rojů, časy soumraků a tabulka východů, nejvyšších poloh a západů.
+- **Co hledat:** Slunce, Měsíc a planety (i Uran a Neptun), jasné hvězdy, souhvězdí, deep-sky objekty pro triedr, komety, meteorické roje
+  a družice, podle toho, jestli jsou nad obzorem; radianty aktivních rojů jsou i ve Skyview.
 - **Družice:** ISS, Tchien-kung a asi 160 jasných družic ve Skyview, přelety vybrané družice a kdy je vidět.
 - **Místo** v Česku i v Evropě podle názvu, GPS, mapy nebo souřadnic; noční červený režim; provoz bez připojení.
 
