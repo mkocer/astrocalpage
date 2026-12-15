@@ -43,7 +43,7 @@ ze satellite.js. Nic neposílá, jen na klepnutí stáhne dráhy komet z Minor P
 - Tah po pásu mění čas, podržení prstu na kraji pásu přejede do vedlejšího dne, klepnutí na datum otevře kalendář,
   **Teď** se vrátí k současnosti.
 - Jméno tělesa otevře seznam **Co hledat**, název místa nahoře výběr místa, půlené kolečko zapne červený režim.
-- U Měsíce je i jeho stáří a nejbližší nov a úplněk.
+- U Měsíce je i jeho stáří a nejbližší nov, čtvrti a úplněk.
 - Podrobná nápověda je v aplikaci pod otazníkem.
 
 ## Přidání na plochu

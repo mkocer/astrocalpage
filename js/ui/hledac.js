@@ -2,11 +2,14 @@
 
 import { naObzoru } from '../jadro/vecer.js';
 import { najdi } from '../jadro/objekty.js';
+import { normalizuj } from '../jadro/mista.js';
 import { doporucene } from '../jadro/doporuceni.js';
 import { obzorText, smer, stupne } from '../jadro/popis.js';
 import { ikona } from '../kresba/symboly.js';
 
 const NEJVYS = 80;   // víc výsledků hledání by nikdo nečetl
+// začátky hledání, které míří na družici; dokud nejsou stažené dráhy, nabídne se jejich stažení
+const DRUZICE = ['iss', 'zarya', 'tiangong', 'tchien', 'css', 'hubble', 'hst', 'stanice', 'druzic', 'satelit'];
 const $ = (id) => document.getElementById(id);
 
 /**
@@ -55,7 +58,10 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
       $(id).innerHTML = seznam.map(html).join('');
       $(`${id}-cast`).hidden = !seznam.length;
     }
-    $('hledat-nic').hidden = radky.length > 0 || komety || druzice;
+    const hledaDruzici = text && !radky.length && !nyni.satelity && DRUZICE.some((d) => normalizuj(text).startsWith(d));
+    $('hledat-nic').hidden = radky.length > 0 || komety || druzice || hledaDruzici;
+    $('hledat-druzice').hidden = !hledaDruzici;
+    $('hledat-na-druzice').hidden = !hledaDruzici;
     $('deep-sky').hidden = Boolean(text) || skupina !== 'triedr';
     $('komety').hidden = !komety;
     $('komety-stav').textContent = nyni.komety ?? '';
@@ -106,6 +112,11 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
   stahovani('komety', 'Stahuji dráhy komet…', 'Komety se nepodařilo stáhnout. Zkontrolujte připojení a zkuste to znovu.', stahni);
   stahovani('satelity', 'Stahuji dráhy družic…', 'Družice se nepodařilo stáhnout. Zkontrolujte připojení a zkuste to znovu.', stahniSatelity);
   pole.addEventListener('input', vypis);
+  $('hledat-na-druzice').addEventListener('click', () => {
+    skupina = 'satelity';
+    pole.value = '';
+    vypis();
+  });
   $('hledat-formular').addEventListener('submit', (e) => {
     e.preventDefault();
     pole.blur();   // schová klávesnici telefonu

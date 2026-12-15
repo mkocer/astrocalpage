@@ -33,10 +33,10 @@ export const efemerida = (rok) => jednou(rok, async () => new Efemerida(await js
 export async function pripravRoky(rok) {
   for (const r of [rok, rok + 1]) if (ROKY.includes(r)) await fetch(new URL(`../data/polohy-${r}.json`, import.meta.url)).catch(() => {});
 }
-/** Novy a úplňky za všechny roky, časy v sekundách. */
+/** Fáze Měsíce (nov, čtvrti, úplněk) za všechny roky, časy v sekundách. */
 const jevy = () => jednou('jevy', () => Promise.all(ROKY.map((r) => json(`jevy-${r}.json`))));
 export const fazeMesice = () => jednou('faze', async () => (await jevy())
-  .flatMap((d) => d.moon_phases).filter((f) => f.phase === 'new' || f.phase === 'full').map((f) => ({ ...f, cas: Date.parse(f.time) / 1000 })));
+  .flatMap((d) => d.moon_phases).map((f) => ({ ...f, cas: Date.parse(f.time) / 1000 })));
 /** Meteorické roje za všechny roky. */
 export const meteorickeRoje = () => jednou('roje', async () => rojeZeSouboru(await jevy()));
 export const pravidla = () => json('pravidla.json');

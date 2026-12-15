@@ -5,7 +5,8 @@ import { RAD } from '../jadro/efemerida.js';
 import { fyzika, PLANETY } from '../jadro/planety.js';
 import { mesicePlanety } from '../jadro/mesice.js';
 import { naHodinach } from '../jadro/cas.js';
-import { magnituda } from '../jadro/popis.js';
+import { magnituda, obzorText } from '../jadro/popis.js';
+import { naObzoru } from '../jadro/vecer.js';
 
 export const ZBLIZKA = Object.keys(PLANETY);
 const KLIC = 'astrocal-zblizka-prevraceno';
@@ -88,7 +89,7 @@ function popisek(c, text, x, y, obsazeno, sirka) {
   }
 }
 
-/** Okénko nad <dialog id="okno-zblizka">; stav() vrací {efem, misto (pozorovatel), cas, tz, nazvy}. */
+/** Okénko nad <dialog id="okno-zblizka">; stav() vrací {efem, pravidla, misto (pozorovatel), cas, tz, nazvy}. */
 export function zblizka(stav) {
   const $ = (id) => document.getElementById(id);
   const okno = $('okno-zblizka'), platno = $('zblizka-platno'), prehled = $('zblizka-prehled');
@@ -117,7 +118,7 @@ export function zblizka(stav) {
   }
 
   function kresli() {
-    const { efem, misto, cas: cas0, tz, nazvy } = nyni, cas = cas0 + posun;
+    const { efem, pravidla, misto, cas: cas0, tz, nazvy } = nyni, cas = cas0 + posun;
     $('nadpis-zblizka').textContent = `${nazvy(planeta)} zblízka`;
     $('zblizka-prevratit').setAttribute('aria-pressed', prevraceno);
     $('zblizka-ted').disabled = posun === 0;
@@ -311,6 +312,10 @@ export function zblizka(stav) {
 
     // údaje pod obrázkem
     const mag = efem.jasnost(planeta, cas), vety = [`Průměr ${cislo(f.prumer)}″${mag !== null ? `, jasnost ${magnituda(mag)}` : ''}, osvětleno ${Math.round(f.osvetleni * 100)} %.`];
+    // pod obzorem: obrázek platí, ale planeta teď vidět není
+    const alt = efem.poloha(misto, planeta, cas).alt;
+    const obzor = alt < 0 && naObzoru(efem, pravidla, misto, planeta, cas);
+    if (obzor && !obzor.nad) vety.unshift(`${nazvy(planeta)} je ${Math.max(1, Math.round(-alt))}° pod obzorem, ${obzorText(obzor, tz)}.`);
     if (planeta === 'saturn') vety.push(`Prstence jsou skloněné o ${cislo(Math.abs(f.sirka))}° a vidíme je ${f.sirka >= 0 ? 'ze severní' : 'z jižní'} strany.`);
     if (planeta === 'mars') vety.push(`Uprostřed kotouče je poledník ${Math.round(f.delka)}° (západní délka), k nám je natočená ${f.sirka >= 0 ? 'severní' : 'jižní'} polokoule o ${cislo(Math.abs(f.sirka), 0)}°.`);
     if (planeta === 'venus') vety.push(`Fázový úhel ${Math.round(f.fazovyUhel)}°: ${f.osvetleni > 0.5 ? 'víc než polovina' : 'srpek nebo méně než polovina'} kotouče je osvětlená.`);

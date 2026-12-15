@@ -30,11 +30,13 @@ export const bod = (o, rok) => ({ ra: o.pos[rok][0] / 15, dec: o.pos[rok][1] });
 
 const bezMezer = (s) => s.replace(/ /g, '');
 
-/** Objekty podle názvu, označení nebo souhvězdí; nezáleží na mezeře (M 31 i M31). Přesná shoda má presne: true. */
+/** Objekty podle názvu, označení nebo souhvězdí; nezáleží na mezeře (M 31 i M31), katalogové číslo musí sedět celé. Přesná shoda má presne: true. */
 export function najdi(seznam, text) {
   const dotaz = normalizuj(text), spojeny = bezMezer(dotaz);
   if (!dotaz) return [];
-  const sedi = (n) => n.includes(` ${dotaz}`) || bezMezer(n).startsWith(spojeny);
+  // katalogové číslo (M 1, NGC 224) musí sedět celé: na „M1“ nenabízet M103, M13 a M12
+  const k = /^(m|ngc|ic|mel|cr|hip|hr|hd)\s?(\d+)$/.exec(dotaz), katalog = k && new RegExp(`(^|\\s)${k[1]} ?${k[2]}(?!\\d)`);
+  const sedi = katalog ? (n) => katalog.test(n) : (n) => n.includes(` ${dotaz}`) || bezMezer(n).startsWith(spojeny);
   return seznam.filter((o) => o.hledat.some(sedi) || (o.hledatSouhvezdi && sedi(o.hledatSouhvezdi)))
     .map((o) => ({ ...o, presne: o.hledat.some((n) => bezMezer(n) === spojeny) }));
 }

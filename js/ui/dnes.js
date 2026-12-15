@@ -51,7 +51,7 @@ let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho
 let telesoObjektu = null;         // totéž pro výpočet polohy
 const KLIC_SLUNCE = 'astrocal-slunce-varovani';
 const BLIZKO_SLUNCE = 15;         // °, cíl tak blízko Slunce vyvolá varování
-let faze = null;                  // novy a úplňky
+let faze = null;                  // fáze Měsíce: novy, čtvrti, úplňky
 let roje = [];                    // všechny meteorické roje
 let rojeNoci = [];                // radianty rojů jako objekty: aktivní této noci, ostatní s příští aktivitou
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
@@ -641,7 +641,7 @@ function ovladani() {
     if (!matchMedia(VEDLE_SEBE).matches) location.hash = '#kompas';
   });
   addEventListener('hashchange', pohled);
-  const okenko = zblizka(() => ({ efem, misto: noc.misto, cas, tz: misto.tz, nazvy: nazev }));
+  const okenko = zblizka(() => ({ efem, pravidla, misto: noc.misto, cas, tz: misto.tz, nazvy: nazev }));
   obloha = skyview($('skyview'), vyber, (k) => { vyber(k); okenko.otevri(k); });
   $('udaje').addEventListener('click', (e) => {
     const k = e.target.closest('[data-zblizka]')?.dataset.zblizka;

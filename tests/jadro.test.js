@@ -144,7 +144,7 @@ test('slovní shrnutí', () => {
     .join(' ').replace(/\u00a0/g, ' ').replace(/\u2060/g, '');
   assert.equal(vety(CB, 12, 20), 'Tma 18:03–5:57. Slunce je pod obzorem 16:07–7:53. '
     + 'Měsíc svítí do 4:53, osvětlení 86 %, dorůstá. '
-    + 'Planety: Saturn do 23:40, Jupiter od 22:02, Mars od 22:56, Venuše od 4:59.');
+    + 'Planety nad 10°: Saturn do 23:40, Jupiter od 22:02, Mars od 22:56, Venuše od 4:59.');
   assert.match(vety(CB, 6, 21), /^Úplná tma nenastane, nejtemněji je v 1:0\d \(Slunce 17,6° pod obzorem\)/);
   const tromso = { lat: 69.65, lon: 18.96, elevation_m: 10, tz: 'Europe/Oslo' };
   assert.equal(vety(tromso, 6, 21), 'Slunce nezapadá.');
@@ -362,6 +362,10 @@ test('seznam objektů a hledání', () => {
   assert.ok(klice('M45').includes('pleiades'));
   assert.deepEqual(klice('m 31'), klice('M31'));
   assert.equal(najdi(seznam, 'm 3').filter((o) => o.presne).length, 1);
+  // katalogové číslo celé: M1 v katalogu není, M3 nenabídne M31
+  assert.deepEqual(klice('M1'), []);
+  assert.deepEqual(klice('m3'), ['m3']);
+  assert.deepEqual(klice('ngc 7089'), ['m2']);
   assert.deepEqual(najdi(seznam, 'ngc 224').filter((o) => o.presne).map((o) => o.klic), klice('m31'));
   assert.ok(klice('orion').length > 4);
   assert.deepEqual(klice('xyzxyz'), []);
@@ -400,19 +404,19 @@ test('vzdálenost Slunce v přísluní a odsluní', () => {
   assert.deepEqual(text, ['147,1 mil. km', '152,1 mil. km']);
 });
 
-test('stáří Měsíce, nejbližší nov a úplněk', () => {
+test('stáří Měsíce, nejbližší nov, čtvrti a úplněk', () => {
   const faze = ROKY.flatMap((r) => cti(`data/jevy-${r}.json`).moon_phases).map((f) => ({ ...f, cas: iso(f.time) }));
   const udaje = (od, cas = od) => udajeMesice(faze, iso(od), iso(cas), 'Europe/Prague');
   // nov 9. 12. v 0:52 UTC zůstává celou noc, i když už nastal, a stáří začne od nuly
-  assert.deepEqual(udaje('2026-12-08T11:00:00Z'), [['stáří', '29,2 dne'], ['nov', '9. 12. 1:52'], ['superúplněk', '24. 12. 2:28']]);
+  assert.deepEqual(udaje('2026-12-08T11:00:00Z'), [['stáří', '29,2 dne'], ['nov', '9. 12. 1:52'], ['první čtvrť', '17. 12. 6:43'], ['superúplněk', '24. 12. 2:28'], ['poslední čtvrť', '30. 12. 20:00']]);
   assert.deepEqual(udaje('2026-12-08T11:00:00Z', '2026-12-09T03:16:00Z')[0], ['stáří', '0,1 dne']);
   assert.deepEqual(udaje('2026-12-08T11:00:00Z', '2026-12-09T03:16:00Z')[1], ['nov', '9. 12. 1:52']);
   // přes Nový rok, dřívější jev je první
-  assert.deepEqual(udaje('2026-12-31T11:00:00Z').map(([a]) => a), ['stáří', 'nov', 'superúplněk']);
+  assert.deepEqual(udaje('2026-12-31T11:00:00Z').map(([a]) => a), ['stáří', 'nov', 'první čtvrť', 'superúplněk', 'poslední čtvrť']);
   assert.equal(udaje('2025-12-31T11:00:00Z')[1].join(' '), 'úplněk 3. 1. 11:03');
   // kraje dat
   assert.equal(udaje('2025-01-05T11:00:00Z')[0][1], '–');
-  assert.deepEqual(udaje('2035-12-31T11:00:00Z').slice(1), [['nov', '–'], ['úplněk', '–']]);
+  assert.deepEqual(udaje('2035-12-31T11:00:00Z').slice(1), [['nov', '–'], ['první čtvrť', '–'], ['úplněk', '–'], ['poslední čtvrť', '–']]);
   // stáří nikdy nepřesáhne nejdelší synodický měsíc
   for (let t = iso('2025-02-01T00:00:00Z'); t < iso('2035-12-31T00:00:00Z'); t += 86400) {
     const [[, s]] = udajeMesice(faze, t, t, 'UTC');

@@ -60,13 +60,13 @@ function mesic(v, tz) {
   return `Měsíc svítí ${seznam(sviti, rozsah(doba), tz)}, osvětlení ${p} %, ${v.mesic.dorusta ? 'dorůstá' : 'ubývá'}.`;
 }
 
-function planety(v, jmena, tz) {
+function planety(v, jmena, tz, mez) {
   if (!v.tma.length) return null;
   const vety = PLANETY.map((k) => [k, prunik(v.telesa[k].viditelna, [[v.od, v.do]])])
     .filter(([, u]) => u.length)
     .sort((a, b) => a[1][0][0] - b[1][0][0] || a[1][0][1] - b[1][0][1])
     .map(([k, u]) => `${jmena[k]} ${seznam(u, rozsah(v.tma), tz)}`);
-  return vety.length ? `Planety: ${vety.join(', ')}.` : 'Žádná jasná planeta není dost vysoko.';
+  return vety.length ? `Planety nad ${mez}°: ${vety.join(', ')}.` : 'Žádná jasná planeta není dost vysoko.';
 }
 
 /** Časy a čísla s jednotkou se nesmí zalomit uprostřed. */
@@ -88,7 +88,7 @@ function roj(v, r, tz, mez) {
 
 /** Věty o noci: tma, Měsíc, planety, aktivní meteorické roje. */
 export const shrnuti = (v, jmena, tz, roje = [], mez = 10) =>
-  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz), ...roje.map((r) => roj(v, r, tz, mez))].filter(Boolean).map(nezalamuj);
+  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz, mez), ...roje.map((r) => roj(v, r, tz, mez))].filter(Boolean).map(nezalamuj);
 
 /** Kolik zbývá do rána nebo do večera: [text, doba, čas]; rozdíl sedí na zobrazené minuty (hodiny se nezaokrouhlují, jevy ano). */
 export function zbyva({ tma, zmena }, cas, tz) {
@@ -119,19 +119,21 @@ export function den(cas, tz) {
   return `${m.den}. ${m.mesic}. ${m.rok}`;
 }
 
+const NAZVY_FAZI = { new: 'nov', first_quarter: 'první čtvrť', last_quarter: 'poslední čtvrť' };
+
 /**
- * Stáří Měsíce (dny od novu) v daném čase a nejbližší nov a úplněk od začátku zobrazené noci: [název, text].
+ * Stáří Měsíce (dny od novu) v daném čase a nejbližší nov, čtvrti a úplněk od začátku zobrazené noci, podle času: [název, text].
  * Co už data nepokrývají, je pomlčka.
  */
 export function udajeMesice(faze, od, cas, tz) {
   const nov = faze.filter((f) => f.phase === 'new' && f.cas <= cas).at(-1);
   // stejné zaokrouhlení na minuty u data i hodin
   const kdyJe = (f) => { const m = mistni(f.cas + 30, tz); return `${m.den}. ${m.mesic}. ${hodiny(f.cas, tz)}`; };
-  const dalsi = ['new', 'full'].map((druh) => ({ druh, f: faze.find((f) => f.phase === druh && f.cas >= od) }))
+  const dalsi = ['new', 'first_quarter', 'full', 'last_quarter'].map((druh) => ({ druh, f: faze.find((f) => f.phase === druh && f.cas >= od) }))
     .sort((a, b) => (a.f?.cas ?? Infinity) - (b.f?.cas ?? Infinity) || 0);
   return [
     ['stáří', nov ? `${cislo((cas - nov.cas) / 86400, 1)} dne` : '–'],
-    ...dalsi.map(({ druh, f }) => [druh === 'new' ? 'nov' : f?.super ? 'superúplněk' : 'úplněk', f ? kdyJe(f) : '–']),
+    ...dalsi.map(({ druh, f }) => [NAZVY_FAZI[druh] ?? (f?.super ? 'superúplněk' : 'úplněk'), f ? kdyJe(f) : '–']),
   ];
 }
 
