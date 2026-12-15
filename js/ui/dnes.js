@@ -578,7 +578,10 @@ function textPodObzorem() {
   return obzorVybraneho.text;
 }
 
-const popisVSeznamu = (o) => (o.druh === 'constellation' ? o.oznaceni : [o.oznaceni[0], o.druh === 'star' ? o.souhvezdi : o.druhText, o.tezsi ? 'těžší' : '']).filter(Boolean).join(', ');
+const popisVSeznamu = (o) => (o.druh === 'constellation' ? o.oznaceni : [o.oznaceni[0], o.druh === 'star' ? o.souhvezdi : o.druhText,
+  // u deep-sky objektů jasnost a velikost, ať jde poznat, co je pro triedr snadné
+  ...(o.skupina === 'triedr' ? [`${o.mag.toFixed(1).replace('.', ',')}\u00a0mag`, velikostText(o.velikost).replace(/ /g, '\u00a0')] : []),
+  o.tezsi ? 'těžší' : '']).filter(Boolean).join(', ');
 
 function nastavMisto(m) {
   misto = m;

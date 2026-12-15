@@ -2,6 +2,7 @@
 
 import { naObzoru } from '../jadro/vecer.js';
 import { najdi } from '../jadro/objekty.js';
+import { doporucene } from '../jadro/doporuceni.js';
 import { obzorText, smer, stupne } from '../jadro/popis.js';
 import { ikona } from '../kresba/symboly.js';
 
@@ -42,7 +43,13 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
     const poradi = komety || (!text && skupina === 'roje');   // komety podle jasnosti, roje aktivní první a podle začátku
     // co dnes nevyjde, patří na konec
     const vychod = (o) => o.obzor.zmena ?? Number.MAX_VALUE;
-    const nad = radky.filter((o) => o.obzor.nad).sort((a, b) => presne(a, b) || (poradi ? 0 : b.alt - a.alt));
+    // deep-sky: nahoře nejsnazší cíle pro triedr (jen za tmy), ve výpisu nad obzorem se neopakují
+    const tipy = !text && skupina === 'triedr'
+      ? doporucene(radky.filter((o) => o.obzor.nad), efem.poloha(misto, 'sun', cas), { ...efem.poloha(misto, 'moon', cas), osvetleni: efem.mesic(cas).osvetleni }) : [];
+    const tip = new Set(tipy.map((o) => o.klic));
+    $('hledat-tipy').innerHTML = tipy.map(html).join('');
+    $('hledat-tipy-cast').hidden = !tipy.length;
+    const nad = radky.filter((o) => o.obzor.nad && !tip.has(o.klic)).sort((a, b) => presne(a, b) || (poradi ? 0 : b.alt - a.alt));
     const pod = radky.filter((o) => !o.obzor.nad).sort((a, b) => presne(a, b) || (poradi ? 0 : vychod(a) - vychod(b)));
     for (const [id, seznam] of [['hledat-nad', nad], ['hledat-pod', pod]]) {
       $(id).innerHTML = seznam.map(html).join('');
