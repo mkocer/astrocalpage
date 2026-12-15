@@ -24,6 +24,8 @@ const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupn
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const MESICE_DO = 20;       // °, od jakého zorného pole jsou vidět měsíce Jupiteru a Saturnu (jména od poloviny)
 const POLOMER_MESICE = 1737.4;   // km
+const POLOMER_SLUNCE = 695700;   // km
+const NEJMENSI_KOTOUC = 4;       // px; skutečný kotouč na celé obloze má ~1,5 px a mezi hvězdami by se ztratil
 const SRPEK = 0.2;          // nejmenší osvětlení, jak se kreslí malý Měsíc
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const KLIC_CAR = 'astrocal-cary-vypnute';
@@ -562,7 +564,18 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       if ((druh !== k && druh !== 'comet' && druh !== 'satellite') || !naMape(p)) continue;   // objekty už jsou nakreslené
       // Měsíc při přiblížení ve skutečné velikosti a fázi, osvětlená strana ke Slunci
       const rm = k === 'moon' && stav.osvetleniMesice !== undefined && p0.km ? polomerNaMape(p0, Math.asin(POLOMER_MESICE / p0.km) / RAD) : 0;
-      if (k === 'moon' && stav.osvetleniMesice !== undefined) {   // vždy skutečná fáze a natočení, malý aspoň jako symbol
+      const jakoNaObloze = volby.planety === 'tecky';   // Slunce a Měsíc ve skutečné úhlové velikosti i bez přiblížení
+      if (k === 'sun' && jakoNaObloze && p0.km) {
+        const r = Math.max(NEJMENSI_KOTOUC, polomerNaMape(p0, Math.asin(POLOMER_SLUNCE / p0.km) / RAD));
+        c.fillStyle = barva(s, BARVY.sun);
+        c.beginPath();
+        c.arc(p[0], p[1], r, 0, 2 * Math.PI);
+        c.fill();
+        if (k === stav.vybrane) polomerVybraneho = r + 4;
+      } else if (k === 'moon' && stav.osvetleniMesice !== undefined && jakoNaObloze) {
+        diskMesice(c, s, p, Math.max(NEJMENSI_KOTOUC, rm), stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
+        if (k === stav.vybrane) polomerVybraneho = rm + 4;
+      } else if (k === 'moon' && stav.osvetleniMesice !== undefined) {   // vždy skutečná fáze a natočení, malý aspoň jako symbol
         // malý jako symbol: aspoň srpek (20 %), ať není kolem novu jen kolečko; ve skutečné velikosti skutečná fáze
         const maly = rm < 7;
         diskMesice(c, s, p, maly ? 6 * (velke ? 1.3 : 1) : rm, maly ? Math.max(stav.osvetleniMesice, SRPEK) : stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
