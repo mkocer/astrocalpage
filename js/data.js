@@ -5,6 +5,7 @@ import { objekty } from './jadro/objekty.js';
 import { kometyZeSouboru } from './jadro/komety.js';
 import { satelityZeSouboru } from './jadro/satelity.js';
 import { rojeZeSouboru } from './jadro/roje.js';
+import { zatmeniZeSouboru } from './jadro/zatmeni.js';
 import { obceCr, mestaEvropy, platneMisto } from './jadro/mista.js';
 
 // stejné roky uvádí astrocal v data/objekty.json (years), shodu hlídá test
@@ -39,6 +40,8 @@ export const fazeMesice = () => jednou('faze', async () => (await jevy())
   .flatMap((d) => d.moon_phases).map((f) => ({ ...f, cas: Date.parse(f.time) / 1000 })));
 /** Meteorické roje za všechny roky. */
 export const meteorickeRoje = () => jednou('roje', async () => rojeZeSouboru(await jevy()));
+/** Zatmění Slunce a Měsíce za všechny roky. */
+export const zatmeniVsech = () => jednou('zatmeni', async () => zatmeniZeSouboru(await jevy()));
 export const pravidla = () => json('pravidla.json');
 
 /** Hvězdy, deep-sky objekty a souhvězdí. */

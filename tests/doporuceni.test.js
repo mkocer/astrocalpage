@@ -12,6 +12,7 @@ test('jasný velký objekt v pohodlné výšce vede, vysoko u zenitu a nízko na
   assert.ok(skore(plejady, null) > skore(m34, null));
   assert.ok(skore(plejady, null) > skore(nizko, null));
   assert.equal(skore(obj('pod', 1, 60, 10), null), 0);
+  assert.equal(skore({ ...plejady, dalekohled: true }, null), 0);
 });
 
 test('těžší objekt a drobný objekt mají menší skóre', () => {

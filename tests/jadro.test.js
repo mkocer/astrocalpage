@@ -8,7 +8,7 @@ import { mistni, poledne, posunDen, denVecera, hodiny, popisDne, posunPasma, doI
 import { nadMezi, obzorMesice, vecer, castDne, pozorovani, prubeh, naObzoru, TELESA, VZDALENE } from '../js/jadro/vecer.js';
 import { shrnuti, soumraky, zbyva, udajeMesice, obzorText, stupne, azimut, magnituda, hodinovyUhel, deklinace, vzdalenost, vzdalenostSlunce } from '../js/jadro/popis.js';
 import { obceCr, mestaEvropy, normalizuj, hledej, nejblizsi, zeSouradnic, cislo, platneMisto, souradniceZTextu } from '../js/jadro/mista.js';
-import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi } from '../js/jadro/objekty.js';
+import { objekty, bod, najdi, odstup, velikostText, vSouhvezdi, dvojhvezdaText } from '../js/jadro/objekty.js';
 import { pas } from '../js/kresba/pas.js';
 import { BARVY, symbol, nastavFaziMesice, tahSymbolu } from '../js/kresba/symboly.js';
 import { AU, drahaKomety, kometyZeSouboru, kometa, kometaNoci, hledatKometu } from '../js/jadro/komety.js';
@@ -362,8 +362,19 @@ test('seznam objektů a hledání', () => {
   assert.ok(klice('M45').includes('pleiades'));
   assert.deepEqual(klice('m 31'), klice('M31'));
   assert.equal(najdi(seznam, 'm 3').filter((o) => o.presne).length, 1);
-  // katalogové číslo celé: M1 v katalogu není, M3 nenabídne M31
-  assert.deepEqual(klice('M1'), []);
+  // katalogové číslo celé: na M1 ne M103, M13, M12; M3 nenabídne M31
+  assert.deepEqual(klice('M1'), ['m1']);
+  // celý Messierův katalog, anglické názvy, dvojhvězdy ve skupině hvězd, objekty jen pro dalekohled
+  const messier = new Set(seznam.flatMap((o) => [o.nazev, ...o.oznaceni]).filter((n) => /^M\d+$/.test(n)));
+  assert.equal(messier.size, 110);
+  assert.ok(klice('Pleiades').includes('pleiades'));
+  const dvoj = najdi(seznam, 'dvojhvězda');
+  assert.ok(dvoj.length >= 15 && dvoj.every((o) => o.skupina === 'hvezdy' && o.rozestup > 0), dvoj.map((o) => o.klic).join());
+  assert.ok(klice('dvojhvezda').includes('mizar'));
+  assert.ok(seznam.filter((o) => o.dalekohled).length >= 15);
+  assert.ok(seznam.find((o) => o.klic === 'm57')?.dalekohled);
+  assert.equal(dvojhvezdaText(708, [2.2, 4]), 'Složky 2,2 a 4 mag jsou 11,8′ od sebe, triedr je snadno oddělí.');
+  assert.match(dvojhvezdaText(14, null), /^Složky jsou 14″ od sebe, triedrem je neoddělíte/);
   assert.deepEqual(klice('m3'), ['m3']);
   assert.deepEqual(klice('ngc 7089'), ['m2']);
   assert.deepEqual(najdi(seznam, 'ngc 224').filter((o) => o.presne).map((o) => o.klic), klice('m31'));

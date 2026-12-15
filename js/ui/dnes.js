@@ -1,11 +1,12 @@
 // Pohledy Kompas a Noc se společným časem, místem a vybraným tělesem.
 
-import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, meteorickeRoje, ulozeneKomety, stahniKomety, ulozeneSatelity, stahniSatelity, SATELITY_ZNOVU, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
+import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, meteorickeRoje, zatmeniVsech, ulozeneKomety, stahniKomety, ulozeneSatelity, stahniSatelity, SATELITY_ZNOVU, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, mistni, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
 import { vecer, castDne, pozorovani, prubeh, naObzoru, TELESA, VZDALENE } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
-import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
+import { bod, odstup, velikostText, vSouhvezdi, dvojhvezdaText, rozestupText } from '../jadro/objekty.js';
 import { rojeKDatu, rojJakoObjekt } from '../jadro/roje.js';
+import { zatmeniNoci } from '../jadro/zatmeni.js';
 import { normalizuj } from '../jadro/mista.js';
 import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
 import { telesoDruzice, druziceVCase, prelety, drahaPreletu, hledatDruzici } from '../jadro/satelity.js';
@@ -53,6 +54,7 @@ const KLIC_SLUNCE = 'astrocal-slunce-varovani';
 const BLIZKO_SLUNCE = 15;         // °, cíl tak blízko Slunce vyvolá varování
 let faze = null;                  // fáze Měsíce: novy, čtvrti, úplňky
 let roje = [];                    // všechny meteorické roje
+let zatmeni = [];                 // všechna zatmění Slunce a Měsíce
 let rojeNoci = [];                // radianty rojů jako objekty: aktivní této noci, ostatní s příští aktivitou
 let komety = null;                // {stazeno, drahy} po stažení z Minor Planet Center
 let satelity = null;              // {stazeno, satelity} po stažení z CelesTraku
@@ -255,7 +257,8 @@ function kresliNoc() {
   $('predchozi').disabled = !ROKY.includes(posunDen(noc.datum, -1).rok);
   $('dalsi').disabled = !ROKY.includes(posunDen(noc.datum, 1).rok);
   const radianty = rojeNoci.filter((o) => o.aktivni).map((o) => ({ ...o.roj, viditelna: prubeh(efem, pravidla, noc, bod(o, noc.datum.rok)).viditelna }));
-  $('shrnuti').replaceChildren(...shrnuti(noc, pravidla.names, misto.tz, radianty, pravidla.planets.min_altitude).map((veta) => {
+  const zatmeniTu = zatmeniNoci(efem, noc.misto, noc.od, noc.do, zatmeni);
+  $('shrnuti').replaceChildren(...shrnuti(noc, pravidla.names, misto.tz, radianty, pravidla.planets.min_altitude, zatmeniTu).map((veta) => {
     const p = document.createElement('p');
     p.textContent = veta;
     return p;
@@ -299,6 +302,7 @@ function kresliUdaje(polohy) {
   const radek = (p) => `<dl>${p.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
   let o = radek(polozky);
   if (vybrane === 'moon' && faze) o += radek(udajeMesice(faze, noc.od, cas, misto.tz));
+  if ((vybrane === 'sun' || vybrane === 'moon') && zatmeni.length) o += radek([['příští zatmění odsud', pristiZatmeni(vybrane)]]);
   if (slunce) {
     const s = soumraky(noc, misto.tz).slice(1);
     const soumrak = (nazev, i) => `<tr><th scope="row">${nazev}</th>${s.map((x) => `<td>${x[i] ?? '–'}</td>`).join('')}</tr>`;
@@ -310,6 +314,32 @@ function kresliUdaje(polohy) {
   if (ZBLIZKA.includes(vybrane)) o += `<p><button type="button" class="odkaz" data-zblizka="${vybrane}">Zblízka jako v dalekohledu</button></p>`;
   // beze změny nepřekreslovat, ať tlačítka neztratí fokus a klepnutí
   if (o !== udajeHtml) { udajeHtml = o; $('udaje').innerHTML = o; }
+}
+
+/** Příští zatmění Slunce nebo Měsíce viditelné z místa; počítá se na pozadí (může načíst další roky), mezitím „hledám…“. */
+const zatmeniOdsud = new Map();
+const PRISTI_ROKY = 3;   // dál se nehledá, ať se nestahují všechny roky
+function pristiZatmeni(teleso) {
+  const klic = `${teleso}|${misto.lat}|${misto.lon}|${noc.od}`;
+  if (!zatmeniOdsud.has(klic)) {
+    zatmeniOdsud.set(klic, 'hledám…');
+    hledejZatmeni(teleso, noc.misto, noc.od, misto.tz).then((text) => {
+      zatmeniOdsud.set(klic, text);
+      udajeHtml = null;
+      kresliCas();
+    });
+  }
+  return zatmeniOdsud.get(klic);
+}
+async function hledejZatmeni(teleso, mistoNoci, od, tz) {
+  const DRUHY = { partial: 'částečné', annular: 'prstencové', total: 'úplné', penumbral: 'polostínové' };
+  for (const z of zatmeni.filter((x) => x.teleso === teleso && x.cas >= od && x.cas < od + PRISTI_ROKY * 365.25 * 86400)) {
+    const e = await efemerida(new Date(z.cas * 1000).getUTCFullYear()).catch(() => null);
+    if (!e) break;
+    const [x] = zatmeniNoci(e, mistoNoci, z.cas - 6 * 3600, z.cas + 6 * 3600, [z]);
+    if (x) return `${den(x.cas, tz)}, ${DRUHY[x.mistniDruh ?? x.druh]}${x.zakryti ? ` (${Math.round(x.zakryti * 100)}\u00a0%)` : ''}`;
+  }
+  return `do ${PRISTI_ROKY} let žádné`;
 }
 
 /** Co je vybraný objekt zač, co čekat v triedru a kde je Měsíc. */
@@ -327,11 +357,14 @@ function popisObjektu(polohy) {
     return `<p>Souhvězdí, latinsky ${objekt.oznaceni[0]} (${objekt.oznaceni[1]}). ${objekt.pozn} Výška a směr platí pro jeho střed.</p>`
       + (clenove && `<ul class="clenove" aria-label="Hvězdy a objekty v souhvězdí">${clenove}</ul>`);
   }
-  const { druhText, souhvezdi, oznaceni, pozn, druh, tezsi } = objekt, m = polohy.moon;
+  const { druhText, souhvezdi, oznaceni, pozn, druh, tezsi, rozestup, slozky, dalekohled } = objekt, m = polohy.moon;
   const cil = objekty.find((o) => o.druh === 'constellation' && o.nazev === souhvezdi);
   const vety = [`${druhText[0].toUpperCase()}${druhText.slice(1)}, souhvězdí ${cil ? prejdi(cil, souhvezdi, 'odkaz') : souhvezdi}${oznaceni.length ? `, ${oznaceni.join(', ')}` : ''}.`];
   if (pozn) vety.push(pozn);
-  if (tezsi) vety.push('Těžší objekt, chce tmavou oblohu.');
+  // Mizar a Albireo mají dvojici popsanou v poznámce, věta o složkách jen u dvojhvězd
+  if (rozestup && druh === 'double_star') vety.push(dvojhvezdaText(rozestup, slozky));
+  if (dalekohled) vety.push('Spíš pro dalekohled.');
+  else if (tezsi) vety.push('Těžší objekt, chce tmavou oblohu.');
   if (druh !== 'star' && m.alt > 0 && polohy.sun.alt < pravidla.planets.sun_below) {
     vety.push(`Měsíc je ${Math.round(odstup(m, polohy[vybrane]))}° daleko, osvětlení ${Math.round(efem.mesic(cas).osvetleni * 100)}\u00a0%.`);
   }
@@ -581,7 +614,7 @@ function textPodObzorem() {
 const popisVSeznamu = (o) => (o.druh === 'constellation' ? o.oznaceni : [o.oznaceni[0], o.druh === 'star' ? o.souhvezdi : o.druhText,
   // u deep-sky objektů jasnost a velikost, ať jde poznat, co je pro triedr snadné
   ...(o.skupina === 'triedr' ? [`${o.mag.toFixed(1).replace('.', ',')}\u00a0mag`, velikostText(o.velikost).replace(/ /g, '\u00a0')] : []),
-  o.tezsi ? 'těžší' : '']).filter(Boolean).join(', ');
+  o.rozestup ? `rozestup\u00a0${rozestupText(o.rozestup)}` : '', o.dalekohled ? 'jen dalekohledem' : o.tezsi ? 'těžší' : '']).filter(Boolean).join(', ');
 
 function nastavMisto(m) {
   misto = m;
@@ -652,7 +685,7 @@ function ovladani() {
     efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane, obloha: obloha?.obloha() ?? 'tmave',
     objekty: [
       ...[...PORADI, ...VZDALENE].map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'telesa', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
-      ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), teleso: bod(o, noc.datum.rok) })),
+      ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), slaby: o.dalekohled, teleso: bod(o, noc.datum.rok) })),
       ...rojeNoci.map((o) => ({ ...o, popis: popisRojeVSeznamu(o.roj, o.aktivni), slaby: !o.aktivni, teleso: bod(o, noc.datum.rok) })),
       ...seznamKomet(),
       ...seznamSatelitu(),
@@ -744,5 +777,6 @@ export async function spust() {
   // bez fází aplikace funguje dál, jen u Měsíce chybí řádek
   faze = await fazeMesice().catch((e) => { console.error(e); return null; });
   roje = await meteorickeRoje().catch((e) => { console.error(e); return []; });
+  zatmeni = await zatmeniVsech().catch((e) => { console.error(e); return []; });
   if (noc) { spoctiRoje(); kresliNoc(); kresliCas(); }
 }

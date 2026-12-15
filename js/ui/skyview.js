@@ -17,6 +17,7 @@ const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso je
 const DOSAH_HVEZDY = 14;    // px, totéž pro hvězdu z katalogu (je jich hustě)
 const POPSANE = 1.6;        // mag, pojmenované hvězdy jasnější než tohle mají jméno, když se vejde
 const OBJEKTY_DO = 6;       // mag, slabší deep-sky objekty se na celé obloze nekreslí
+const DALEKOHLED_DO = 30;   // °, od jakého výřezu jsou vidět dvojhvězdy a objekty jen pro dalekohled
 const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 = celá obloha
 const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
@@ -553,8 +554,11 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       } else if (o.druh === 'star') {
         if (o.mag <= (velke ? 4 : POPSANE) && ma('nazvyHvezd')) popisky.push({ text: o.nazev, x: p[0] + 5, y: p[1], kotva: 'left', barva: '--popis', alfa: 1, poradi: 2 + o.mag / 10 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
-      } else if (vybrany || (ma('objekty') && (o.mag <= OBJEKTY_DO || velke))) {
+      } else if (vybrany || (ma('objekty') && (o.druh === 'double_star' || o.dalekohled ? velke && pole <= DALEKOHLED_DO : o.mag <= OBJEKTY_DO || velke))) {
+        // dvojhvězdy a objekty jen pro dalekohled až při přiblížení, ty druhé ztlumené
+        if (o.dalekohled) c.globalAlpha = 0.55;
         symbol(c, s, o.druh, p, velke ? 0.65 : 0.45, 1.3);
+        c.globalAlpha = 1;
         if (velke) popisky.push({ text: o.oznaceni[0] ?? o.nazev, x: p[0] + 9, y: p[1], kotva: 'left', barva: BARVY[o.druh], alfa: 0.9, poradi: 2.5 });
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
       }

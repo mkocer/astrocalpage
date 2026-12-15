@@ -3,12 +3,14 @@
 // barvy jsou v css/style.css, aby je mohl přepnout noční režim; hvězdokupy, mlhoviny a galaxie mají společnou
 const DRUHY = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'meteor', 'star', 'constellation', 'comet', 'satellite'];
 const TRIEDR = ['open_cluster', 'globular_cluster', 'nebula', 'galaxy', 'star_cloud', 'asterism'];
-export const BARVY = Object.fromEntries([...DRUHY.map((k) => [k, `var(--t-${k})`]), ...TRIEDR.map((k) => [k, 'var(--t-triedr)'])]);
+export const BARVY = Object.fromEntries([...DRUHY.map((k) => [k, `var(--t-${k})`]), ...TRIEDR.map((k) => [k, 'var(--t-triedr)']), ['double_star', 'var(--t-star)']]);
 
 const tecka = (x, y) => `M${x} ${y}h.01`;
 const TAHY = {
   // značky hvězdných map: kroužek z teček, kroužek s křížem, čtverec, elipsa
   star: 'M0-9L2-2L9 0L2 2L0 9L-2 2L-9 0L-2-2Z',
+  // dvojhvězda jako na hvězdných mapách: kroužek přeškrtnutý vodorovnou čarou
+  double_star: 'M0-5A5 5 0 1 0 .01-5M-9.5 0H9.5',
   open_cluster: [0, 45, 90, 135, 180, 225, 270, 315].map((u) => tecka((7.5 * Math.cos(u * Math.PI / 180)).toFixed(1), (7.5 * Math.sin(u * Math.PI / 180)).toFixed(1))).join(''),
   globular_cluster: 'M0-7.5A7.5 7.5 0 1 0 .01-7.5M-7.5 0H7.5M0-7.5V7.5',
   nebula: 'M-6.5-6.5H6.5V6.5H-6.5Z',

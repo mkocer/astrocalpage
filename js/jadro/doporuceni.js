@@ -40,7 +40,7 @@ function mesicem(o, mesic) {
 
 /** Skóre 0–1 objektu s polohou {alt, az}, jasností mag, velikostí, druhem a příznakem tezsi; ze světlejší oblohy jsou objekty jako slabší. */
 export function skore(o, mesic, obloha = 'tmave') {
-  if (o.mag === null || o.mag === undefined) return 0;
+  if (o.mag === null || o.mag === undefined || o.dalekohled) return 0;
   return jasnost(o.mag - (OBLOHY[obloha] ?? 0)) * velikost(o.velikost) * vyska(o.alt) * (o.tezsi ? 0.5 : 1) * mesicem(o, mesic);
 }
 

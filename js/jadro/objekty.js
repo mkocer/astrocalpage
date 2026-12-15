@@ -6,11 +6,13 @@ import { normalizuj } from './mista.js';
 export function objekty(d) {
   if (d.format !== FORMAT) throw new Error(`Neznámý formát objektů: ${d.format}`);
   const seznam = d.objects.map((o) => {
-    const oznaceni = o.designations ?? [];
+    const oznaceni = o.designations ?? [], hvezda = o.kind === 'star' || o.kind === 'double_star';
     return {
-      klic: o.key, nazev: o.name, druh: o.kind, druhText: d.kinds[o.kind], skupina: o.kind === 'star' ? 'hvezdy' : 'triedr',
+      klic: o.key, nazev: o.name, druh: o.kind, druhText: d.kinds[o.kind], skupina: hvezda ? 'hvezdy' : 'triedr',
       oznaceni, souhvezdi: o.constellation, mag: o.mag, velikost: o.size ?? null, tezsi: Boolean(o.hard), jizni: Boolean(o.south), pozn: o.note ?? '', pos: o.pos,
-      hledat: [o.name, ...oznaceni, ...(o.aliases ?? [])].map(normalizuj), hledatSouhvezdi: normalizuj(o.constellation),
+      // dvojhvězdy (i Mizar a Albireo, které jsou hvězdy): rozestup složek v ″ a jejich jasnosti
+      rozestup: o.sep ?? null, slozky: o.mags ?? null, dalekohled: Boolean(o.scope),
+      hledat: [o.name, ...oznaceni, ...(o.aliases ?? []), ...(o.sep ? ['dvojhvězda'] : [])].map(normalizuj), hledatSouhvezdi: normalizuj(o.constellation),
     };
   });
   const souhvezdi = (d.constellations ?? []).map((c) => ({
@@ -39,6 +41,18 @@ export function najdi(seznam, text) {
   const sedi = katalog ? (n) => katalog.test(n) : (n) => n.includes(` ${dotaz}`) || bezMezer(n).startsWith(spojeny);
   return seznam.filter((o) => o.hledat.some(sedi) || (o.hledatSouhvezdi && sedi(o.hledatSouhvezdi)))
     .map((o) => ({ ...o, presne: o.hledat.some((n) => bezMezer(n) === spojeny) }));
+}
+
+const cz = (x, d = 1) => x.toFixed(d).replace('.', ',').replace(/,0$/, '');
+
+/** Rozestup dvojhvězdy: do 2′ ve vteřinách, jinak v minutách. */
+export const rozestupText = (s) => (s < 120 ? `${Math.round(s)}″` : `${cz(s / 60)}′`);
+
+/** Věta o dvojhvězdě: jasnosti složek, rozestup a jestli je triedr oddělí. */
+export function dvojhvezdaText(rozestup, slozky) {
+  const jak = rozestup >= 60 ? 'triedr je snadno oddělí' : rozestup >= 25 ? 'triedr je oddělí, nejlépe opřený nebo ze stativu' : 'triedrem je neoddělíte, chce to dalekohled';
+  const mags = slozky?.length === 2 ? `Složky ${cz(slozky[0])} a ${cz(slozky[1])} mag jsou` : 'Složky jsou';
+  return `${mags} ${rozestupText(rozestup)} od sebe, ${jak}.`;
 }
 
 /** Úhlová velikost: minuty, od dvou stupňů stupně. */

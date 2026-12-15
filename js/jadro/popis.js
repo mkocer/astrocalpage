@@ -86,9 +86,40 @@ function roj(v, r, tz, mez) {
   return `Meteorický roj ${r.nazev}: ${max}${pocet}.${radiant}`;
 }
 
-/** Věty o noci: tma, Měsíc, planety, aktivní meteorické roje. */
-export const shrnuti = (v, jmena, tz, roje = [], mez = 10) =>
-  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz, mez), ...roje.map((r) => roj(v, r, tz, mez))].filter(Boolean).map(nezalamuj);
+const KRAJ_OBZORU = -0.83;   // ° středu, kdy je horní okraj na obzoru
+const procenta = (x) => `${Math.round(x * 100)}\u00a0%`;
+const DRUH_SLUNCE = { partial: 'Částečné', annular: 'Prstencové', total: 'Úplné' };
+const DRUH_MESICE = { penumbral: 'Polostínové', partial: 'Částečné', total: 'Úplné' };
+
+/**
+ * Věta o zatmění viditelném z místa (z zatmeniNoci): časy, velikost a co z průběhu je pod obzorem.
+ * U Slunce vždy i upozornění na filtr, jediné místo mimo nápovědu, kde ho aplikace opakuje.
+ */
+export function zatmeniVeta(z, tz) {
+  const h = (t) => hodiny(t, tz), [zac, max, kon] = z.vysky.map((a) => a > KRAJ_OBZORU);
+  if (z.teleso === 'sun') {
+    const casti = [zac ? `začátek ${h(z.c1)}` : 'začíná ještě pod obzorem',
+      max ? `maximum ${h(z.cas)} (zakryto ${procenta(z.zakryti)} plochy Slunce)` : 'maximum je pod obzorem'];
+    if (z.c2 && max) casti.push(`${z.mistniDruh === 'total' ? 'úplné' : 'prstencové'} ${h(z.c2)}–${h(z.c3)}`);
+    casti.push(kon ? `konec ${h(z.c4)}` : 'Slunce zapadne ještě v zatmění');
+    return `${DRUH_SLUNCE[z.mistniDruh]} zatmění Slunce: ${casti.join(', ')}. Do Slunce se ani při zatmění nedívejte bez certifikovaného slunečního filtru.`;
+  }
+  const k = z.kontakty, casti = [];
+  if (z.druh === 'penumbral') casti.push(`maximum ${h(z.cas)}, Měsíc jen mírně ztmavne u okraje`);
+  else {
+    casti.push(`do stínu vstoupí ${h(k.u1)}`);
+    if (z.druh === 'total') casti.push(`úplné ${h(k.u2)}–${h(k.u3)}`);
+    else casti.push(`maximum ${h(z.cas)} (ve stínu ${procenta(Math.min(1, z.velikost))} průměru)`);
+    casti.push(`ze stínu vystoupí ${h(k.u4)}`);
+  }
+  const obzor = !zac && !kon ? ' Měsíc vychází a zapadá během zatmění.' : !zac ? ' Měsíc vychází, když už zatmění běží.' : !kon ? ' Měsíc zapadne, než zatmění skončí.' : '';
+  return `${DRUH_MESICE[z.druh]} zatmění Měsíce: ${casti.join(', ')}.${max ? '' : ' Maximum je pod obzorem.'}${obzor}`;
+}
+
+/** Věty o noci: tma, Měsíc, planety, aktivní meteorické roje a zatmění viditelná z místa. */
+export const shrnuti = (v, jmena, tz, roje = [], mez = 10, zatmeni = []) =>
+  [slunce(v, tz), mesic(v, tz), planety(v, jmena, tz, mez), ...roje.map((r) => roj(v, r, tz, mez)), ...zatmeni.map((z) => zatmeniVeta(z, tz))]
+    .filter(Boolean).map(nezalamuj);
 
 /** Kolik zbývá do rána nebo do večera: [text, doba, čas]; rozdíl sedí na zobrazené minuty (hodiny se nezaokrouhlují, jevy ano). */
 export function zbyva({ tma, zmena }, cas, tz) {

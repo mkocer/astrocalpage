@@ -28,7 +28,8 @@ na plochu jako aplikace.
 - **Zblízka:** dvojím klepnutím na Venuši, Mars, Jupiter nebo Saturn se otevře planeta jako v dalekohledu:
   kotouč ve fázi, pásy Jupiteru, prstence Saturnu ve skutečném sklonu, Galileovy měsíce a pět měsíců Saturnu,
   obraz jak na obloze nebo převrácený jako v hvězdářském dalekohledu.
-- **Noc:** shrnutí noci několika větami včetně aktivních meteorických rojů, časy soumraků a tabulka východů, nejvyšších poloh a západů.
+- **Noc:** shrnutí noci několika větami včetně aktivních meteorických rojů a zatmění viditelných z místa (u Slunce
+  s místním průběhem), časy soumraků a tabulka východů, nejvyšších poloh a západů.
 - **Co hledat:** Slunce, Měsíc a planety (i Uran a Neptun), jasné hvězdy, souhvězdí, deep-sky objekty pro triedr (za tmy nahoře šest doporučených podle jasnosti, velikosti, výšky a Měsíce), komety, meteorické roje
   a družice, podle toho, jestli jsou nad obzorem; radianty aktivních rojů jsou i ve Skyview.
 - **Družice:** ISS, Tchien-kung a asi 160 jasných družic ve Skyview, přelety vybrané družice a kdy je vidět.
@@ -67,6 +68,7 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
 - Družice se od Skyfieldu liší do 0,02°, časy přeletů o pár sekund. Dráhy nízkých družic ale stárnou rychle a ISS
   občas zvedá dráhu, proto se družice ukazují jen 2 dny od epochy dráhy a komety 90 dní od stažení; mimo tato okna
   se neukazují vůbec. Jasnost družic je odhad jen u stanic.
+- Místní průběh zatmění Slunce se od Skyfieldu liší do 5 s v časech kontaktů a do 0,001 ve velikosti a zakrytí.
 - Měsíce Jupiteru a Saturnu se od JPL Horizons liší do 2″ (model platí pro roky 2025–2035), průměr, fáze a natočení
   planet do 0,5°. Pásy Jupiteru a Saturnu jsou jen naznačené podle obvyklých
   šířek a Velká rudá skvrna se nekreslí; Mars má mapu povrchu z mozaiky sond Viking (USGS).
