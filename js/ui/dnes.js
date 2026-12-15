@@ -649,7 +649,7 @@ function ovladani() {
   });
   vyberMista($('misto'), () => misto, nastavMisto);
   hledac($('hledat-objekt'), () => ({
-    efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane,
+    efem, pravidla, misto: noc.misto, cas, tz: misto.tz, vybrane, obloha: obloha?.obloha() ?? 'tmave',
     objekty: [
       ...[...PORADI, ...VZDALENE].map((k) => ({ klic: k, nazev: pravidla.names[k], popis: '', druh: k, skupina: 'telesa', teleso: k, hledat: [normalizuj(pravidla.names[k])] })),
       ...objekty.map((o) => ({ ...o, popis: popisVSeznamu(o), teleso: bod(o, noc.datum.rok) })),

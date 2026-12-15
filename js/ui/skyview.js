@@ -7,7 +7,7 @@
 import { hvezdy6, hvezdy7, caryHvezd, hraniceSouhvezdi, mlecnaDraha, deklinaceMrizka } from '../data.js';
 import { RAD, SKLON_EKLIPTIKY } from '../jadro/efemerida.js';
 import { krajina } from '../kresba/krajina.js';
-import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezPole, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer, BARVY_HVEZD } from '../jadro/hvezdy.js';
+import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hraniceNaDatum, mlecnaZeSouboru, mlecnaNaDatum, obzorovy, promitani, polomerHvezdy, mezOblohy, svitMesice, zVyskyAzimutu, vyskaAzimut, kruzniceVysky, smerTelefonu, alfaKSeveru, magnetickaDeklinace, vyhladSmer, BARVY_HVEZD } from '../jadro/hvezdy.js';
 import { tahSymbolu, plnySymbol, BARVY } from '../kresba/symboly.js';
 import { mesicePlanety } from '../jadro/mesice.js';
 import { ZBLIZKA } from './zblizka.js';
@@ -126,7 +126,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
   try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
-  let volby = { planety: 'symboly', triedry: TRIEDRY_ZAKLAD, vlastniPole: null };   // vypnutá vrstva má false, ostatní se ukazují
+  let volby = { planety: 'symboly', obloha: 'tmave', triedry: TRIEDRY_ZAKLAD, vlastniPole: null };   // vypnutá vrstva má false, ostatní se ukazují
   try { volby = { ...volby, ...JSON.parse(localStorage.getItem(KLIC_VRSTEV) || '{}') }; } catch { /* bez úložiště vše */ }
   const ma = (k) => volby[k] !== false;
   /** Kruhy triedru ve výřezu: [[popisek, pole]], od nejmenšího. */
@@ -161,6 +161,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       seznam.append(l);
     }
     for (const r of oknoV.querySelectorAll('input[name=planety]')) r.checked = r.value === volby.planety;
+    for (const r of oknoV.querySelectorAll('input[name=obloha]')) r.checked = r.value === volby.obloha;
     const triedry = document.getElementById('vrstvy-triedr'), vlastni = triedry.querySelector('[data-triedr=vlastni]').closest('label');
     triedry.querySelectorAll('label.preset').forEach((l) => l.remove());
     for (const [nazev, u] of TRIEDRY) {
@@ -179,6 +180,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       const t = e.target;
       if (t.dataset.vrstva) volby = { ...volby, [t.dataset.vrstva]: t.checked };
       else if (t.name === 'planety') volby = { ...volby, planety: t.value };
+      else if (t.name === 'obloha') volby = { ...volby, obloha: t.value };
       else if (t.dataset.triedr || t.id === 'triedr-pole') volby = zmenTriedr(volby, t);
       try { localStorage.setItem(KLIC_VRSTEV, JSON.stringify(volby)); } catch { /* platí do zavření */ }
       prekresli();
@@ -335,7 +337,8 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     const celaObloha = cela();
     const R = d / 2 - 2, stred = d / 2;
     const { alt, az, pole } = celaObloha ? { alt: 90, az: 180, pole: 180 } : pohled;
-    const mez = mezPole(pole);
+    // tmavost oblohy a svítící Měsíc ubírají slabé hvězdy a objekty, jak to venku opravdu vypadá
+    const mez = mezOblohy(pole, volby.obloha, svitMesice(stav.polohy.moon?.alt ?? -90, stav.osvetleniMesice ?? 0));
     if (mez > 6 && !kat7) nacti7();
     const promitni = promitani({ alt, az, pole, sirka: celaObloha ? 2 * R : d });
     const obz = obzorovy(stav.misto, stav.hvezdnyCas);
@@ -385,7 +388,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     c.clip();
 
     // Mléčná dráha: stupně jasu přes sebe, každý slabě
-    if (kat && ma('mlecna')) {
+    if (kat && ma('mlecna') && volby.obloha !== 'mesto') {   // z města Mléčná dráha vidět není
       proRok(stav.rok);
       c.fillStyle = barva(s, '--t-star');
       c.globalAlpha = 0.07;
@@ -877,7 +880,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   // noční režim mění barvy v CSS, plátno je musí nakreslit znovu
   new MutationObserver(() => prekresli()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
 
-  return { kresli, naVybrane, celaObloha: cela };
+  return { kresli, naVybrane, celaObloha: cela, obloha: () => volby.obloha };
 }
 
 /** „α Sco, 0,9 mag“; hvězda bez označení jen s jasností. */

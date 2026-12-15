@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { doporucene, skore, POCET } from '../js/jadro/doporuceni.js';
+import { mezOblohy, svitMesice } from '../js/jadro/hvezdy.js';
 
 const obj = (klic, mag, velikost, alt, az = 180, druh = 'open_cluster', tezsi = false) => ({ klic, mag, velikost: [velikost], alt, az, druh, tezsi });
 const tma = { alt: -20 };
@@ -35,4 +36,16 @@ test('za světla nic, jinak nejvýš POCET nejlepších sestupně', () => {
   assert.equal(d.length, POCET);
   assert.equal(d[0].klic, 'o0');
   for (let i = 1; i < d.length; i++) assert.ok(d[i - 1].skore >= d[i].skore);
+});
+
+test('z města zbudou jen jasné cíle, mapa ubere hvězdy podle oblohy a Měsíce', () => {
+  const m81 = obj('m81', 6.9, 27, 45, 180, 'galaxy'), plejady = obj('plejady', 1.6, 110, 45);
+  assert.ok(skore(m81, null, 'mesto') < skore(m81, null, 'tmave'));
+  assert.equal(skore(plejady, null, 'mesto'), skore(plejady, null, 'tmave'));
+  assert.deepEqual(doporucene([m81, plejady], tma, null, 'mesto').map((o) => o.klic), ['plejady']);
+  assert.equal(mezOblohy(180), 4.5);
+  assert.equal(mezOblohy(180, 'mesto'), 3);
+  assert.equal(mezOblohy(10, 'mesto'), 6);
+  assert.equal(mezOblohy(10, 'predmesti', svitMesice(30, 1)), 5.5);
+  assert.equal(svitMesice(-5, 1), 0);
 });

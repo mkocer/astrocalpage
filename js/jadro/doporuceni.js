@@ -1,6 +1,7 @@
 // Doporučené cíle pro triedr: nejsnazší deep-sky objekty v daném okamžiku.
 
 import { odstup } from './objekty.js';
+import { OBLOHY } from './hvezdy.js';
 
 export const POCET = 6;
 export const TMA = -8;          // °, Slunce níž: obloha je dost tmavá na deep-sky triedrem
@@ -37,19 +38,19 @@ function mesicem(o, mesic) {
   return k;
 }
 
-/** Skóre 0–1 objektu s polohou {alt, az}, jasností mag, velikostí, druhem a příznakem tezsi. */
-export function skore(o, mesic) {
+/** Skóre 0–1 objektu s polohou {alt, az}, jasností mag, velikostí, druhem a příznakem tezsi; ze světlejší oblohy jsou objekty jako slabší. */
+export function skore(o, mesic, obloha = 'tmave') {
   if (o.mag === null || o.mag === undefined) return 0;
-  return jasnost(o.mag) * velikost(o.velikost) * vyska(o.alt) * (o.tezsi ? 0.5 : 1) * mesicem(o, mesic);
+  return jasnost(o.mag - (OBLOHY[obloha] ?? 0)) * velikost(o.velikost) * vyska(o.alt) * (o.tezsi ? 0.5 : 1) * mesicem(o, mesic);
 }
 
 /**
  * Nejlepší cíle z objektů nad obzorem: [{…objekt, skore}], nejlepší první.
- * slunce {alt}: za světla nic; mesic {alt, az, osvetleni} nebo null.
+ * slunce {alt}: za světla nic; mesic {alt, az, osvetleni} nebo null; obloha tmave, predmesti, mesto.
  */
-export function doporucene(objekty, slunce, mesic, pocet = POCET) {
+export function doporucene(objekty, slunce, mesic, obloha = 'tmave', pocet = POCET) {
   if (slunce.alt > TMA) return [];
-  return objekty.map((o) => ({ ...o, skore: skore(o, mesic) }))
+  return objekty.map((o) => ({ ...o, skore: skore(o, mesic, obloha) }))
     .filter((o) => o.skore > 0.15)
     .sort((a, b) => b.skore - a.skore)
     .slice(0, pocet);

@@ -48,7 +48,7 @@ export function hledac(tlacitko, stav, zvoleno, stahni, stahniSatelity) {
     const vychod = (o) => o.obzor.zmena ?? Number.MAX_VALUE;
     // deep-sky: nahoře nejsnazší cíle pro triedr (jen za tmy), ve výpisu nad obzorem se neopakují
     const tipy = !text && skupina === 'triedr'
-      ? doporucene(radky.filter((o) => o.obzor.nad), efem.poloha(misto, 'sun', cas), { ...efem.poloha(misto, 'moon', cas), osvetleni: efem.mesic(cas).osvetleni }) : [];
+      ? doporucene(radky.filter((o) => o.obzor.nad), efem.poloha(misto, 'sun', cas), { ...efem.poloha(misto, 'moon', cas), osvetleni: efem.mesic(cas).osvetleni }, nyni.obloha) : [];
     const tip = new Set(tipy.map((o) => o.klic));
     $('hledat-tipy').innerHTML = tipy.map(html).join('');
     $('hledat-tipy-cast').hidden = !tipy.length;

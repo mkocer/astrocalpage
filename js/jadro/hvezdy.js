@@ -184,7 +184,16 @@ export function promitani({ alt, az, pole, sirka }) {
 /** Poloměr tečky hvězdy v px podle rozdílu od mezní magnitudy. */
 export const polomerHvezdy = (mag, mez) => Math.min(4.5, 0.6 + 0.55 * Math.max(0, mez - mag));
 
-/** Mezní magnituda podle zorného pole (stupně přes šířku); slabší soubor jen do 7,5. */
+/** Tmavost oblohy: o kolik magnitud méně je vidět proti tmavému místu. */
+export const OBLOHY = { tmave: 0, predmesti: -1, mesto: -1.5 };
+
+/** Svit Měsíce nad obzorem ubere až 1 mag (úplněk), pod obzorem nic. */
+export const svitMesice = (alt, osvetleni) => (alt > 0 ? osvetleni : 0);
+
+/** Mezní magnituda mapy: zorné pole, tmavost oblohy a Měsíc; nikdy pod 3, ať zůstanou souhvězdí. */
+export const mezOblohy = (pole, obloha = 'tmave', svit = 0) => Math.max(3, mezPole(pole) + (OBLOHY[obloha] ?? 0) - svit);
+
+/** Mezní magnituda podle zorného pole (stupně přes šířku) pod tmavou oblohou; slabší soubor jen do 7,5. */
 export function mezPole(pole) {
   if (pole >= 150) return 4.5;
   if (pole >= 90) return 5.0;

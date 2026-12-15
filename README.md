@@ -23,7 +23,7 @@ na plochu jako aplikace.
   Měsíce a údaje tělesa, pod nimi večerní pás od poledne do poledne s barvami soumraků a s dobou, kdy jsou planety
   vidět. Tahem po pásu se mění čas.
 - **Skyview:** mapa celé oblohy, nebo výřez s obzorem dole, který se posouvá prstem a přibližuje až na hvězdy
-  do 7,5 mag pro triedr. Čáry, hranice a názvy souhvězdí, Mléčná dráha, objekty, Měsíc a planety včetně Uranu a Neptunu, kruhy zorného pole triedru (předvolby nebo vlastní pole), na telefonu natáčení podle toho, kam telefon míří, a šipka
+  do 7,5 mag pro triedr; méně z předměstí, z města a při svitu Měsíce. Čáry, hranice a názvy souhvězdí, Mléčná dráha, objekty, Měsíc a planety včetně Uranu a Neptunu, kruhy zorného pole triedru (předvolby nebo vlastní pole), na telefonu natáčení podle toho, kam telefon míří, a šipka
   k vybranému tělesu.
 - **Zblízka:** dvojím klepnutím na Venuši, Mars, Jupiter nebo Saturn se otevře planeta jako v dalekohledu:
   kotouč ve fázi, pásy Jupiteru, prstence Saturnu ve skutečném sklonu, Galileovy měsíce a pět měsíců Saturnu,
