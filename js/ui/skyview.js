@@ -20,7 +20,11 @@ const OBJEKTY_DO = 6;       // mag, slabší deep-sky objekty se na celé obloze
 const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 = celá obloha
 const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
-const TRIEDRY = [[5, '10×50'], [7, '8×42']];   // zorné pole triedru ve stupních
+// běžné triedry: zorné pole ve stupních (skutečné se mezi modely liší, proto i vlastní hodnota)
+const TRIEDRY = [['7×50', 7.1], ['8×42', 7], ['10×50', 5], ['15×70', 4.4]];
+const TRIEDRY_ZAKLAD = ['10×50', '8×42'];
+const TRIEDRU_NEJVYS = 2;   // víc kruhů se popisky překrývá
+const cisloCz = (x) => String(x).replace('.', ',');
 const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) vyvolá výzvu ke kalibraci
 const MESICE_DO = 20;       // °, od jakého zorného pole jsou vidět měsíce Jupiteru a Saturnu (jména od poloviny)
 const POLOMER_MESICE = 1737.4;   // km
@@ -122,9 +126,29 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
   try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
-  let volby = { planety: 'symboly' };   // vypnutá vrstva má false, ostatní se ukazují
+  let volby = { planety: 'symboly', triedry: TRIEDRY_ZAKLAD, vlastniPole: null };   // vypnutá vrstva má false, ostatní se ukazují
   try { volby = { ...volby, ...JSON.parse(localStorage.getItem(KLIC_VRSTEV) || '{}') }; } catch { /* bez úložiště vše */ }
   const ma = (k) => volby[k] !== false;
+  /** Kruhy triedru ve výřezu: [[popisek, pole]], od nejmenšího. */
+  const kruhyTriedru = () => volby.triedry
+    .map((k) => (k === 'vlastni' ? (volby.vlastniPole ? [`vlastní ${cisloCz(volby.vlastniPole)}°`, volby.vlastniPole] : null) : TRIEDRY.find(([n]) => n === k)))
+    .filter(Boolean).map(([n, u]) => (n.endsWith('°') ? [n, u] : [`${n} ${cisloCz(u)}°`, u])).sort((a, b) => a[1] - b[1]);
+  /** Zaškrtnutí triedru nebo zadané pole; třetí zaškrtnutý vytlačí nejstarší. */
+  function zmenTriedr(v, t) {
+    let { triedry, vlastniPole } = v;
+    if (t.id === 'triedr-pole') {
+      // zadané pole (1–15°, desetinná čárka i tečka) rovnou zapne vlastní kruh; nesmysl pole smaže
+      const u = Number(String(t.value).trim().replace(',', '.'));
+      vlastniPole = u >= 1 && u <= 15 ? Math.round(u * 10) / 10 : null;
+      t.value = vlastniPole ? cisloCz(vlastniPole) : '';
+      if (vlastniPole && !triedry.includes('vlastni')) triedry = [...triedry, 'vlastni'].slice(-TRIEDRU_NEJVYS);
+    } else {
+      const k = t.dataset.triedr;
+      triedry = t.checked ? [...triedry.filter((x) => x !== k), k].slice(-TRIEDRU_NEJVYS) : triedry.filter((x) => x !== k);
+    }
+    oknoV.querySelectorAll('[data-triedr]').forEach((i) => { i.checked = triedry.includes(i.dataset.triedr); });
+    return { ...v, triedry, vlastniPole };
+  }
 
   const oknoV = document.getElementById('okno-vrstvy');
   function otevriVrstvy() {
@@ -137,6 +161,16 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       seznam.append(l);
     }
     for (const r of oknoV.querySelectorAll('input[name=planety]')) r.checked = r.value === volby.planety;
+    const triedry = document.getElementById('vrstvy-triedr'), vlastni = triedry.querySelector('[data-triedr=vlastni]').closest('label');
+    triedry.querySelectorAll('label.preset').forEach((l) => l.remove());
+    for (const [nazev, u] of TRIEDRY) {
+      const l = document.createElement('label');
+      l.className = 'preset';
+      l.innerHTML = `<input type="checkbox" data-triedr="${nazev}"${volby.triedry.includes(nazev) ? ' checked' : ''}> ${nazev}, ${cisloCz(u)}°`;
+      vlastni.before(l);
+    }
+    triedry.querySelector('[data-triedr=vlastni]').checked = volby.triedry.includes('vlastni');
+    document.getElementById('triedr-pole').value = volby.vlastniPole ? cisloCz(volby.vlastniPole) : '';
     if (!oknoV.open) oknoV.showModal();
   }
   if (oknoV) {
@@ -145,6 +179,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       const t = e.target;
       if (t.dataset.vrstva) volby = { ...volby, [t.dataset.vrstva]: t.checked };
       else if (t.name === 'planety') volby = { ...volby, planety: t.value };
+      else if (t.dataset.triedr || t.id === 'triedr-pole') volby = zmenTriedr(volby, t);
       try { localStorage.setItem(KLIC_VRSTEV, JSON.stringify(volby)); } catch { /* platí do zavření */ }
       prekresli();
     });
@@ -606,13 +641,13 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.setLineDash([5, 4]);
       c.font = `11px ${pismo}`;
       c.textAlign = 'left';
-      TRIEDRY.forEach(([u, text], i) => {
+      kruhyTriedru().forEach(([text, u], i) => {
         const r = 2 * promitni.meritko * Math.tan(u / 4 * RAD), sm = i ? -1 : 1;   // menší kruh popsaný dole, větší nahoře
         c.beginPath();
         c.arc(stred, stred, r, 0, 2 * Math.PI);
         c.stroke();
         const x = stred + r * 0.72 + 4, y = stred + sm * (r * 0.72 + 6);
-        c.fillText(`${text} ${u}°`, x, y);
+        c.fillText(text, x, y);
         obsazeno.push([x - 2, y - 7, x + 70, y + 7]);
       });
       c.setLineDash([]);
