@@ -57,6 +57,8 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
 
 ## Přesnost a omezení
 
+- Do Slunce se nikdy nedívejte triedrem ani dalekohledem bez certifikovaného slunečního filtru před objektivem.
+  Aplikace na to jednou upozorní, když ve dne vyberete Slunce nebo cíl blízko něj.
 - Polohy Slunce, Měsíce a planet se od Skyfieldu liší do 0,6″ (planety do 1° od Slunce do 2″), časy průchodů mezními
   výškami do 0,5 s, hvězdy, deep-sky objekty a komety do 1′.
 - Zobrazené výšky nezahrnují lom světla v ovzduší, časy východu a západu ano.

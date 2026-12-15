@@ -638,15 +638,20 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     // vybrané má jméno vždy, ostatní popisky jen tam, kde se nepřekrývají
     const v = stav.polohy[stav.vybrane];
     vybranyBod = v ? zVyskyAzimutu(v.alt, v.az) : null;
-    const pv = v && v.alt >= 0 && bod(vybranyBod);
+    // ve výřezu je vidět i obloha pod obzorem: cíl tam dostane ztlumený čárkovaný kroužek, šipka jen mimo výřez
+    const pod = v && !(v.alt >= 0), pv = v && (!pod || !celaObloha) && bod(vybranyBod);
     if (pv && naMape(pv)) {
       c.strokeStyle = barva(s, '--zlato');
       c.lineWidth = 1.8;
+      if (pod) { c.globalAlpha = 0.7; c.setLineDash([4, 3]); }
       c.beginPath();
       c.arc(pv[0], pv[1], polomerVybraneho, 0, 2 * Math.PI);
       c.stroke();
-      const vpravo = pv[0] > d - 90;
-      popisky.push({ text: stav.nazvy(stav.vybrane), x: pv[0] + (vpravo ? -1 : 1) * (polomerVybraneho + 4), y: pv[1], kotva: vpravo ? 'right' : 'left', barva: '--zlato', alfa: 1, poradi: 0, tucne: true });
+      c.globalAlpha = 1;
+      c.setLineDash([]);
+      const vpravo = pv[0] > d - (pod ? 200 : 90);
+      const text = pod ? `${stav.nazvy(stav.vybrane)} · pod obzorem${stav.podObzorem ? `, ${stav.podObzorem}` : ''}` : stav.nazvy(stav.vybrane);
+      popisky.push({ text, x: pv[0] + (vpravo ? -1 : 1) * (polomerVybraneho + 4), y: pv[1], kotva: vpravo ? 'right' : 'left', barva: '--zlato', alfa: pod ? 0.85 : 1, poradi: 0, tucne: true });
       obsazeno.push([pv[0] - polomerVybraneho, pv[1] - polomerVybraneho, pv[0] + polomerVybraneho, pv[1] + polomerVybraneho]);
     } else if (v && !celaObloha) {
       sipka(c, s, promitni, vybranyBod, stred, d, stav.nazvy(stav.vybrane), pismo, obsazeno);

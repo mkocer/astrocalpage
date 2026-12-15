@@ -2,14 +2,14 @@
 
 import { ROKY, efemerida, pripravRoky, nebeskeObjekty, fazeMesice, meteorickeRoje, ulozeneKomety, stahniKomety, ulozeneSatelity, stahniSatelity, SATELITY_ZNOVU, pravidla as nactiPravidla, ulozeneMisto, ulozMisto } from '../data.js';
 import { denVecera, hodiny, mistni, naHodinach, popisDne, posunDen, posunPasma, poledne, doIso, zIso } from '../jadro/cas.js';
-import { vecer, castDne, pozorovani, prubeh, TELESA, VZDALENE } from '../jadro/vecer.js';
+import { vecer, castDne, pozorovani, prubeh, naObzoru, TELESA, VZDALENE } from '../jadro/vecer.js';
 import { smerNaObloze } from '../jadro/efemerida.js';
 import { bod, odstup, velikostText, vSouhvezdi } from '../jadro/objekty.js';
 import { rojeKDatu, rojJakoObjekt } from '../jadro/roje.js';
 import { normalizuj } from '../jadro/mista.js';
 import { kometa, kometaNoci, hledatKometu, prisluni } from '../jadro/komety.js';
 import { telesoDruzice, druziceVCase, prelety, drahaPreletu, hledatDruzici } from '../jadro/satelity.js';
-import { CASTI_DNE, shrnuti, soumraky, zbyva, dobaNad, udajeMesice, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
+import { CASTI_DNE, obzorText, shrnuti, soumraky, zbyva, dobaNad, udajeMesice, smer, stupne, azimut, magnituda, hodinovyUhel, deklinace, den, vzdalenost, vzdalenostSlunce } from '../jadro/popis.js';
 import { cifernik } from '../kresba/cifernik.js';
 import { pas } from '../kresba/pas.js';
 import { ikona, BARVY, nastavFaziMesice } from '../kresba/symboly.js';
@@ -49,6 +49,8 @@ let vpredu = 'azimut';            // která část ciferníku leží nahoře
 let objekty = [];                 // hvězdy, deep-sky objekty a souhvězdí
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
 let telesoObjektu = null;         // totéž pro výpočet polohy
+const KLIC_SLUNCE = 'astrocal-slunce-varovani';
+const BLIZKO_SLUNCE = 15;         // °, cíl tak blízko Slunce vyvolá varování
 let faze = null;                  // novy a úplňky
 let roje = [];                    // všechny meteorické roje
 let rojeNoci = [];                // radianty rojů jako objekty: aktivní této noci, ostatní s příští aktivitou
@@ -434,6 +436,7 @@ function kresliCas() {
       misto: noc.misto, hvezdnyCas: efem.hvezdnyCas(cas), rok: noc.datum.rok, polohy: { ...vzdalene, ...polohy }, vybrane, objekty: [...objekty, ...rojeNoci.filter((o) => o.aktivni || o.klic === vybrane)],
       druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, nazvy: nazev,
       druzice: naObloze, drahaDruzice: drahaVybrane(), cas, osvetleniMesice: faze.osvetleni, jasnost: (k) => efem.jasnost(k, cas),
+      podObzorem: polohy[vybrane]?.alt < 0 ? textPodObzorem() : '',
     });
   }
   sledujDruzice(polohy, naObloze);
@@ -549,6 +552,30 @@ function vyber(k) {
     kresliPas();
   }
   kresliCas();
+  varujPredSluncem();
+}
+
+/** Jednou za čas v zařízení: varování, když uživatel vybere Slunce nebo cíl blízko něj, dokud Slunce svítí. */
+function varujPredSluncem() {
+  try { if (localStorage.getItem(KLIC_SLUNCE)) return; } catch { /* bez úložiště se ukáže pokaždé */ }
+  const slunce = efem.poloha(noc.misto, 'sun', cas);
+  if (slunce.alt < pravidla.sun.rise_set) return;
+  const teleso = pravidla.names[vybrane] ? vybrane : objekt?.druzice ? null : telesoObjektu;
+  if (!teleso || odstup(slunce, efem.poloha(noc.misto, teleso, cas)) > BLIZKO_SLUNCE) return;
+  // až po případném otevření pohledu Zblízka, ať je varování navrchu
+  setTimeout(() => { if (!$('okno-slunce').open) $('okno-slunce').showModal(); });
+}
+
+/** „vychází 21:34“ pro vybraný cíl pod obzorem; výpočet se opakuje nejvýš jednou za minutu. */
+let obzorVybraneho = { klic: null, text: '' };
+function textPodObzorem() {
+  const teleso = pravidla.names[vybrane] ? vybrane : objekt?.druzice ? null : telesoObjektu;
+  const klic = `${vybrane}|${Math.floor(cas / 60)}|${misto.name}`;
+  if (obzorVybraneho.klic !== klic) {
+    const o = teleso && naObzoru(efem, pravidla, noc.misto, teleso, cas);
+    obzorVybraneho = { klic, text: o && !o.nad ? obzorText(o, misto.tz) : '' };
+  }
+  return obzorVybraneho.text;
 }
 
 const popisVSeznamu = (o) => (o.druh === 'constellation' ? o.oznaceni : [o.oznaceni[0], o.druh === 'star' ? o.souhvezdi : o.druhText, o.tezsi ? 'těžší' : '']).filter(Boolean).join(', ');
@@ -644,6 +671,8 @@ function ovladani() {
     kresliCas();
   });
   $('napoveda-otevrit').addEventListener('click', () => $('napoveda').showModal());
+  $('okno-slunce').addEventListener('close', () => { try { localStorage.setItem(KLIC_SLUNCE, '1'); } catch { /* příště znovu */ } });
+  $('slunce-rozumim').addEventListener('click', () => $('okno-slunce').close());
   $('napoveda-zavrit').addEventListener('click', () => $('napoveda').close());
 
   $('predchozi').addEventListener('click', () => naDen(noc && posunDen(noc.datum, -1)));
