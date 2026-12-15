@@ -25,7 +25,7 @@ const PRESNOST = 25;        // °, horší udávaná přesnost kompasu (Safari) 
 const MESICE_DO = 20;       // °, od jakého zorného pole jsou vidět měsíce Jupiteru a Saturnu (jména od poloviny)
 const POLOMER_MESICE = 1737.4;   // km
 const POLOMER_SLUNCE = 695700;   // km
-const NEJMENSI_KOTOUC = 4;       // px; skutečný kotouč na celé obloze má ~1,5 px a mezi hvězdami by se ztratil
+const NEJMENSI_KOTOUC = 7;       // px; větší než nejjasnější planeta (tečka do 6 px), skutečný kotouč na celé obloze má ~1,5 px
 const SRPEK = 0.2;          // nejmenší osvětlení, jak se kreslí malý Měsíc
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
 const KLIC_CAR = 'astrocal-cary-vypnute';
@@ -574,7 +574,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
         if (k === stav.vybrane) polomerVybraneho = r + 4;
       } else if (k === 'moon' && stav.osvetleniMesice !== undefined && jakoNaObloze) {
         diskMesice(c, s, p, Math.max(NEJMENSI_KOTOUC, rm), stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
-        if (k === stav.vybrane) polomerVybraneho = rm + 4;
+        if (k === stav.vybrane) polomerVybraneho = Math.max(NEJMENSI_KOTOUC, rm) + 4;
       } else if (k === 'moon' && stav.osvetleniMesice !== undefined) {   // vždy skutečná fáze a natočení, malý aspoň jako symbol
         // malý jako symbol: aspoň srpek (20 %), ať není kolem novu jen kolečko; ve skutečné velikosti skutečná fáze
         const maly = rm < 7;
