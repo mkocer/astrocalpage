@@ -277,6 +277,21 @@ dialog p { margin-top: .6rem; }
 #okno-vrstvy legend { margin-bottom: .2rem; color: var(--popis); font-size: .85rem; }
 #okno-vrstvy label { display: flex; align-items: center; gap: .6rem; min-height: 30px; }
 #okno-vrstvy input { flex: none; width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--zlato); }
+/* jas červeného režimu: filtr jen na stránce, okénka (top layer) ho nedědí; při jasu 1 žádný filtr */
+[data-rezim="cervena"] :is(header, main, #pohledy) { filter: brightness(var(--jas, 1)); }
+html:not([style*="--jas"]) :is(header, main, #pohledy) { filter: none; }
+/* vlastní zaškrtávátka a posuvník: výchozí jsou šedé a v červeném režimu by svítily jinou barvou */
+#okno-vrstvy input:is([type="checkbox"], [type="radio"]) { appearance: none; border: 2px solid var(--popis); border-radius: .25rem; background: transparent; }
+#okno-vrstvy input[type="radio"] { border-radius: 50%; }
+#okno-vrstvy input:is([type="checkbox"], [type="radio"]):checked { background: var(--zlato); border-color: var(--zlato); box-shadow: inset 0 0 0 3px var(--noc); }
+#okno-vrstvy input:focus-visible { outline: 2px solid var(--zlato); outline-offset: 2px; }
+#jas-cervene { appearance: none; background: transparent; border: 0; padding: 0; }
+#jas-cervene::-webkit-slider-runnable-track { height: 4px; background: var(--astronomicky); border-radius: 2px; }
+#jas-cervene::-moz-range-track { height: 4px; background: var(--astronomicky); border-radius: 2px; }
+#jas-cervene::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -9px; background: var(--zlato); border: 0; border-radius: 50%; }
+#jas-cervene::-moz-range-thumb { width: 22px; height: 22px; background: var(--zlato); border: 0; border-radius: 50%; }
+#okno-vrstvy label.jas { gap: .5rem; color: var(--popis); font-size: .85rem; }
+#okno-vrstvy #jas-cervene { flex: 1; width: auto; height: 30px; }
 #okno-vrstvy #triedr-pole { width: 4.5rem; height: 2rem; padding: 0 .4rem; text-align: right; }
 /* hlavička okna zůstává při rolování nahoře, ať je Zavřít vždy po ruce */
 .hlava { position: sticky; top: -.5rem; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 -1rem; padding: 0 1rem; background: var(--noc); transform: translate3d(0, 0, 0); }

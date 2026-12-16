@@ -19,6 +19,13 @@ function nastav(cervena) {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(koren).getPropertyValue('--noc').trim();
 }
 
+/** Jas červeného režimu (0,4–1,6); 1 je bez filtru. Uloží se v zařízení. */
+export function nastavJas(jas) {
+  if (jas === 1) koren.style.removeProperty('--jas'); else koren.style.setProperty('--jas', jas);
+  try { localStorage.setItem('astrocal-jas', String(jas)); } catch { /* platí do zavření stránky */ }
+}
+export const jas = () => Number(koren.style.getPropertyValue('--jas')) || 1;
+
 export function nocniRezim() {
   nastav(koren.dataset.rezim === 'cervena');
   // systém zámek při odchodu z aplikace uvolní, po návratu se obnoví

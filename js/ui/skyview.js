@@ -11,6 +11,7 @@ import { katalog, naDatum, caryZeSouboru, caryNaDatum, hraniceZeSouboru, hranice
 import { tahSymbolu, plnySymbol, BARVY } from '../kresba/symboly.js';
 import { mesicePlanety } from '../jadro/mesice.js';
 import { ZBLIZKA } from './zblizka.js';
+import { nastavJas, jas } from './rezim.js';
 
 const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
 const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso ještě vybere
@@ -127,9 +128,11 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
   let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
   try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
-  let volby = { planety: 'symboly', obloha: 'tmave', triedry: TRIEDRY_ZAKLAD, vlastniPole: null };   // vypnutá vrstva má false, ostatní se ukazují
+  let volby = { planety: 'symboly', popisky: 'bezne', obloha: 'tmave', triedry: TRIEDRY_ZAKLAD, vlastniPole: null };   // vypnutá vrstva má false, ostatní se ukazují
   try { volby = { ...volby, ...JSON.parse(localStorage.getItem(KLIC_VRSTEV) || '{}') }; } catch { /* bez úložiště vše */ }
   const ma = (k) => volby[k] !== false;
+  /** Velikost písma na mapě; větší popisky pro čtení venku a ve tmě. */
+  const pismoMapy = (px) => Math.round(px * (volby.popisky === 'vetsi' ? 1.3 : 1));
   /** Kruhy triedru ve výřezu: [[popisek, pole]], od nejmenšího. */
   const kruhyTriedru = () => volby.triedry
     .map((k) => (k === 'vlastni' ? (volby.vlastniPole ? [`vlastní ${cisloCz(volby.vlastniPole)}°`, volby.vlastniPole] : null) : TRIEDRY.find(([n]) => n === k)))
@@ -163,6 +166,8 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
     for (const r of oknoV.querySelectorAll('input[name=planety]')) r.checked = r.value === volby.planety;
     for (const r of oknoV.querySelectorAll('input[name=obloha]')) r.checked = r.value === volby.obloha;
+    for (const r of oknoV.querySelectorAll('input[name=popisky]')) r.checked = r.value === volby.popisky;
+    document.getElementById('jas-cervene').value = jas();
     const triedry = document.getElementById('vrstvy-triedr'), vlastni = triedry.querySelector('[data-triedr=vlastni]').closest('label');
     triedry.querySelectorAll('label.preset').forEach((l) => l.remove());
     for (const [nazev, u] of TRIEDRY) {
@@ -177,11 +182,15 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   }
   if (oknoV) {
     document.getElementById('zavrit-vrstvy').addEventListener('click', () => oknoV.close());
+    // jas se mění hned při tahu posuvníkem a platí pro celou stránku, ne jen pro mapu
+    oknoV.addEventListener('input', (e) => { if (e.target.id === 'jas-cervene') nastavJas(Number(e.target.value)); });
     oknoV.addEventListener('change', (e) => {
       const t = e.target;
+      if (t.id === 'jas-cervene') return;
       if (t.dataset.vrstva) volby = { ...volby, [t.dataset.vrstva]: t.checked };
       else if (t.name === 'planety') volby = { ...volby, planety: t.value };
       else if (t.name === 'obloha') volby = { ...volby, obloha: t.value };
+      else if (t.name === 'popisky') volby = { ...volby, popisky: t.value };
       else if (t.dataset.triedr || t.id === 'triedr-pole') volby = zmenTriedr(volby, t);
       try { localStorage.setItem(KLIC_VRSTEV, JSON.stringify(volby)); } catch { /* platí do zavření */ }
       prekresli();
@@ -305,18 +314,13 @@ export function skyview(obal, vyber, zblizka = () => {}) {
 
   let snimek = 0;
   /** Překreslí nejvýš jednou za snímek obrazovky (tah a dva prsty posílají události častěji). */
-  /**
-   * Strana mapy v px: šířka sloupce, omezená i výškou obrazovky. Na šířku položené obrazovce (počítač) se nad lištu
-   * vejdou tlačítka pod mapou, na výšku (telefon) i časový pás s řádkem „zbývá“, ať jde čas měnit bez rolování.
-   */
+  /** Strana mapy v px: šířka sloupce, na šířku položené obrazovce (počítač) i výška, ať se tlačítka pod mapou vejdou nad lištu. */
   function velikost() {
     const sirka = Math.min(obal.clientWidth, NEJVETSI);
-    if (!sirka) return sirka;
-    const lista = document.getElementById('pohledy')?.offsetHeight ?? 0, o = obal.getBoundingClientRect();
-    const zbyva = document.querySelector('#dnes .zbyva'), naVysku = innerWidth <= innerHeight;
-    const pod = naVysku && zbyva ? zbyva.getBoundingClientRect().bottom - o.bottom : 0;
-    const volno = innerHeight - (o.top + scrollY) - (o.height - platno.getBoundingClientRect().height) - pod - lista - (naVysku ? 8 : 16);
-    return Math.max(Math.min(sirka, naVysku ? 300 : 280), Math.min(sirka, Math.floor(volno)));
+    if (!sirka || innerWidth <= innerHeight) return sirka;
+    const lista = document.getElementById('pohledy')?.offsetHeight ?? 0;
+    const volno = innerHeight - (obal.getBoundingClientRect().top + scrollY) - ovladani.offsetHeight - lista - 16;
+    return Math.max(Math.min(sirka, 280), Math.min(sirka, Math.floor(volno)));
   }
 
   function prekresli() {
@@ -651,7 +655,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.fillStyle = barva(s, '--zlato');
       c.lineWidth = 1.2;
       c.setLineDash([5, 4]);
-      c.font = `11px ${pismo}`;
+      c.font = `${pismoMapy(11)}px ${pismo}`;
       c.textAlign = 'left';
       kruhyTriedru().forEach(([text, u], i) => {
         const r = 2 * promitni.meritko * Math.tan(u / 4 * RAD), sm = i ? -1 : 1;   // menší kruh popsaný dole, větší nahoře
@@ -740,9 +744,9 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     popisky.sort((a, b) => a.poradi - b.poradi);
     for (const l of popisky) {
       if (cistota === 2 && l.poradi >= 1) continue;   // bez názvů zůstane jen vybrané a klepnutá hvězda
-      c.font = `${l.tucne ? '600 13px' : '11px'} ${pismo}`;
+      c.font = `${l.tucne ? `600 ${pismoMapy(13)}px` : `${pismoMapy(11)}px`} ${pismo}`;
       const w = c.measureText(l.text).width, x0 = l.kotva === 'left' ? l.x : l.kotva === 'right' ? l.x - w : l.x - w / 2;
-      const box = [x0 - 2, l.y - 7, x0 + w + 2, l.y + 7];
+      const vy = pismoMapy(7), box = [x0 - 2, l.y - vy, x0 + w + 2, l.y + vy];
       const venku = celaObloha ? [box[0], box[2]].some((x) => Math.hypot(x - stred, l.y - stred) > R - 2) : box[0] < 2 || box[2] > d - 2;
       if (l.poradi >= 1 && (venku || obsazeno.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3]))) continue;
       obsazeno.push(box);
@@ -753,7 +757,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
     c.globalAlpha = 1;
     c.textAlign = 'center';
-    c.font = `600 ${celaObloha ? 15 : 14}px ${pismo}`;
+    c.font = `600 ${pismoMapy(celaObloha ? 15 : 14)}px ${pismo}`;
     for (const [t, a, p] of strany) {
       c.fillStyle = barva(s, a === 180 ? '--zlato' : '--popis');
       c.fillText(t, ...p);

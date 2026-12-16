@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1D2550">
   <meta name="color-scheme" content="dark">
-  <script>try { if (localStorage.getItem('astrocal-cervena') === '1') document.documentElement.dataset.rezim = 'cervena'; } catch (e) { /* bez úložiště běžné barvy */ }</script>
+  <script>try { if (localStorage.getItem('astrocal-cervena') === '1') document.documentElement.dataset.rezim = 'cervena'; const j = Number(localStorage.getItem('astrocal-jas')); if (j && j !== 1) document.documentElement.style.setProperty('--jas', j); } catch (e) { /* bez úložiště běžné barvy */ }</script>
   <title>astro.nocta.cz – obloha dnes večer</title>
   <meta name="description" content="Kde jsou dnes večer Měsíc a planety, kdy bude tma a co je vidět.">
   <link rel="manifest" href="manifest.webmanifest">
@@ -162,6 +162,13 @@
   <dialog id="okno-vrstvy" aria-labelledby="nadpis-vrstvy">
     <div class="hlava"><h2 id="nadpis-vrstvy">Co ukazovat na mapě</h2><button type="button" id="zavrit-vrstvy">Zavřít</button></div>
     <fieldset id="vrstvy-seznam"><legend>Vrstvy</legend></fieldset>
+    <fieldset id="vrstvy-popisky"><legend>Popisky mapy</legend>
+      <label><input type="radio" name="popisky" value="bezne"> běžné</label>
+      <label><input type="radio" name="popisky" value="vetsi"> větší</label>
+    </fieldset>
+    <fieldset id="vrstvy-jas"><legend>Jas červeného nočního režimu</legend>
+      <label class="jas"><span aria-hidden="true">tlumený</span><input type="range" id="jas-cervene" min="0.4" max="1.6" step="0.1" value="1" aria-label="Jas červeného nočního režimu"><span aria-hidden="true">jasnější</span></label>
+    </fieldset>
     <fieldset id="vrstvy-obloha"><legend>Kde pozorujete (kolik hvězd je vidět)</legend>
       <label><input type="radio" name="obloha" value="tmave"> tmavé místo daleko od světel</label>
       <label><input type="radio" name="obloha" value="predmesti"> předměstí, vesnice</label>
@@ -204,7 +211,7 @@
     <p><strong>Místní hvězdný čas</strong> je rektascenze, která právě prochází poledníkem. Na hvězdné mapě podle něj najdete, co je teď nad jihem.</p>
     <p><strong>Pás</strong> vede od poledne do poledne. Barvy ukazují den, občanský, nautický a astronomický soumrak a noc, světlejší noc znamená Měsíc nad obzorem. Část dne v nastaveném čase je napsaná nad pásem vlevo na stejné barvě.</p>
     <p>Barevné čáry se značkou tělesa ukazují, kdy je planeta aspoň 10° vysoko a obloha dost tmavá, shora Merkur, Venuše, Mars, Jupiter a Saturn. Poslední čára patří vybrané hvězdě nebo objektu.</p>
-    <p><strong>Odpočet</strong> pod pásem ukazuje, kolik z nastaveného času zbývá do konce nebo začátku pozorování. Tlačítka −10 a +10 na jeho krajích posunou čas o 10 minut, přesněji než tah prstem. Na telefonu se mapa Skyview zmenší tak, aby byl pás vidět bez rolování. Pozorovat se dá, když je Slunce víc než 6° pod obzorem, tedy od konce občanského soumraku večer do jeho začátku ráno.</p>
+    <p><strong>Odpočet</strong> pod pásem ukazuje, kolik z nastaveného času zbývá do konce nebo začátku pozorování. Tlačítka −10 a +10 na jeho krajích posunou čas o 10 minut, přesněji než tah prstem. Pozorovat se dá, když je Slunce víc než 6° pod obzorem, tedy od konce občanského soumraku večer do jeho začátku ráno.</p>
     <p>Pod odpočtem jsou <strong>časy vybraného tělesa</strong>: východ, nejvyšší poloha, západ a doba nad 10°. U Slunce jsou tam i soumraky, u Měsíce jeho stáří, tedy dny od posledního novu, a nejbližší nov, první čtvrť, úplněk a poslední čtvrť. Superúplněk je úplněk, při kterém je Měsíc blíž než 360 000 km.</p>
     <p><strong>Souhvězdí</strong> se ukazuje jako jeden bod ve svém středu, ve skutečnosti zabírá velký kus oblohy. Místo jasnosti má plochu ve čtverečních stupních. Pod údaji jsou jeho hvězdy a objekty, klepnutím je vyberete.</p>
     <p><strong>Deep-sky</strong> jsou objekty vzdáleného vesmíru, tedy hvězdokupy, mlhoviny a galaxie. V seznamu je celý Messierův katalog a další jasné objekty. Ty, které triedrem vidět nejdou, jsou ztlumené s poznámkou „jen dalekohledem“ a na mapě se ukážou až při přiblížení. Hledat jde i anglicky, třeba Pleiades nebo Ring Nebula.</p>
@@ -228,7 +235,7 @@
     <p>Do Slunce se nikdy nedívejte triedrem ani dalekohledem, ani na okamžik: soustředěné světlo poškodí oko hned a natrvalo. Bezpečný je jen certifikovaný sluneční filtr nasazený před objektivem. Merkur, Venuši a jiné cíle blízko Slunce hledejte až po západu Slunce, nebo tak, aby Slunce bylo schované za budovou. Když ve dne vyberete Slunce nebo cíl do 15° od něj, aplikace na to jednou upozorní.</p>
 
     <h2>Noční režim</h2>
-    <p>Zapnete ho půleným kolečkem vedle času. Obrazovka pak svítí jen červeně, aby si oči udržely přivyknutí na tmu. Jas telefonu si k tomu stáhněte co nejníž. V červeném režimu displej sám nezhasíná, kde to prohlížeč umí; vypněte ho tlačítkem telefonu, nebo režim vypněte. Klávesnici a kalendář kreslí telefon, ty červené nebudou.</p>
+    <p>Zapnete ho půleným kolečkem vedle času. Obrazovka pak svítí jen červeně, aby si oči udržely přivyknutí na tmu. Jas telefonu si k tomu stáhněte co nejníž. V červeném režimu displej sám nezhasíná, kde to prohlížeč umí; vypněte ho tlačítkem telefonu, nebo režim vypněte. Jas červeného režimu a velikost popisků mapy nastavíte v okénku vrstev (podržení tlačítka s Velkým vozem ve Skyview): tlumenější, když je jas telefonu už na minimu a pořád oslňuje, jasnější, když jsou slabé čáry a popisky špatně vidět. Klávesnici a kalendář kreslí telefon, ty červené nebudou.</p>
 
     <h2>Ikona na ploše telefonu</h2>
     <p><strong>iPhone, Safari:</strong> klepněte na tlačítko Sdílet (čtverec se šipkou nahoru, v novějším iOS ho najdete pod třemi tečkami), vyberte <strong>Přidat na plochu</strong> a potvrďte.</p>
