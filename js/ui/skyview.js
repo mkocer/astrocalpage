@@ -43,7 +43,6 @@ const VRSTVY = [
   ['roje', 'radianty meteorických rojů'], ['druzice', 'družice'], ['mesice', 'měsíce Jupiteru a Saturnu'],
 ];
 const PLANETY_TECKOU = ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'];
-const DLOUHE = 500;   // ms podržení, které otevře okénko vrstev
 // ekliptika jako body po 2° v rovníku a ekvinokciu data (stejná soustava jako polohy objektů)
 const EKLIPTIKA = Array.from({ length: 181 }, (_, i) => {
   const l = 2 * i * RAD;
@@ -74,11 +73,11 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   ovladani.className = 'sky-ovladani';
   const celaB = tlacitko('Celá', 'Celá obloha', () => { vypniTelefon(); pohled = { ...pohled, pole: 180 }; prekresli(); });
   const vybraneB = tlacitko('◎', 'Natočit na vybrané', () => naVybrane());
-  const triedrB = tlacitko('Triedr', 'Kruhy zorného pole triedru', () => { triedr = !triedr; prekresli(); });
-  // ikony místo nápisů: klenba oblohy nad obzorem a triedr; název zůstává pro čtečku a jako bublina
+  const nastaveniB = tlacitko('Nastavení', 'Nastavení mapy', () => otevriVrstvy());
+  // ikony místo nápisů: klenba oblohy nad obzorem a šoupátka nastavení; název zůstává pro čtečku a jako bublina
   const svg = (obsah) => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${obsah}</svg>`;
   celaB.innerHTML = svg('<path d="M3 18A9 9 0 0 1 21 18M1.5 18H22.5"/><path d="M9 11.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z M15 8l.5 1.1 1.1.5-1.1.5-.5 1.1-.5-1.1-1.1-.5 1.1-.5Z" fill="currentColor" stroke-width="1"/>');
-  triedrB.innerHTML = svg('<circle cx="6.5" cy="16.5" r="4"/><circle cx="17.5" cy="16.5" r="4"/><path d="M3 15.5L5 6.5Q5.5 4.5 7.5 4.5H9V13M21 15.5L19 6.5Q18.5 4.5 16.5 4.5H15V13M9 9.5H15"/>');
+  nastaveniB.innerHTML = svg('<path d="M3 6H21M3 12H21M3 18H21" stroke-width="1.8"/><circle cx="9" cy="6" r="2.4" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2.4" fill="currentColor" stroke="none"/><circle cx="8" cy="18" r="2.4" fill="currentColor" stroke="none"/>');
   const mensiB = tlacitko('−', 'Oddálit', () => priblizit(KROK));
   const vetsiB = tlacitko('+', 'Přiblížit', () => priblizit(1 / KROK));
   const poleT = document.createElement('span');
@@ -98,13 +97,6 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     prekresli();
   });
   caryB.classList.add('cary');
-  caryB.title = `${CISTOTA[0]}; podržením další volby`;
-  // dlouhé podržení (nebo pravé tlačítko myši) otevře okénko vrstev; klepnutí, které po něm přijde, se nepočítá
-  let drzeni = null, podrzeno = false;
-  caryB.addEventListener('pointerdown', () => { podrzeno = false; clearTimeout(drzeni); drzeni = setTimeout(() => { podrzeno = true; otevriVrstvy(); }, DLOUHE); });
-  for (const u of ['pointerup', 'pointerleave', 'pointercancel']) caryB.addEventListener(u, () => clearTimeout(drzeni));
-  caryB.addEventListener('click', (e) => { if (podrzeno) { podrzeno = false; e.stopImmediatePropagation(); } }, { capture: true });
-  caryB.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(drzeni); if (!podrzeno) otevriVrstvy(); });
   const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
   const ikonaCar = (stav) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
     + (stav === 2 ? '' : `<path d="M${VUZ.map(([x, y]) => `${x} ${y}`).join('L')}" stroke-width="${stav ? 1 : 1.3}"${stav ? ' stroke-dasharray="1 2.5" opacity=".6"' : ''}/>`)
@@ -116,7 +108,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   doladitB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'
     + '<circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/></svg>';
   namiritB.hidden = !podpora;
-  ovladani.append(celaB, vybraneB, triedrB, caryB, namiritB, doladitB, poleT, mensiB, vetsiB);
+  ovladani.append(celaB, vybraneB, caryB, nastaveniB, namiritB, doladitB, poleT, mensiB, vetsiB);
   const zprava = document.createElement('p');
   zprava.className = 'sky-zprava';
   zprava.setAttribute('aria-live', 'polite');
@@ -126,9 +118,9 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
   let posledni = null, zasahy = [], vybranyBod = null;
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
-  let pohled = { alt: 90, az: 180, pole: 180 }, triedr = false, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
+  let pohled = { alt: 90, az: 180, pole: 180 }, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
   try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
-  let volby = { planety: 'symboly', popisky: 'bezne', obloha: 'tmave', triedry: TRIEDRY_ZAKLAD, vlastniPole: null };   // vypnutá vrstva má false, ostatní se ukazují
+  let volby = { planety: 'symboly', popisky: 'bezne', obloha: 'tmave', triedry: TRIEDRY_ZAKLAD, vlastniPole: null, kruhy: false };   // vypnutá vrstva má false, ostatní se ukazují
   try { volby = { ...volby, ...JSON.parse(localStorage.getItem(KLIC_VRSTEV) || '{}') }; } catch { /* bez úložiště vše */ }
   const ma = (k) => volby[k] !== false;
   /** Velikost písma na mapě; větší popisky pro čtení venku a ve tmě. */
@@ -146,12 +138,17 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       vlastniPole = u >= 1 && u <= 15 ? Math.round(u * 10) / 10 : null;
       t.value = vlastniPole ? cisloCz(vlastniPole) : '';
       if (vlastniPole && !triedry.includes('vlastni')) triedry = [...triedry, 'vlastni'].slice(-TRIEDRU_NEJVYS);
+    } else if (t.id === 'triedr-kruhy') {
+      return { ...v, kruhy: t.checked };
     } else {
       const k = t.dataset.triedr;
       triedry = t.checked ? [...triedry.filter((x) => x !== k), k].slice(-TRIEDRU_NEJVYS) : triedry.filter((x) => x !== k);
     }
     oknoV.querySelectorAll('[data-triedr]').forEach((i) => { i.checked = triedry.includes(i.dataset.triedr); });
-    return { ...v, triedry, vlastniPole };
+    // kdo vybírá triedr, chce jeho kruhy vidět
+    const kruhy = v.kruhy || (t.checked !== false && triedry.length > 0);
+    document.getElementById('triedr-kruhy').checked = kruhy;
+    return { ...v, triedry, vlastniPole, kruhy };
   }
 
   const oknoV = document.getElementById('okno-vrstvy');
@@ -178,6 +175,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
     triedry.querySelector('[data-triedr=vlastni]').checked = volby.triedry.includes('vlastni');
     document.getElementById('triedr-pole').value = volby.vlastniPole ? cisloCz(volby.vlastniPole) : '';
+    document.getElementById('triedr-kruhy').checked = volby.kruhy;
     if (!oknoV.open) oknoV.showModal();
   }
   if (oknoV) {
@@ -191,7 +189,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       else if (t.name === 'planety') volby = { ...volby, planety: t.value };
       else if (t.name === 'obloha') volby = { ...volby, obloha: t.value };
       else if (t.name === 'popisky') volby = { ...volby, popisky: t.value };
-      else if (t.dataset.triedr || t.id === 'triedr-pole') volby = zmenTriedr(volby, t);
+      else if (t.dataset.triedr || t.id === 'triedr-pole' || t.id === 'triedr-kruhy') volby = zmenTriedr(volby, t);
       try { localStorage.setItem(KLIC_VRSTEV, JSON.stringify(volby)); } catch { /* platí do zavření */ }
       prekresli();
     });
@@ -650,7 +648,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
 
     // kruhy triedru kolem středu výřezu
-    if (triedr && !celaObloha) {
+    if (volby.kruhy && !celaObloha) {
       c.strokeStyle = barva(s, '--zlato');
       c.fillStyle = barva(s, '--zlato');
       c.lineWidth = 1.2;
@@ -779,15 +777,14 @@ export function skyview(obal, vyber, zblizka = () => {}) {
 
     // ovládání a popis pro čtečku; na celé obloze tah posouvá stránku, ve výřezu mapu
     platno.style.touchAction = celaObloha ? 'pan-y' : 'none';
-    celaB.hidden = vybraneB.hidden = triedrB.hidden = celaObloha;
+    celaB.hidden = vybraneB.hidden = celaObloha;
     vybraneB.hidden ||= Boolean(telefon);
     namiritB.setAttribute('aria-pressed', Boolean(telefon));
     doladitB.hidden = !telefon || !stav.polohy[stav.vybrane] || stav.polohy[stav.vybrane].alt < 0;
-    triedrB.setAttribute('aria-pressed', triedr);
     if (ikonaCarStav !== cistota) {
       caryB.innerHTML = ikonaCar(cistota);
       caryB.setAttribute('aria-label', CISTOTA[cistota]);
-      caryB.title = `${CISTOTA[cistota]}; podržením další volby`;
+      caryB.title = CISTOTA[cistota];
       ikonaCarStav = cistota;
     }
     mensiB.disabled = celaObloha;
