@@ -148,7 +148,7 @@ svg { display: block; }
 svg text { fill: var(--svetly); font-family: inherit; }
 #cifernik, #pas-kresba { overflow: hidden; }
 #skyview { display: none; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-#skyview canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; cursor: pointer; }
+#skyview canvas { display: block; max-width: 100%; height: auto; margin: 0 auto; cursor: pointer; -webkit-touch-callout: none; }
 .sky-ovladani { display: flex; align-items: center; justify-content: center; gap: .3rem; padding: .5rem var(--okraj) 0; }
 /* jedna řada i na úzkém telefonu: tlačítka se smí trochu zúžit */
 .sky-ovladani .sipka { flex: 0 1 44px; min-width: 34px; padding: 0 .15rem; }

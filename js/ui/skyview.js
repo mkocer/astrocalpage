@@ -19,6 +19,8 @@ const DOSAH_HVEZDY = 14;    // px, totéž pro hvězdu z katalogu (je jich hust�
 const POPSANE = 1.6;        // mag, pojmenované hvězdy jasnější než tohle mají jméno, když se vejde
 const OBJEKTY_DO = 6;       // mag, slabší deep-sky objekty se na celé obloze nekreslí
 const DALEKOHLED_DO = 30;   // °, od jakého výřezu jsou vidět dvojhvězdy a objekty jen pro dalekohled
+const JAKO_TRIEDR = 15;     // °, od jakého výřezu se mapa kreslí jako v okuláru: objekty obrysem skutečné velikosti, výběr rohy
+const DRZENI = 450;         // ms podržení prstu na mapě, které dočasně schová všechno kromě hvězd
 const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 = celá obloha
 const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
@@ -124,7 +126,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
 
   let kat = null, kat7 = null, cary = null, hranice = null, mlecna = null, nacitani = null, nacitani7 = null, chybaDat = false;
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
-  let posledni = null, zasahy = [], vybranyBod = null;
+  let posledni = null, zasahy = [], vybranyBod = null, nahled = false;   // nahled: podržený prst, jen hvězdy
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
   let pohled = { alt: 90, az: 180, pole: 180 };
   try { localStorage.removeItem('astrocal-cary-vypnute'); } catch { /* dřívější filtr čar, už se nepoužívá */ }
@@ -349,6 +351,8 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     const celaObloha = cela();
     const R = d / 2 - 2, stred = d / 2;
     const { alt, az, pole } = celaObloha ? { alt: 90, az: 180, pole: 180 } : pohled;
+    // cisty: podržený prst, jen hvězdy a tělesa bez popisků; okular: přiblíženo zhruba na zorné pole triedru
+    const cisty = nahled, okular = !celaObloha && pole <= JAKO_TRIEDR;
     // tmavost oblohy a svítící Měsíc ubírají slabé hvězdy a objekty, jak to venku opravdu vypadá
     const mez = mezOblohy(pole, volby.obloha, svitMesice(stav.polohy.moon?.alt ?? -90, stav.osvetleniMesice ?? 0));
     if (mez > 6 && !kat7) nacti7();
@@ -430,7 +434,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     // kružnice výšky 30° a 60°
     c.strokeStyle = barva(s, '--radek');
     c.lineWidth = 1;
-    if (ma('kruznice')) for (const h of [30, 60]) kruznice(c, kruzniceVysky(promitni, h), stred, d);
+    if (ma('kruznice') && !cisty) for (const h of [30, 60]) kruznice(c, kruzniceVysky(promitni, h), stred, d);
 
     if (kat) {
       proRok(stav.rok);
@@ -449,12 +453,13 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.globalAlpha = 0.5;
       c.lineWidth = 0.8;
       c.beginPath();
-      if (ma('hranice')) for (const h of hraniceRoku) if (!h.c.includes(zvyraznene)) lomena(h.body);
+      if (ma('hranice') && !cisty) for (const h of hraniceRoku) if (!h.c.includes(zvyraznene)) lomena(h.body);
       c.stroke();
-      if (zvyraznene) {
+      if (zvyraznene && !cisty) {
+        // v okuláru hranice vidět není, proto při přiblížení jen slabě
         c.strokeStyle = barva(s, '--zlato');
-        c.globalAlpha = 0.75;
-        c.lineWidth = 1.2;
+        c.globalAlpha = okular ? 0.3 : 0.75;
+        c.lineWidth = okular ? 1 : 1.2;
         c.beginPath();
         for (const h of hraniceRoku) if (h.c.includes(zvyraznene)) lomena(h.body);
         c.stroke();
@@ -463,7 +468,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.globalAlpha = 1;
 
       // ekliptika jemně čárkovaně barvou Slunce; vypíná se s čarami souhvězdí
-      if (ma('ekliptika')) {
+      if (ma('ekliptika') && !cisty) {
         c.strokeStyle = barva(s, '--t-sun');
         c.globalAlpha = 0.35;
         c.lineWidth = 1;
@@ -479,7 +484,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.strokeStyle = barva(s, '--astronomicky');
       c.lineWidth = 1;
       c.beginPath();
-      if (ma('cary')) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
+      if (ma('cary') && !cisty) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
       // hvězdy od nejjasnější po mez, po skupinách barvy podle B−V; v červeném režimu jednou barvou
@@ -549,7 +554,10 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     c.textBaseline = 'middle';
     const popisky = [], obsazeno = [];
     const velke = pole <= 60;   // při přiblížení víc popisků a větší symboly objektů
-    for (const o of stav.objekty) {
+    let rozmerVybraneho = 0;    // v okuláru poloměr rohů kolem vybraného objektu podle jeho skutečné velikosti
+    /** Úhlový průměr (°) jako poloměr v px uprostřed výřezu. */
+    const naPx = (prumer) => 2 * promitni.meritko * Math.tan(prumer / 4 * RAD);
+    for (const o of cisty ? [] : stav.objekty) {
       const p = naObloze(o);
       if (!p) continue;
       const vybrany = o.klic === stav.vybrane;
@@ -567,16 +575,34 @@ export function skyview(obal, vyber, zblizka = () => {}) {
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
       } else if (vybrany || (ma('objekty') && (o.druh === 'double_star' || o.dalekohled ? velke && pole <= DALEKOHLED_DO : o.mag <= OBJEKTY_DO || velke))) {
         // dvojhvězdy a objekty jen pro dalekohled až při přiblížení, ty druhé ztlumené
-        if (o.dalekohled) c.globalAlpha = 0.55;
-        symbol(c, s, o.druh, p, velke ? 0.65 : 0.45, 1.3);
-        c.globalAlpha = 1;
-        if (velke) popisky.push({ text: o.oznaceni[0] ?? o.nazev, x: p[0] + 9, y: p[1], kotva: 'left', barva: BARVY[o.druh], alfa: 0.9, poradi: 2.5 });
+        if (okular) {
+          // jako v okuláru: bez symbolu, jen slabý obrys skutečné velikosti; vybraný dostane zlaté rohy níž
+          const ro = o.velikost?.[0] ? naPx(o.velikost[0] / 60) : 0;
+          if (vybrany) rozmerVybraneho = Math.max(ro * 1.08, 10);
+          else {
+            c.strokeStyle = barva(s, BARVY[o.druh]);
+            c.globalAlpha = o.dalekohled ? 0.25 : 0.4;
+            c.lineWidth = 1;
+            c.setLineDash([3, 3]);
+            c.beginPath();
+            c.arc(p[0], p[1], Math.max(ro, 5), 0, 2 * Math.PI);
+            c.stroke();
+            c.setLineDash([]);
+            c.globalAlpha = 1;
+            popisky.push({ text: o.oznaceni[0] ?? o.nazev, x: p[0] + Math.max(ro, 5) * 0.72 + 4, y: p[1] - Math.max(ro, 5) * 0.72, kotva: 'left', barva: BARVY[o.druh], alfa: 0.7, poradi: 2.5 });
+          }
+        } else {
+          if (o.dalekohled) c.globalAlpha = 0.55;
+          symbol(c, s, o.druh, p, velke ? 0.65 : 0.45, 1.3);
+          c.globalAlpha = 1;
+          if (velke) popisky.push({ text: o.oznaceni[0] ?? o.nazev, x: p[0] + 9, y: p[1], kotva: 'left', barva: BARVY[o.druh], alfa: 0.9, poradi: 2.5 });
+        }
         zasahy.push({ k: o.klic, x: p[0], y: p[1], vaha: 1 });
       }
     }
 
     // dráha přeletu vybrané družice: kde na ni svítí Slunce plně, ve stínu Země tečkovaně
-    const draha = !ma('druzice') ? [] : stav.drahaDruzice ?? [];
+    const draha = !ma('druzice') || cisty ? [] : stav.drahaDruzice ?? [];
     if (draha.length > 1) {
       c.strokeStyle = barva(s, '--t-satellite');
       c.lineWidth = 1.4;
@@ -617,7 +643,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       if ((druh !== k && druh !== 'comet' && druh !== 'satellite') || !naMape(p)) continue;   // objekty už jsou nakreslené
       // Měsíc při přiblížení ve skutečné velikosti a fázi, osvětlená strana ke Slunci
       const rm = k === 'moon' && stav.osvetleniMesice !== undefined && p0.km ? polomerNaMape(p0, Math.asin(POLOMER_MESICE / p0.km) / RAD) : 0;
-      const jakoNaObloze = volby.planety === 'tecky';   // Slunce a Měsíc ve skutečné úhlové velikosti i bez přiblížení
+      const jakoNaObloze = volby.planety === 'tecky' || cisty;   // Slunce a Měsíc ve skutečné úhlové velikosti i bez přiblížení
       if (k === 'sun' && jakoNaObloze && p0.km) {
         const r = Math.max(NEJMENSI_KOTOUC, polomerNaMape(p0, Math.asin(POLOMER_SLUNCE / p0.km) / RAD));
         c.fillStyle = barva(s, BARVY.sun);
@@ -633,7 +659,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
         const maly = rm < 7;
         diskMesice(c, s, p, maly ? 6 * (velke ? 1.3 : 1) : rm, maly ? Math.max(stav.osvetleniMesice, SRPEK) : stav.osvetleniMesice, smerKeSlunci(p0, stav.polohy.sun));
         if (k === stav.vybrane) polomerVybraneho = rm + 4;
-      } else if (volby.planety === 'tecky' && PLANETY_TECKOU.includes(k) && stav.jasnost) {
+      } else if (jakoNaObloze && PLANETY_TECKOU.includes(k) && stav.jasnost) {
         // tečka podle jasnosti jako hvězda, jasné planety o něco větší než nejjasnější hvězdy
         const m = stav.jasnost(k) ?? 6, r = Math.min(6, Math.max(1.4, 0.6 + 0.55 * (mez - m)));
         c.fillStyle = barva(s, BARVY[k]);
@@ -652,7 +678,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
 
     // kruhy triedru kolem středu výřezu
-    if (volby.kruhy && !celaObloha) {
+    if (volby.kruhy && !celaObloha && !cisty) {
       c.strokeStyle = barva(s, '--zlato');
       c.fillStyle = barva(s, '--zlato');
       c.lineWidth = 1.2;
@@ -664,16 +690,18 @@ export function skyview(obal, vyber, zblizka = () => {}) {
         c.beginPath();
         c.arc(stred, stred, r, 0, 2 * Math.PI);
         c.stroke();
-        const x = stred + r * 0.72 + 4, y = stred + sm * (r * 0.72 + 6);
+        // popisek u kruhu, ale vždy celý uvnitř mapy (velký kruh přesahuje okraj)
+        const w = c.measureText(text).width;
+        const x = Math.max(4, Math.min(d - w - 4, stred + r * 0.72 + 4)), y = Math.max(12, Math.min(d - 8, stred + sm * (r * 0.72 + 6)));
         c.fillText(text, x, y);
-        obsazeno.push([x - 2, y - 7, x + 70, y + 7]);
+        obsazeno.push([x - 2, y - 7, x + w + 2, y + 7]);
       });
       c.setLineDash([]);
       c.textAlign = 'center';
     }
 
     // hvězda ukázaná klepnutím: kroužek a označení s jasností, i ve stavu bez názvů
-    if (klepnuta && klepnuta.k.mag[klepnuta.i] <= mez) {
+    if (klepnuta && !cisty && klepnuta.k.mag[klepnuta.i] <= mez) {
       const { k, i } = klepnuta, xyz = k === kat ? hvezdyRoku : hvezdy7Roku;
       const p = xyz && kHvezde(k, xyz, i);
       if (p) {
@@ -693,12 +721,24 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     vybranyBod = v ? zVyskyAzimutu(v.alt, v.az) : null;
     // ve výřezu je vidět i obloha pod obzorem: cíl tam dostane ztlumený čárkovaný kroužek, šipka jen mimo výřez
     const pod = v && !(v.alt >= 0), pv = v && (!pod || !celaObloha) && bod(vybranyBod);
-    if (pv && naMape(pv)) {
+    if (cisty) {
+      // podržený prst: nic navíc, jen obloha
+    } else if (pv && naMape(pv)) {
       c.strokeStyle = barva(s, '--zlato');
       c.lineWidth = 1.8;
       if (pod) { c.globalAlpha = 0.7; c.setLineDash([4, 3]); }
       c.beginPath();
-      c.arc(pv[0], pv[1], polomerVybraneho, 0, 2 * Math.PI);
+      if (okular && !pod) {
+        // jako v okuláru: čtyři rohy kolem skutečné velikosti, uvnitř volno pro hvězdy
+        polomerVybraneho = rozmerVybraneho || Math.max(polomerVybraneho, 10);
+        const q = polomerVybraneho, l = Math.max(4, q * 0.35);
+        for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          c.moveTo(pv[0] + sx * q, pv[1] + sy * (q - l));
+          c.lineTo(pv[0] + sx * q, pv[1] + sy * q);
+          c.lineTo(pv[0] + sx * (q - l), pv[1] + sy * q);
+        }
+        c.lineWidth = 1.5;
+      } else c.arc(pv[0], pv[1], polomerVybraneho, 0, 2 * Math.PI);
       c.stroke();
       c.globalAlpha = 1;
       c.setLineDash([]);
@@ -738,13 +778,13 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     for (const [t, a] of STRANY) {
       if (celaObloha && t.length > 1) continue;
       const p = bod(zVyskyAzimutu(celaObloha ? 4 : 2, a));
-      if (!p || !naMape(p) || p[0] < 8 || p[0] > d - 8 || p[1] < 8 || p[1] > d - 8) continue;
+      if (cisty || !p || !naMape(p) || p[0] < 8 || p[0] > d - 8 || p[1] < 8 || p[1] > d - 8) continue;
       strany.push([t, a, p]);
       obsazeno.push([p[0] - 10, p[1] - 10, p[0] + 10, p[1] + 10]);
     }
 
     popisky.sort((a, b) => a.poradi - b.poradi);
-    for (const l of popisky) {
+    for (const l of cisty ? [] : popisky) {
       c.font = `${l.tucne ? `600 ${pismoMapy(13)}px` : `${pismoMapy(11)}px`} ${pismo}`;
       const w = c.measureText(l.text).width, x0 = l.kotva === 'left' ? l.x : l.kotva === 'right' ? l.x - w : l.x - w / 2;
       const vy = pismoMapy(7), box = [x0 - 2, l.y - vy, x0 + w + 2, l.y + vy];
@@ -822,9 +862,15 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   // tah posouvá výřez, dva prsty přibližují; na celé obloze tah posouvá stránku
   const prsty = new Map();
   let zacatek = null, potahnuto = false;
+  // podržení prstu na místě dočasně schová všechno kromě hvězd a těles, jako pohled do okuláru bez kresby
+  let casovacNahledu = null;
+  const zrusDrzeni = () => { clearTimeout(casovacNahledu); casovacNahledu = null; };
+  platno.addEventListener('contextmenu', (e) => e.preventDefault());   // dlouhý stisk na Androidu nemá otevřít nabídku
   platno.addEventListener('pointerdown', (e) => {
     prsty.set(e.pointerId, [e.clientX, e.clientY]);
     if (prsty.size === 1) potahnuto = false;
+    zrusDrzeni();
+    if (prsty.size === 1) casovacNahledu = setTimeout(() => { nahled = true; potahnuto = true; prekresli(); }, DRZENI);
     zacatek = { pohled: { ...pohled }, prsty: new Map(prsty) };
     if (!cela() || prsty.size === 2) try { platno.setPointerCapture(e.pointerId); } catch { /* prst už zmizel */ }
   });
@@ -838,6 +884,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       const zp = zacatek.pohled.pole >= POLE[1] ? { alt: 90, az: 180, pole: 180 } : zacatek.pohled;
       pohled = { ...zp, pole: omez(zp.pole * f, POLE[0], POLE[1]) };
       potahnuto = true;
+      zrusDrzeni();
       prekresli();
       return;
     }
@@ -845,6 +892,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     const [x0, y0] = zacatek.prsty.values().next().value;
     const dx = e.clientX - x0, dy = e.clientY - y0;
     if (!potahnuto && Math.hypot(dx, dy) < POHYB) return;
+    if (!nahled) zrusDrzeni();
     potahnuto = true;
     const k = d / 2 / (2 * Math.tan(zacatek.pohled.pole / 4 * RAD));   // px na radián ve středu
     pohled = {
@@ -856,6 +904,8 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   });
   const konec = (e) => {
     prsty.delete(e.pointerId);
+    zrusDrzeni();
+    if (nahled && !prsty.size) { nahled = false; prekresli(); }   // po puštění zase všechno; klepnutí se nepočítá (potahnuto)
     // po zvednutí jednoho ze dvou prstů pokračuje tah od nové polohy
     zacatek = prsty.size ? { pohled: { ...pohled }, prsty: new Map(prsty) } : null;
   };
