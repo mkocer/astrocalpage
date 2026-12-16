@@ -185,6 +185,7 @@ export function promitani({ alt, az, pole, sirka }) {
 export const polomerHvezdy = (mag, mez) => Math.min(4.5, 0.6 + 0.55 * Math.max(0, mez - mag));
 
 /** Tmavost oblohy: o kolik magnitud méně je vidět proti tmavému místu. */
+// hrubé odhady aplikace bez zdroje měření (v nápovědě označené jako odhad)
 export const OBLOHY = { tmave: 0, predmesti: -1, mesto: -1.5 };
 
 /** Svit Měsíce nad obzorem ubere až 1 mag (úplněk), pod obzorem nic. */

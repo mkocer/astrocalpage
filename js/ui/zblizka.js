@@ -16,7 +16,7 @@ const PODIL = { venus: 0.5, mars: 0.5, jupiter: 0.42, saturn: 0.84, moon: 0.9 };
 const NEJVIC = { moon: 4 };   // největší přiblížení; mapa Měsíce víc nesnese
 
 // barvy kotoučů podle planetografické šířky (°): body [šířka, r, g, b], mezi nimi plynulý přechod.
-// Pásy Jupiteru podle obvyklých šířek (NEB, SEB se dvěma složkami, NTB, STB, polární oblasti), bez Velké rudé skvrny.
+// Pásy Jupiteru a Saturnu jsou stylizace bez zdroje měření (NEB, SEB, NTB, STB, polární oblasti), bez Velké rudé skvrny.
 const BODY = {
   jupiter: [[90, 168, 156, 142], [52, 182, 168, 150], [46, 192, 168, 140], [38, 226, 212, 188], [28, 196, 166, 132], [21, 233, 221, 197],
     [16, 172, 122, 86], [9, 166, 116, 80], [6, 232, 218, 190], [0, 238, 226, 200], [-6, 232, 218, 190], [-9, 178, 128, 90],
@@ -84,13 +84,14 @@ function textura(planeta, hotovo) {
   obr.src = TEXTURY[planeta].src;
   return null;
 }
-// prstence Saturnu podle sondy Cassini: km od středu od–do, barva, krytí. C, B (vnitřní, střední, jádro, vnější),
-// Cassiniho dělení, A s Enckeho mezerou.
+// prstence Saturnu: hranice v km od středu podle PDS Ring-Moon Systems Node (NASA, pds-rings.seti.org/saturn/saturn_tables.html):
+// C, oblasti B1–B5, Cassiniho dělení, A s Enckeho mezerou. Barva a krytí jsou stylizace podle optické hloubky.
 const PRSTENCE = [
-  [74490, 84750, [120, 108, 86], 0.18], [84750, 91980, [136, 122, 96], 0.3],
-  [91980, 99000, [206, 190, 156], 0.75], [99000, 104500, [226, 210, 174], 0.95], [104500, 110000, [236, 222, 186], 1],
-  [110000, 117580, [222, 206, 170], 0.9], [117580, 122170, [110, 100, 82], 0.12],
-  [122170, 133410, [208, 194, 158], 0.8], [133740, 136775, [196, 182, 148], 0.65],
+  [74491, 91975, [128, 115, 90], 0.25],
+  [91975, 99000, [206, 190, 156], 0.75], [99000, 104000, [226, 210, 174], 0.9], [104000, 110000, [236, 222, 186], 1],
+  [110000, 116500, [226, 210, 174], 0.92], [116500, 117500, [214, 198, 162], 0.8],
+  [117500, 122050, [110, 100, 82], 0.12],
+  [122050, 133423, [208, 194, 158], 0.8], [133745, 136770, [196, 182, 148], 0.65],
 ];
 
 // ztmavení k okraji: Venuše skoro žádné (husté mraky), plynní obři výrazné
@@ -432,7 +433,7 @@ export function zblizka(stav) {
       h.fillRect(0, 0, d, vyska);
       const sx = d / 2, sy = vyska / 2;
       if (planeta === 'saturn') {
-        h.strokeStyle = css(PRSTENCE[4][2], 0.9);
+        h.strokeStyle = css(PRSTENCE[3][2], 0.9);
         h.lineWidth = 1.2;
         h.beginPath();
         h.ellipse(sx, sy, Math.max(3, r * k * 2.27), Math.max(0.8, r * k * 2.27 * Math.abs(Math.sin(D))), 0, 0, 2 * Math.PI);

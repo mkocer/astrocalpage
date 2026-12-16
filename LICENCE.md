@@ -61,6 +61,8 @@ Data ve složkách `data/` a `tests/data/` připravil privátní projekt astroca
   NASA Scientific Visualization Studio, z mozaiky kamery LROC WAC sondy Lunar Reconnaissance Orbiter, volné dílo.
   Upraveno: z verze 2048 × 1024 bodů výřez přivrácené strany (východní délka −112,5° až +112,5°), vyšší kontrast
   a slabší barvy.
+- **Prstence Saturnu** (`js/ui/zblizka.js`): hranice prstenců C, B (oblasti B1–B5), A, Cassiniho dělení a Enckeho mezery
+  podle [PDS Ring-Moon Systems Node](https://pds-rings.seti.org/saturn/saturn_tables.html) (NASA). Barvy jsou stylizace.
 - **Moře a krátery na Měsíci** (`js/ui/zblizka.js`): středy podle [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/)
   (IAU Working Group for Planetary System Nomenclature, USGS Astrogeology), volné dílo; české názvy astrocalpage.
 - **Místa přistání na Měsíci** (`js/ui/zblizka.js`): Apollo podle tabulky

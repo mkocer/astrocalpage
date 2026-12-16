@@ -76,8 +76,8 @@ Po prvním otevření aplikace funguje i bez připojení. Když je připravená 
   se neukazují vůbec. Jasnost družic je odhad jen u stanic.
 - Místní průběh zatmění Slunce se od Skyfieldu liší do 5 s v časech kontaktů a do 0,001 ve velikosti a zakrytí.
 - Měsíce Jupiteru a Saturnu se od JPL Horizons liší do 2″ (model platí pro roky 2025–2035), průměr, fáze a natočení
-  planet do 0,5°. Pásy Jupiteru a Saturnu jsou jen naznačené podle obvyklých
-  šířek a Velká rudá skvrna se nekreslí; Mars má mapu povrchu z mozaiky sond Viking (USGS), Měsíc z kamery LROC (NASA SVS).
+  planet do 0,5°. Pásy Jupiteru a Saturnu jsou jen stylizace bez
+  zdroje měření a Velká rudá skvrna se nekreslí; Mars má mapu povrchu z mozaiky sond Viking (USGS), Měsíc z kamery LROC (NASA SVS).
   Librace Měsíce se od Meeusova vzorce liší do 0,15°.
 
 ## Soukromí
