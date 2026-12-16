@@ -723,6 +723,9 @@ function ovladani() {
     priprav: pripravVedlejsi,
     vedle: naVedlejsi,
   });
+  // jemné nastavení času: pás má na telefonu asi 4 minuty na bod
+  $('cas-zpet').addEventListener('click', () => posunPresDen(cas - 600));
+  $('cas-dal').addEventListener('click', () => posunPresDen(cas + 600));
   p.addEventListener('keydown', (e) => {
     const kroky = { ArrowLeft: -300, ArrowDown: -300, ArrowRight: 300, ArrowUp: 300, PageDown: -3600, PageUp: 3600 };
     if (e.key in kroky) posunPresDen(cas + kroky[e.key]);

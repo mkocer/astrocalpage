@@ -305,13 +305,18 @@ export function skyview(obal, vyber, zblizka = () => {}) {
 
   let snimek = 0;
   /** Překreslí nejvýš jednou za snímek obrazovky (tah a dva prsty posílají události častěji). */
-  /** Strana mapy v px: šířka sloupce, na šířku položené obrazovce (počítač) i výška, ať se tlačítka pod mapou vejdou nad lištu. */
+  /**
+   * Strana mapy v px: šířka sloupce, omezená i výškou obrazovky. Na šířku položené obrazovce (počítač) se nad lištu
+   * vejdou tlačítka pod mapou, na výšku (telefon) i časový pás s řádkem „zbývá“, ať jde čas měnit bez rolování.
+   */
   function velikost() {
     const sirka = Math.min(obal.clientWidth, NEJVETSI);
-    if (!sirka || innerWidth <= innerHeight) return sirka;
-    const lista = document.getElementById('pohledy')?.offsetHeight ?? 0;
-    const volno = innerHeight - (obal.getBoundingClientRect().top + scrollY) - ovladani.offsetHeight - lista - 16;
-    return Math.max(Math.min(sirka, 280), Math.min(sirka, Math.floor(volno)));
+    if (!sirka) return sirka;
+    const lista = document.getElementById('pohledy')?.offsetHeight ?? 0, o = obal.getBoundingClientRect();
+    const zbyva = document.querySelector('#dnes .zbyva'), naVysku = innerWidth <= innerHeight;
+    const pod = naVysku && zbyva ? zbyva.getBoundingClientRect().bottom - o.bottom : 0;
+    const volno = innerHeight - (o.top + scrollY) - (o.height - platno.getBoundingClientRect().height) - pod - lista - (naVysku ? 8 : 16);
+    return Math.max(Math.min(sirka, naVysku ? 300 : 280), Math.min(sirka, Math.floor(volno)));
   }
 
   function prekresli() {
@@ -326,7 +331,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     if (!d) { vypniTelefon(); return; }
     if (!kat && !chybaDat) nacti();
     const dpr = devicePixelRatio || 1;
-    if (platno.width !== Math.round(d * dpr)) {
+    if (platno.width !== Math.round(d * dpr) || platno.height !== platno.width) {   // výchozí plátno je 300 × 150
       platno.width = Math.round(d * dpr);
       platno.height = Math.round(d * dpr);
       platno.style.width = `${d}px`;
