@@ -280,7 +280,6 @@ dialog p { margin-top: .6rem; }
 #okno-vrstvy fieldset { margin: .6rem 0 0; padding: 0; border: 0; }
 #okno-vrstvy legend { margin-bottom: .2rem; color: var(--popis); font-size: .85rem; }
 #okno-vrstvy label { display: flex; align-items: center; gap: .6rem; min-height: 30px; }
-#okno-vrstvy label:has(input:disabled) { opacity: .45; }
 #okno-vrstvy input { flex: none; width: 1.2rem; height: 1.2rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--zlato); }
 /* jas červeného režimu: filtr jen na stránce, okénka (top layer) ho nedědí; při jasu 1 žádný filtr */
 [data-rezim="cervena"] :is(header, main, #pohledy) { filter: brightness(var(--jas, 1)); }

@@ -34,7 +34,6 @@ const POLOMER_SLUNCE = 695700;   // km
 const NEJMENSI_KOTOUC = 7;       // px; větší než nejjasnější planeta (tečka do 6 px), skutečný kotouč na celé obloze má ~1,5 px
 const SRPEK = 0.2;          // nejmenší osvětlení, jak se kreslí malý Měsíc
 const ZAVOJ = 0.72;         // krytí země pod obzorem; obloha pod ní prosvítá zastřeně
-const KLIC_CAR = 'astrocal-cary-vypnute';
 const KLIC_VRSTEV = 'astrocal-vrstvy';
 // vrstvy mapy, které jde vypnout v okénku (dlouhé podržení tlačítka s Velkým vozem); hvězdy vypnout nejdou
 const VRSTVY = [
@@ -88,24 +87,21 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   // ikona telefonu místo textu: obrys, displej a reproduktor; barva z textu tlačítka
   namiritB.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
     + '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 5.5h3M11 18.5h2"/></svg>';
-  // Klepání na Velký vůz přepíná dokola: 0 vše, 1 bez čar souhvězdí a drah družic, 2 navíc bez názvů (kromě vybraného);
-  // ikona ukazuje stav: čáry plné, tečkované, žádné. Volba zůstane v zařízení.
-  const CISTOTA = ['Čáry a názvy: všechno', 'Čáry a názvy: bez čar', 'Čáry a názvy: bez čar a názvů'];
-  const caryB = tlacitko('Čáry', CISTOTA[0], () => nastavCistotu((cistota + 1) % 3));
-  // vrstvy, které volba čáry a názvy skrývá; v nastavení jsou ztlumené, ať je vidět, proč na mapě nejsou
-  const SKRYVA = [[], ['cary', 'ekliptika'], ['cary', 'ekliptika', 'nazvySouhvezdi', 'nazvyHvezd']];
-  function nastavCistotu(n) {
-    cistota = n;
-    try { localStorage.setItem(KLIC_CAR, cistota ? String(cistota) : ''); } catch { /* platí do zavření */ }
-    ukazCistotu();
+  // Klepání na Velký vůz přepíná dokola vrstvy souhvězdí: 0 všechno, 1 bez čar a hranic, 2 navíc bez názvů.
+  // Mění přímo zaškrtnutí v nastavení mapy, nic se nezdvojuje; ikona ukazuje stav: čáry plné, tečkované, žádné.
+  const SOUHVEZDI = ['Souhvězdí: čáry, hranice a názvy', 'Souhvězdí: jen názvy', 'Souhvězdí: bez čar, hranic a názvů'];
+  /** Přesný stav 0–2, nebo null, když je v nastavení zapnuté něco jiného (třeba jen hranice). */
+  const presnyStav = () => {
+    const [c, h, n] = [ma('cary'), ma('hranice'), ma('nazvySouhvezdi')];
+    return c && h && n ? 0 : !c && !h && n ? 1 : !c && !h && !n ? 2 : null;
+  };
+  const stavSouhvezdi = () => presnyStav() ?? 1;   // smíšený stav má ikonu s tečkovanými čarami
+  const caryB = tlacitko('Čáry', SOUHVEZDI[0], () => {
+    const ted = presnyStav(), dalsi = ted === null ? 0 : (ted + 1) % 3;   // ze smíšeného stavu zapne všechno
+    volby = { ...volby, cary: dalsi === 0, hranice: dalsi === 0, nazvySouhvezdi: dalsi !== 2 };
+    try { localStorage.setItem(KLIC_VRSTEV, JSON.stringify(volby)); } catch { /* platí do zavření */ }
     prekresli();
-  }
-  function ukazCistotu() {
-    const o = document.getElementById('okno-vrstvy');
-    if (!o) return;
-    for (const r of o.querySelectorAll('input[name=cistota]')) r.checked = Number(r.value) === cistota;
-    for (const i of o.querySelectorAll('[data-vrstva]')) i.disabled = SKRYVA[cistota].includes(i.dataset.vrstva);
-  }
+  });
   caryB.classList.add('cary');
   const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
   const ikonaCar = (stav) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
@@ -128,8 +124,8 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   let rokDat = null, hvezdyRoku = null, hvezdy7Roku = null, caryRoku = null, hraniceRoku = null, mlecnaRoku = null;
   let posledni = null, zasahy = [], vybranyBod = null;
   let klepnuta = null, hledejHvezdu = () => null;   // hvězda z katalogu ukázaná klepnutím: { k: kat nebo kat7, i }
-  let pohled = { alt: 90, az: 180, pole: 180 }, cistota = 0;   // cistota: 0 vše, 1 bez čar, 2 bez čar a názvů
-  try { cistota = Math.min(2, Number(localStorage.getItem(KLIC_CAR)) || 0); } catch { /* bez úložiště vše */ }
+  let pohled = { alt: 90, az: 180, pole: 180 };
+  try { localStorage.removeItem('astrocal-cary-vypnute'); } catch { /* dřívější filtr čar, už se nepoužívá */ }
   let volby = { planety: 'symboly', popisky: 'bezne', obloha: 'tmave', triedry: TRIEDRY_ZAKLAD, vlastniPole: null, kruhy: false };   // vypnutá vrstva má false, ostatní se ukazují
   try { volby = { ...volby, ...JSON.parse(localStorage.getItem(KLIC_VRSTEV) || '{}') }; } catch { /* bez úložiště vše */ }
   const ma = (k) => volby[k] !== false;
@@ -171,7 +167,6 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       l.innerHTML = `<input type="checkbox" data-vrstva="${k}"${ma(k) ? ' checked' : ''}> ${nazev}`;
       seznam.append(l);
     }
-    ukazCistotu();
     for (const r of oknoV.querySelectorAll('input[name=planety]')) r.checked = r.value === volby.planety;
     for (const r of oknoV.querySelectorAll('input[name=obloha]')) r.checked = r.value === volby.obloha;
     for (const r of oknoV.querySelectorAll('input[name=popisky]')) r.checked = r.value === volby.popisky;
@@ -196,7 +191,6 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     oknoV.addEventListener('change', (e) => {
       const t = e.target;
       if (t.id === 'jas-cervene') return;
-      if (t.name === 'cistota') { nastavCistotu(Number(t.value)); return; }
       if (t.dataset.vrstva) volby = { ...volby, [t.dataset.vrstva]: t.checked };
       else if (t.name === 'planety') volby = { ...volby, planety: t.value };
       else if (t.name === 'obloha') volby = { ...volby, obloha: t.value };
@@ -467,7 +461,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.globalAlpha = 1;
 
       // ekliptika jemně čárkovaně barvou Slunce; vypíná se s čarami souhvězdí
-      if (!cistota && ma('ekliptika')) {
+      if (ma('ekliptika')) {
         c.strokeStyle = barva(s, '--t-sun');
         c.globalAlpha = 0.35;
         c.lineWidth = 1;
@@ -483,7 +477,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       c.strokeStyle = barva(s, '--astronomicky');
       c.lineWidth = 1;
       c.beginPath();
-      if (!cistota && ma('cary')) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
+      if (ma('cary')) for (const lomene of Object.values(caryRoku)) for (const l of lomene) lomena(l);
       c.stroke();
 
       // hvězdy od nejjasnější po mez, po skupinách barvy podle B−V; v červeném režimu jednou barvou
@@ -580,7 +574,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     }
 
     // dráha přeletu vybrané družice: kde na ni svítí Slunce plně, ve stínu Země tečkovaně
-    const draha = cistota || !ma('druzice') ? [] : stav.drahaDruzice ?? [];
+    const draha = !ma('druzice') ? [] : stav.drahaDruzice ?? [];
     if (draha.length > 1) {
       c.strokeStyle = barva(s, '--t-satellite');
       c.lineWidth = 1.4;
@@ -749,7 +743,6 @@ export function skyview(obal, vyber, zblizka = () => {}) {
 
     popisky.sort((a, b) => a.poradi - b.poradi);
     for (const l of popisky) {
-      if (cistota === 2 && l.poradi >= 1) continue;   // bez názvů zůstane jen vybrané a klepnutá hvězda
       c.font = `${l.tucne ? `600 ${pismoMapy(13)}px` : `${pismoMapy(11)}px`} ${pismo}`;
       const w = c.measureText(l.text).width, x0 = l.kotva === 'left' ? l.x : l.kotva === 'right' ? l.x - w : l.x - w / 2;
       const vy = pismoMapy(7), box = [x0 - 2, l.y - vy, x0 + w + 2, l.y + vy];
@@ -789,11 +782,12 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     vybraneB.hidden ||= Boolean(telefon);
     namiritB.setAttribute('aria-pressed', Boolean(telefon));
     doladitB.hidden = !telefon || !stav.polohy[stav.vybrane] || stav.polohy[stav.vybrane].alt < 0;
-    if (ikonaCarStav !== cistota) {
-      caryB.innerHTML = ikonaCar(cistota);
-      caryB.setAttribute('aria-label', CISTOTA[cistota]);
-      caryB.title = CISTOTA[cistota];
-      ikonaCarStav = cistota;
+    const souhvezdi = stavSouhvezdi();
+    if (ikonaCarStav !== souhvezdi) {
+      caryB.innerHTML = ikonaCar(souhvezdi);
+      caryB.setAttribute('aria-label', SOUHVEZDI[souhvezdi]);
+      caryB.title = SOUHVEZDI[souhvezdi];
+      ikonaCarStav = souhvezdi;
     }
     mensiB.disabled = celaObloha;
     vetsiB.disabled = pohled.pole <= POLE[0];

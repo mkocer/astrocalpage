@@ -48,8 +48,8 @@ ze satellite.js. Nic neposílá, jen na klepnutí stáhne dráhy komet z Minor P
   **Teď** se vrátí k současnosti.
 - Jméno tělesa otevře seznam **Co hledat**, název místa nahoře výběr místa, půlené kolečko zapne červený režim.
 - Ve Skyview tlačítko se šoupátky otevře nastavení mapy: vrstvy, velikost popisků, jas červeného režimu,
-  tmavost oblohy, kruhy triedru a zobrazení Slunce, Měsíce a planet. Tlačítko s Velkým vozem rychle přepíná čáry
-  a názvy; jeho stav je vidět i v nastavení.
+  tmavost oblohy, kruhy triedru a zobrazení Slunce, Měsíce a planet. Tlačítko s Velkým vozem rychle přepíná
+  čáry, hranice a názvy souhvězdí.
 - U Měsíce je i jeho stáří a nejbližší nov, čtvrti a úplněk, u Slunce soumraky, u obou příští zatmění viditelné z místa.
 - Podrobná nápověda je v aplikaci pod otazníkem.
 
