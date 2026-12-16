@@ -27,7 +27,7 @@ na plochu jako aplikace.
   k vybranému tělesu.
 - **Zblízka:** dvojím klepnutím na Venuši, Mars, Jupiter, Saturn nebo Měsíc se těleso otevře jako v dalekohledu:
   kotouč ve fázi, pásy Jupiteru, prstence Saturnu ve skutečném sklonu, Galileovy měsíce a pět měsíců Saturnu,
-  Měsíc s mapou povrchu, librací, popelavým svitem a názvy moří a kráterů,
+  Měsíc s mapou povrchu, librací, popelavým svitem, názvy moří a kráterů a místy přistání,
   obraz jak na obloze nebo převrácený jako v hvězdářském dalekohledu.
 - **Noc:** časy soumraků a tabulka východů, nejvyšších poloh a západů, pod nimi shrnutí noci několika větami
   včetně aktivních meteorických rojů a zatmění viditelných z místa (u Slunce s místním průběhem).

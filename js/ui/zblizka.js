@@ -46,14 +46,25 @@ const TEXTURY = {
   mars: { src: 'textury/mars.jpg', lon0: -180, lon1: 180 },
   moon: { src: 'textury/mesic.jpg', lon0: -112.5, lon1: 112.5 },
 };
-// moře a krátery vidět triedrem: [název, šířka, východní délka (°), kráter?]
+// moře a krátery vidět triedrem: [název, šířka, východní délka (°), kráter?]; středy podle gazetteeru IAU (USGS)
 const UTVARY = [
-  ['Moře dešťů', 33, -16], ['Moře jasu', 28, 17.5], ['Moře klidu', 8.5, 31.4], ['Moře nepokojů', 17, 59],
-  ['Moře hojnosti', -7.8, 51.3], ['Moře nektaru', -15.2, 35.5], ['Oceán bouří', 18.4, -57.4], ['Moře mraků', -21.3, -16.6],
-  ['Moře vláhy', -24.4, -38.6], ['Moře chladu', 56, 1.4], ['Moře par', 13.3, 3.6],
-  ['Tycho', -43.3, -11.4, true], ['Koperník', 9.6, -20.1, true], ['Kepler', 8.1, -38, true], ['Platón', 51.6, -9.4, true],
-  ['Aristarchos', 23.7, -47.4, true], ['Grimaldi', -5.2, -68.6, true],
+  ['Moře dešťů', 34.72, -14.91], ['Moře jasu', 27.29, 18.36], ['Moře klidu', 8.35, 30.83], ['Moře nepokojů', 16.18, 59.1],
+  ['Moře hojnosti', -7.83, 53.67], ['Moře nektaru', -15.19, 34.6], ['Oceán bouří', 20.67, -56.68], ['Moře mraků', -20.59, -17.29],
+  ['Moře vláhy', -24.48, -38.57], ['Moře chladu', 57.59, -0.01], ['Moře par', 13.2, 4.09],
+  ['Tycho', -43.3, -11.22, true], ['Koperník', 9.62, -20.08, true], ['Kepler', 8.12, -38.01, true], ['Platón', 51.62, -9.38, true],
+  ['Aristarchos', 23.73, -47.49, true], ['Grimaldi', -5.38, -68.36, true],
 ];
+// místa přistání na přivrácené straně: [název, šířka, východní délka (°)]; tečky vždy, názvy od přiblížení 2×.
+// Apollo: lunární moduly podle NASA NSSDCA (Wagner a kol. 2017, snímky LRO); ostatní podle seznamu umělých objektů
+// na Měsíci v anglické Wikipedii (odkazuje na NSSDCA a zprávy agentur).
+const PRISTANI = [
+  ['Apollo 11', 0.67416, 23.47314], ['Apollo 12', -3.0128, -23.4219], ['Apollo 14', -3.64589, -17.47194], ['Apollo 15', 26.13239, 3.6333],
+  ['Apollo 16', -8.9734, 15.5011], ['Apollo 17', 20.1911, 30.7723], ['Luna 9', 7.08, -64.37], ['Luna 16', -0.68, 56.3],
+  ['Lunochod 1', 38.28, -35], ['Lunochod 2', 25.85, 30.45], ['Luna 24', 12.75, 62.2], ['Surveyor 1', -2.474, -43.339],
+  ['Čchang-e 3', 44.12, -19.51], ['Čchang-e 5', 43.0576, -51.9161], ['Čandraján-3', -69.373, 32.319], ['SLIM', -13.316, 25.251],
+  ['Blue Ghost 1', 18.5623, 61.8103],
+];
+const NAZVY_PRISTANI_OD = 2;   // přiblížení, od kterého mají místa přistání názvy
 const nactene = {};
 function textura(planeta, hotovo) {
   if (!TEXTURY[planeta]) return null;
@@ -310,13 +321,28 @@ export function zblizka(stav) {
       c.font = `11px ${getComputedStyle(document.body).fontFamily}`;
       c.lineJoin = 'round';
       const obsazenoN = [];
-      for (const [nazev, b, l, krater] of UTVARY) {
+      /** Bod povrchu na plátně, nebo null u okraje, ve stínu a mimo plátno. */
+      const naPlatne = (b, l) => {
         const B = b * RAD, L = l * RAD - stredDelka;
         const P = [Math.cos(B) * Math.cos(L), Math.cos(B) * Math.sin(L), Math.sin(B)];
-        if (skalar(P, vb) < 0.25 || skalar(P, sb) < 0.03) continue;   // u okraje nebo ve stínu
+        if (skalar(P, vb) < 0.25 || skalar(P, sb) < 0.03) return null;
         const X = P[1], Y = -Math.sin(D) * P[0] + Math.cos(D) * P[2];   // v soustavě s pólem nahoru
         const x = cx + (X * cu - (-Y) * su) * R, y = cy + (X * su + (-Y) * cu) * R;
-        if (x < 0 || x > d || y < 0 || y > d) continue;
+        return x < 0 || x > d || y < 0 || y > d ? null : [x, y];
+      };
+      // místa přistání: modré tečky, při přiblížení i s názvem (menším, aby nepřekryly moře)
+      const pristani = PRISTANI.map(([nazev, b, l]) => [nazev, naPlatne(b, l)]).filter(([, p]) => p);
+      c.fillStyle = css([110, 180, 255]);
+      c.strokeStyle = css([20, 24, 40], 0.8);
+      c.lineWidth = 1;
+      for (const [, [x, y]] of pristani) {
+        c.beginPath(); c.arc(x, y, 2.2, 0, 2 * Math.PI); c.fill(); c.stroke();
+        obsazenoN.push([x - 3, y - 3, x + 3, y + 3]);
+      }
+      for (const [nazev, b, l, krater] of UTVARY) {
+        const p = naPlatne(b, l);
+        if (!p) continue;
+        const [x, y] = p;
         const ty = krater ? y - 9 : y, w = c.measureText(nazev).width, box = [x - w / 2 - 2, ty - 7, x + w / 2 + 2, ty + 7];
         if (obsazenoN.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) continue;
         obsazenoN.push(box);
@@ -328,6 +354,26 @@ export function zblizka(stav) {
         if (krater) { c.beginPath(); c.arc(x, y, 1.8, 0, 2 * Math.PI); c.fill(); }
         c.strokeText(nazev, x, ty);
         c.fillText(nazev, x, ty);
+      }
+      if (meritko >= NAZVY_PRISTANI_OD) {
+        c.font = `10px ${getComputedStyle(document.body).fontFamily}`;
+        for (const [nazev, [x, y]] of pristani) {
+          // vpravo od tečky, jinak vlevo, nad, pod; když se nikam nevejde, zůstane jen tečka
+          const w = c.measureText(nazev).width;
+          for (const [tx, ty, kotva] of [[x + 5, y, 'left'], [x - 5, y, 'right'], [x, y - 9, 'center'], [x, y + 9, 'center']]) {
+            const x0 = kotva === 'left' ? tx : kotva === 'right' ? tx - w : tx - w / 2, box = [x0 - 1, ty - 6, x0 + w + 1, ty + 6];
+            if (box[0] < 0 || box[2] > d || obsazenoN.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) continue;
+            obsazenoN.push(box);
+            c.textAlign = kotva;
+            c.textBaseline = 'middle';
+            c.lineWidth = 3;
+            c.strokeStyle = css([20, 24, 40], 0.75);
+            c.fillStyle = css([160, 205, 255]);
+            c.strokeText(nazev, tx, ty);
+            c.fillText(nazev, tx, ty);
+            break;
+          }
+        }
       }
       c.textBaseline = 'alphabetic';
     }

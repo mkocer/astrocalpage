@@ -32,7 +32,8 @@ export const PLANETY = {
   moon: { rov: 1737.4, pol: 1737.4, pol0: [269.9949, 0.0031, 66.5392, 0.0130], rot: [38.3213, 13.17635815] },
 };
 
-// Měsíc: periodické členy pólu a rotace podle IAU (WGCCRE 2009); dávají fyzikální libraci, optická vyjde z geometrie.
+// Měsíc: periodické členy pólu a rotace podle IAU (WGCCRE 2009), shodné s jádrem NAIF pck00011.tpc (BODY301_*, BODY3_NUT_PREC_ANGLES);
+// dávají fyzikální libraci, optická vyjde z geometrie.
 // Řádek: [E0, změna za den, koeficient α0 (sin), δ0 (cos), W (sin)] ve stupních.
 const MESIC_E = [
   [125.045, -0.0529921, -3.8787, 1.5419, 3.5610], [250.089, -0.1059842, -0.1204, 0.0239, 0.1208],

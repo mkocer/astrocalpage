@@ -61,7 +61,14 @@ Data ve složkách `data/` a `tests/data/` připravil privátní projekt astroca
   NASA Scientific Visualization Studio, z mozaiky kamery LROC WAC sondy Lunar Reconnaissance Orbiter, volné dílo.
   Upraveno: z verze 2048 × 1024 bodů výřez přivrácené strany (východní délka −112,5° až +112,5°), vyšší kontrast
   a slabší barvy.
-- Pól a rotace Měsíce (`js/jadro/planety.js`) podle zprávy IAU WGCCRE (Archinal a kol. 2011).
+- **Moře a krátery na Měsíci** (`js/ui/zblizka.js`): středy podle [Gazetteer of Planetary Nomenclature](https://planetarynames.wr.usgs.gov/)
+  (IAU Working Group for Planetary System Nomenclature, USGS Astrogeology), volné dílo; české názvy astrocalpage.
+- **Místa přistání na Měsíci** (`js/ui/zblizka.js`): Apollo podle tabulky
+  [NASA NSSDCA](https://nssdc.gsfc.nasa.gov/planetary/lunar/lunar_sites.html) (Wagner a kol., Icarus 283, 2017),
+  ostatní mise podle [List of artificial objects on the Moon](https://en.wikipedia.org/wiki/List_of_artificial_objects_on_the_Moon)
+  (Wikipedie, CC BY-SA 4.0; převzaté jsou jen souřadnice, které jako fakta autorskému právu nepodléhají).
+- Pól a rotace Měsíce (`js/jadro/planety.js`) podle zprávy IAU WGCCRE (Archinal a kol. 2011), hodnoty shodné
+  s jádrem [NAIF pck00011.tpc](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc) (NASA/JPL).
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).
