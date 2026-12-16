@@ -244,6 +244,19 @@ export function smerTelefonu(alfa, beta, gama) {
  */
 export const alfaKSeveru = ({ alfa, kurz }, deklinace = 0) => (kurz != null ? 360 - kurz : alfa) - deklinace;
 
+/** Úhly střelek z natočení telefonu (°): jih na kole od vrcholu po směru hodin, nebo výška vodorovné na půlkruhu. */
+export function uhlyStrelky(alfaSever, beta, gama) {
+  const b = beta * RAD, g = gama * RAD;
+  // směr vzhůru v soustavě telefonu (x doprava, y nahoru po displeji, z z displeje ven)
+  const nahoru = [-Math.cos(b) * Math.sin(g), Math.sin(b), Math.cos(b) * Math.cos(g)];
+  if (Math.abs(nahoru[2]) > 0.75) {
+    const kurz = ((360 - alfaSever) % 360 + 360) % 360;   // kam míří horní okraj telefonu
+    return { jih: ((180 - kurz) % 360 + 360) % 360 };
+  }
+  if (Math.abs(nahoru[2]) < 0.6) return { vodorovna: Math.atan2(nahoru[0], nahoru[1]) / RAD };
+  return {};
+}
+
 /**
  * Vyhlazení směru telefonu (jednotkové vektory): malé změny, jako je chvění ruky a šum kompasu (do 1°),
  * se skoro neprojeví, velké otočení se dožene rychle. Vrátí nový jednotkový vektor.

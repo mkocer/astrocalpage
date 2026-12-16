@@ -63,13 +63,23 @@ function telesa(s, r, { polohy, vybrane, den, druhy }, uhel, meze) {
   }).join('');
 }
 
+/** Malý trojúhelník na obvodu mířící ven: kreslí se na úhlu zaklad (od vrcholu po směru hodin) a otočí o uhel;
+ * při změně čidel se mění jen otočení. */
+function znacka(s, r, uhel, zaklad, druh) {
+  if (uhel == null) return '';
+  const spicka = bod(s, r + 1, zaklad), l = bod(s, r - 11, zaklad - 3.2 * 90 / r), p = bod(s, r - 11, zaklad + 3.2 * 90 / r);
+  return `<path d="M${xy(spicka)}L${xy(l)}L${xy(p)}Z" class="strelka" data-strelka="${druh}" data-stred="${xy(s)}"`
+    + ` transform="rotate(${uhel.toFixed(1)} ${xy(s)})"/>`;
+}
+
 /**
  * vpredu: 'azimut' nebo 'vyska', která část leží nahoře celá,
  * polohy: {těleso: {alt, az}}, den: Slunce je nad obzorem a ostatní tělesa se ztlumí,
  * druhy: {klíč: symbol}, když se symbol nejmenuje jako těleso,
- * mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]]
+ * mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]],
+ * strelka: null (vypnutá) nebo {jih, vodorovna} z čidel telefonu, chybějící úhel se nekreslí
  */
-export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druhy = {}, mesic, udaje, sirka, nejvyse = Infinity }) {
+export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druhy = {}, mesic, udaje, sirka, nejvyse = Infinity, strelka = null }) {
   const r = Math.min(NEJVETSI, Math.max(100, nejvyse / 2 - OKRAJ), Math.floor((sirka - 2 * OKRAJ - POPISKY) / (2 + POSUN)));
   const x0 = (sirka + POPISKY - r * (2 + POSUN)) / 2;
   const v = [x0 + r, r + OKRAJ], a = [v[0] + POSUN * r, v[1]];
@@ -85,6 +95,8 @@ export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druh
   for (const u of [30, 60]) for (const z of [1, -1]) {
     h += text(bod(v, r + 7, z * u - 90), `${z < 0 ? '−' : ''}${u}°`, 'popis', 'end');
   }
+  // značka skutečné vodorovné: trojúhelník na obvodu vlevo, otočený o výšku vodorovné
+  h += znacka(v, r, strelka?.vodorovna, -90, 'vodorovna');
   const castVysky = (obsah) => `<g data-cast="vyska">${obsah}</g>`;
   const telesaVysky = telesa(v, r, { polohy, vybrane, den, druhy }, uhelVysky, [-176, -4]);
 
@@ -95,8 +107,12 @@ export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druh
   const pismena = r - DOVNITR - 22;
   for (const [u, t] of [[0, 'J'], [90, 'Z'], [180, 'S'], [270, 'V']]) {
     // písmeno na hraně půlkruhu by bylo vidět jen napůl
-    if (t !== 'V' || !vyskaVpredu) o += text(bod(a, pismena, u), t, u ? 'strana lem-textu' : 'strana jih lem-textu');
+    if (t !== 'V' || !vyskaVpredu) o += text(bod(a, pismena, u), t, u ? 'strana lem-textu' : `strana jih lem-textu${strelka ? ' zapnuto' : ''}`);
   }
+  // klepnutí na J zapne střelku; větší terč než samotné písmeno
+  const j = bod(a, pismena, 0);
+  o += `<circle cx="${j[0].toFixed(1)}" cy="${j[1].toFixed(1)}" r="18" class="dotyk" data-jih="1"/>`
+    + znacka(a, r, strelka?.jih, 0, 'jih');
 
   // údaje v půlce bez paprsku, Měsíc v druhé půlce na opačné straně než paprsek
   const nahore = p.az >= 90 && p.az < 270, vpravo = p.az >= 180;
@@ -105,7 +121,7 @@ export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druh
     o += text([a[0] + (i ? 1 : -1) * dx, a[1] + smerTextu * dy + (j - 0.5) * 20], t, 'udaj lem-textu');
   }));
   const m = [a[0] + (vpravo ? -1 : 1) * dx, a[1] - smerTextu * dy], rm = Math.max(16, r * 0.16);
-  o += `<g data-teleso="moon" class="teleso">${diskMesice(m[0], m[1] - 8, rm, mesic.osvetleni, mesic.natoceni)}`
+  o += `<g data-zblizka="moon" class="teleso">${diskMesice(m[0], m[1] - 8, rm, mesic.osvetleni, mesic.natoceni)}`
     + text([m[0], m[1] + rm + 3], mesic.popis, 'popis') + '</g>';
 
   const kolo = `<g data-cast="azimut">${o}${telesa(a, r, { polohy, vybrane, den, druhy }, uhelAzimutu)}</g>`;

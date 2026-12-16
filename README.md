@@ -42,6 +42,8 @@ ze satellite.js. Nic neposílá, jen na klepnutí stáhne dráhy komet z Minor P
 ## Ovládání
 
 - Klepnutí na symbol vybere těleso, dvě rychlá klepnutí dají dopředu půlkruh výšky nebo kolo azimutu.
+- Klepnutí na J zapne orientační střelky podle čidel telefonu (jih naplocho, vodorovná nastojato), klepnutí na kotouček
+  Měsíce v kole otevře Měsíc zblízka; přiblížený obraz jde posouvat tahem.
 - Tah po pásu mění čas, tlačítka −10 a +10 pod ním o 10 minut, podržení prstu na kraji pásu přejede do vedlejšího dne, klepnutí na datum otevře kalendář,
   **Teď** se vrátí k současnosti.
 - Jméno tělesa otevře seznam **Co hledat**, název místa nahoře výběr místa, půlené kolečko zapne červený režim.

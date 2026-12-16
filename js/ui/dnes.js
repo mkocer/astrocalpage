@@ -19,6 +19,7 @@ import { hledac } from './hledac.js';
 import { tahPasu } from './tah.js';
 import { skyview } from './skyview.js';
 import { zblizka, ZBLIZKA } from './zblizka.js';
+import { strelka } from './strelka.js';
 import { VERZE } from '../../version.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,6 +48,7 @@ let cas = ted(), zive = true;     // zive = čas běží podle hodin
 let vybrane = null;
 let udajeHtml = '';
 let vpredu = 'azimut';            // která část ciferníku leží nahoře
+let strelky = null;               // střelky podle čidel telefonu (strelka.js)
 let objekty = [];                 // hvězdy, deep-sky objekty a souhvězdí
 let objekt = null, objektNoc;     // ten, který je na ciferníku navíc, a jeho průběh noci
 let telesoObjektu = null;         // totéž pro výpočet polohy
@@ -312,7 +314,7 @@ function kresliUdaje(polohy) {
   if ((vybrane === 'sun' || vybrane === 'moon') && zatmeni.length) o += radek([['příští zatmění odsud', pristiZatmeni(vybrane)]]);
   if (!pravidla.names[vybrane]) o += popisObjektu(polohy);
   if (SLABE[vybrane]) o += `<p>${SLABE[vybrane]}</p>`;
-  if (ZBLIZKA.includes(vybrane)) o += `<p><button type="button" class="odkaz" data-zblizka="${vybrane}">Zblízka jako v dalekohledu</button></p>`;
+  if (ZBLIZKA.includes(vybrane) && vybrane !== 'moon') o += `<p><button type="button" class="odkaz" data-zblizka="${vybrane}">Zblízka jako v dalekohledu</button></p>`;
   // beze změny nepřekreslovat, ať tlačítka neztratí fokus a klepnutí
   if (o !== udajeHtml) { udajeHtml = o; $('udaje').innerHTML = o; }
 }
@@ -477,6 +479,7 @@ function kresliCas() {
   if (!$('cifernik').clientWidth) return;
   $('cifernik').innerHTML = cifernik({
     vpredu, polohy, vybrane, druhy: objekt ? { [objekt.klic]: objekt.druh } : {}, den: polohy.sun.alt > pravidla.sun.rise_set, sirka: $('cifernik').clientWidth, nejvyse: innerHeight - 60,
+    strelka: strelky?.uhly() ?? null,
     mesic: {
       osvetleni: faze.osvetleni,
       natoceni: smerNaObloze(polohy.moon, polohy.sun),
@@ -654,7 +657,17 @@ function ovladani() {
   // jedno klepnutí vybere těleso, dvě rychlá dají půlkruh nebo kolo dopředu;
   // událost dblclick nestačí, kresba se po prvním klepnutí vymění a na iPhonu nemusí přijít
   let minule = null;
+  // střelky podle čidel telefonu: při změně se jen otočí hotové trojúhelníky, nový nebo zmizelý překreslí ciferník
+  strelky = strelka(() => noc && { lat: noc.misto.lat, lon: noc.misto.lon, rok: noc.datum.rok }, (u) => {
+    const znacky = [...$('cifernik').querySelectorAll('[data-strelka]')];
+    if (!u || znacky.length !== ['jih', 'vodorovna'].filter((k) => u[k] != null).length
+      || znacky.some((z) => u[z.dataset.strelka] == null)) { kresliCas(); return; }
+    for (const z of znacky) z.setAttribute('transform', `rotate(${u[z.dataset.strelka].toFixed(1)} ${z.dataset.stred})`);
+  });
   $('cifernik').addEventListener('click', (e) => {
+    if (e.target.closest('[data-jih]')) { strelky.prepni().then(() => kresliCas()); return; }
+    // kotouček Měsíce uvnitř kola otevře Měsíc zblízka
+    if (e.target.closest('[data-zblizka]')) { okenko.otevri('moon'); return; }
     const c = e.target.closest('[data-cast]')?.dataset.cast, k = e.target.closest('[data-teleso]')?.dataset.teleso;
     const dvojite = c && minule?.c === c && e.timeStamp - minule.cas < DVE_KLEPNUTI
       && Math.hypot(e.clientX - minule.x, e.clientY - minule.y) < 30;

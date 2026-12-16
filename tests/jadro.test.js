@@ -742,3 +742,16 @@ test('meteorické roje: aktivní v noci, každý jednou, věta ve shrnutí', asy
   const vety = shrnuti(v, cti('data/pravidla.json').names, 'Europe/Prague', [{ ...k[0], viditelna: [[v.tma[0][0], v.tma[0][1]]] }]);
   assert.match(vety.at(-1).replace(/[\u00a0\u2060]/g, (z) => (z === '\u00a0' ? ' ' : '')), /^Meteorický roj Geminidy: maximum 14\. 12\. v 14:49, za ideálních podmínek až 150 meteorů za hodinu\. Radiant je nad 10° celou noc\.$/);
 });
+
+test('střelky v Kompasu: jih podle kurzu naplocho, vodorovná nastojato', async () => {
+  const { uhlyStrelky } = await import('../js/jadro/hvezdy.js');
+  const blizko = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180) < 0.01;
+  // naplocho, horní okraj k jihu: střelka nahoře; k východu (alfa 270): jih vpravo, 90° po směru hodin
+  assert.ok(blizko(uhlyStrelky(180, 0, 0).jih, 0));
+  assert.ok(blizko(uhlyStrelky(270, 0, 0).jih, 90));
+  assert.ok(blizko(uhlyStrelky(0, 5, -5).jih, 180));
+  // nastojato: rovně 0°, pootočený telefon posune vodorovnou o stejný úhel
+  assert.ok(Math.abs(uhlyStrelky(0, 90, 0).vodorovna) < 0.01);
+  assert.ok(Math.abs(Math.abs(uhlyStrelky(0, 80, 30).vodorovna) - Math.atan2(Math.cos(80 * Math.PI / 180) * Math.sin(30 * Math.PI / 180), Math.sin(80 * Math.PI / 180)) * 180 / Math.PI) < 0.01);
+  assert.deepEqual(uhlyStrelky(0, 45, 0), {});
+});

@@ -176,6 +176,8 @@ svg .popis { fill: var(--popis); font-size: 14px; }
 .strana { font-size: 17px; font-weight: 600; }
 .lem-textu { paint-order: stroke; stroke: var(--hlubina); stroke-width: 4px; stroke-linejoin: round; }
 svg .jih { fill: var(--zlato); font-size: 20px; }
+svg .jih.zapnuto { text-decoration: underline; }
+.strelka { fill: var(--zlato); stroke: var(--hlubina); stroke-width: 1; }
 .teleso { cursor: pointer; }
 .teleso.tlumene { opacity: .62; }
 .dotyk { fill: transparent; }

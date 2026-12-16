@@ -111,6 +111,7 @@ export function zblizka(stav) {
   const $ = (id) => document.getElementById(id);
   const okno = $('okno-zblizka'), platno = $('zblizka-platno'), prehled = $('zblizka-prehled');
   let planeta = null, posun = 0, meritko = 1, prevraceno = localStorage.getItem(KLIC) === '1', nyni = null;
+  let pan = [0, 0], polomer = 1;   // posun přiblíženého kotouče v poloměrech (při přiblížení zůstane střed na stejném místě)
   let nazvy = localStorage.getItem(KLIC_NAZVU) !== '0';
 
   // u Měsíce velké kroky po dni, ať jde vidět, jak se posouvá terminátor
@@ -123,7 +124,37 @@ export function zblizka(stav) {
     kresli();
   });
   $('zblizka-ted').addEventListener('click', () => { posun = 0; kresli(); });
-  $('zblizka-mensi').addEventListener('click', () => { meritko = Math.max(0.25, meritko / 2); kresli(); });
+  $('zblizka-mensi').addEventListener('click', () => { meritko = Math.max(0.25, meritko / 2); if (meritko <= 1) pan = [0, 0]; kresli(); });
+
+  // tah po přiblíženém obrázku posouvá kotouč; během tahu se jen posune hotový obrázek, po puštění se překreslí
+  let tah = null;
+  platno.addEventListener('pointerdown', (e) => {
+    if (meritko <= 1) return;
+    const kopie = document.createElement('canvas');
+    kopie.width = platno.width;
+    kopie.height = platno.height;
+    kopie.getContext('2d').drawImage(platno, 0, 0);
+    tah = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, kopie };
+    try { platno.setPointerCapture(e.pointerId); } catch { /* prst už zmizel */ }
+  });
+  platno.addEventListener('pointermove', (e) => {
+    if (!tah || e.pointerId !== tah.id) return;
+    tah.dx = e.clientX - tah.x;
+    tah.dy = e.clientY - tah.y;
+    const c = platno.getContext('2d'), d = platno.clientWidth;
+    c.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--hlubina').trim();
+    c.fillRect(0, 0, d, d);
+    c.drawImage(tah.kopie, tah.dx, tah.dy, d, d);
+  });
+  const pustit = (e) => {
+    if (!tah || e.pointerId !== tah.id) return;
+    const omez = (x) => Math.max(-1, Math.min(1, x));
+    pan = [omez(pan[0] + tah.dx / polomer), omez(pan[1] + tah.dy / polomer)];
+    tah = null;
+    kresli();
+  };
+  platno.addEventListener('pointerup', pustit);
+  platno.addEventListener('pointercancel', pustit);
   $('zblizka-vetsi').addEventListener('click', () => { meritko = Math.min(NEJVIC[planeta] ?? 16, meritko * 2); kresli(); });
   $('zblizka-prevratit').addEventListener('click', () => {
     prevraceno = !prevraceno;
@@ -137,6 +168,7 @@ export function zblizka(stav) {
     planeta = k;
     posun = 0;
     meritko = 1;
+    pan = [0, 0];
     nyni = stav();
     okno.showModal();
     kresli();
@@ -199,13 +231,17 @@ export function zblizka(stav) {
     c.fillStyle = hlubina;
     c.fillRect(0, 0, d, d);
     const R = r * naPx;   // rovníkový poloměr v px
+    polomer = R;
+    platno.style.touchAction = meritko > 1 ? 'none' : '';
+    platno.style.cursor = meritko > 1 ? 'grab' : '';
+    const cx = d / 2 + pan[0] * R, cy = d / 2 + pan[1] * R;   // střed kotouče na plátně
 
     // prstence v soustavě s pólem nahoru; přední půlka znovu přes planetu
     const prstence = (predni) => {
       if (planeta !== 'saturn') return;
       const sinB = Math.abs(Math.sin(D));
       c.save();
-      c.translate(d / 2, d / 2);
+      c.translate(cx, cy);
       c.rotate(uhel);
       if (predni) { c.beginPath(); c.rect(-2 * d, D > 0 ? 0 : -2 * d, 4 * d, 2 * d); c.clip(); }
       for (const [od, do_, barva, kryti] of PRSTENCE) {
@@ -222,20 +258,21 @@ export function zblizka(stav) {
 
     // kotouč bod po bodu: průsečík paprsku se zploštělým elipsoidem, barva podle šířky, osvětlení a ztmavení k okraji;
     // počítá se jen ta část kotouče, která je na plátně (přiblížený Měsíc přesahuje)
-    const Rd = R * dpr, pul = Math.ceil(Rd) + 2, S = Math.round(d * dpr), st = S / 2;
-    const x0 = Math.max(0, Math.floor(st - pul)), x1 = Math.min(S, Math.ceil(st + pul));
+    const Rd = R * dpr, pul = Math.ceil(Rd) + 2, S = Math.round(d * dpr), stx = cx * dpr, sty = cy * dpr;
+    const x0 = Math.max(0, Math.floor(stx - pul)), x1 = Math.min(S, Math.ceil(stx + pul));
+    const y0 = Math.max(0, Math.floor(sty - pul)), y1 = Math.min(S, Math.ceil(sty + pul));
     // popelavý svit: neosvětlenou část Měsíce slabě osvětluje Země, nejvíc kolem novu
     const popelavy = mesic ? 0.16 * (1 - f.osvetleni) ** 2 : 0;
-    if (pul > 1 && x1 > x0) {
+    if (pul > 1 && x1 > x0 && y1 > y0) {
       const pomocne = document.createElement('canvas');
       pomocne.width = pomocne.height = S;
-      const pc = pomocne.getContext('2d'), sirkaV = x1 - x0, obr = pc.createImageData(sirkaV, sirkaV), data = obr.data;
+      const pc = pomocne.getContext('2d'), sirkaV = x1 - x0, obr = pc.createImageData(sirkaV, y1 - y0), data = obr.data;
       const a2 = vb[0] ** 2 + vb[1] ** 2 + (vb[2] / q) ** 2, zona = ZONA[planeta], tex = textura(planeta, () => okno.open && kresli());
       const stred = stredDelka;
       const qn = Math.sqrt(1 - (1 - q * q) * Math.cos(D) ** 2);   // zdánlivé zploštění kotouče
-      for (let yy = x0; yy < x1; yy++) {
+      for (let yy = y0; yy < y1; yy++) {
         for (let xx = x0; xx < x1; xx++) {
-          const [xr, yr] = otoc([(xx + 0.5 - st) / Rd, (yy + 0.5 - st) / Rd]), X = xr, Y = -yr;
+          const [xr, yr] = otoc([(xx + 0.5 - stx) / Rd, (yy + 0.5 - sty) / Rd]), X = xr, Y = -yr;
           const okraj = (1 - Math.hypot(X, Y / qn)) * Rd;
           if (okraj <= -1) continue;
           const A = [-Math.sin(D) * Y, X, Math.cos(D) * Y];
@@ -251,17 +288,20 @@ export function zblizka(stav) {
           let barvaBodu;
           if (tex) {   // doprava je na planetě východ
             const dl = (((stred + Math.atan2(P[1], P[0])) / RAD + 540) % 360) - 180, sir = Math.atan2(P[2], Math.hypot(P[0], P[1]));
-            const tx = Math.max(0, Math.min(tex.w - 1, Math.floor((dl - tex.lon0) / (tex.lon1 - tex.lon0) * tex.w)));
-            const ty = Math.min(tex.h - 1, Math.floor((0.5 - sir / Math.PI) * tex.h)), o = 4 * (ty * tex.w + tx);
-            barvaBodu = [tex.data[o], tex.data[o + 1], tex.data[o + 2]];
+            // dvojlineárně mezi čtyřmi sousedy, ať přiblížená mapa není čtverečkovaná
+            const fx = Math.max(0, Math.min(tex.w - 1.001, (dl - tex.lon0) / (tex.lon1 - tex.lon0) * tex.w - 0.5));
+            const fy = Math.max(0, Math.min(tex.h - 1.001, (0.5 - sir / Math.PI) * tex.h - 0.5));
+            const tx = Math.floor(fx), ty = Math.floor(fy), ax = fx - tx, ay = fy - ty, o = 4 * (ty * tex.w + tx), o2 = o + 4 * tex.w;
+            barvaBodu = [0, 1, 2].map((k) => (tex.data[o + k] * (1 - ax) + tex.data[o + 4 + k] * ax) * (1 - ay)
+              + (tex.data[o2 + k] * (1 - ax) + tex.data[o2 + 4 + k] * ax) * ay);
           } else barvaBodu = zona(Math.asin(Math.max(-1, Math.min(1, n[2]))) / RAD);
           const [cr, cg, cb] = rgb(barvaBodu);
-          const k = 4 * ((yy - x0) * sirkaV + xx - x0);
+          const k = 4 * ((yy - y0) * sirkaV + xx - x0);
           data[k] = cr * jas; data[k + 1] = cg * jas; data[k + 2] = cb * jas;
           data[k + 3] = 255 * Math.min(1, Math.max(0, okraj + 1) / 1.5) * (mesic ? 1 : Math.min(1, (svit + 0.02) * 20));
         }
       }
-      pc.putImageData(obr, x0, x0);
+      pc.putImageData(obr, x0, y0);
       c.drawImage(pomocne, 0, 0, d, d);
     }
 
@@ -275,7 +315,7 @@ export function zblizka(stav) {
         const P = [Math.cos(B) * Math.cos(L), Math.cos(B) * Math.sin(L), Math.sin(B)];
         if (skalar(P, vb) < 0.25 || skalar(P, sb) < 0.03) continue;   // u okraje nebo ve stínu
         const X = P[1], Y = -Math.sin(D) * P[0] + Math.cos(D) * P[2];   // v soustavě s pólem nahoru
-        const x = d / 2 + (X * cu - (-Y) * su) * R, y = d / 2 + (X * su + (-Y) * cu) * R;
+        const x = cx + (X * cu - (-Y) * su) * R, y = cy + (X * su + (-Y) * cu) * R;
         if (x < 0 || x > d || y < 0 || y > d) continue;
         const ty = krater ? y - 9 : y, w = c.measureText(nazev).width, box = [x - w / 2 - 2, ty - 7, x + w / 2 + 2, ty + 7];
         if (obsazenoN.some((o) => box[0] < o[2] && o[0] < box[2] && box[1] < o[3] && o[1] < box[3])) continue;
@@ -307,7 +347,7 @@ export function zblizka(stav) {
     for (const m of mesice) {
       if (naKotouci(m) && m.dal) { skryte.push(m.nazev); continue; }
       if (naKotouci(m)) pred.push(m.nazev);
-      const x = d / 2 + m.xy[0] * naPx, y = d / 2 + m.xy[1] * naPx;
+      const x = cx + m.xy[0] * naPx, y = cy + m.xy[1] * naPx;
       if (x < 0 || x > d || y < 0 || y > d) continue;
       tecka(c, m, x, y);
       if (naKotouci(m)) { c.strokeStyle = hlubina; c.lineWidth = 1; c.stroke(); }
