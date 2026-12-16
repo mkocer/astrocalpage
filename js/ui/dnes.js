@@ -18,7 +18,7 @@ import { vyberMista } from './misto.js';
 import { hledac } from './hledac.js';
 import { tahPasu } from './tah.js';
 import { skyview } from './skyview.js';
-import { zblizka, ZBLIZKA } from './zblizka.js';
+import { zblizka, ZBLIZKA, malyMesic } from './zblizka.js';
 import { strelka } from './strelka.js';
 import { VERZE } from '../../version.js';
 
@@ -484,6 +484,7 @@ function kresliCas() {
       osvetleni: faze.osvetleni,
       natoceni: smerNaObloze(polohy.moon, polohy.sun),
       popis: `${Math.round(faze.osvetleni * 100)} %`,
+      obraz: (prumer) => malyMesic({ efem, misto: noc.misto, cas }, prumer, kresliCas),
     },
     udaje: [
       [`α ${hodinovyUhel(p.ra)}`, `δ ${deklinace(p.dec)}`],
@@ -689,6 +690,8 @@ function ovladani() {
   });
   addEventListener('hashchange', pohled);
   const okenko = zblizka(() => ({ efem, pravidla, misto: noc.misto, cas, tz: misto.tz, nazvy: nazev }));
+  // Měsíc v kompasu je obrázek, v červeném režimu se musí přebarvit
+  new MutationObserver(() => noc && kresliCas()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
   obloha = skyview($('skyview'), vyber, (k) => { vyber(k); okenko.otevri(k); });
   $('udaje').addEventListener('click', (e) => {
     const k = e.target.closest('[data-zblizka]')?.dataset.zblizka;

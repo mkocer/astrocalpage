@@ -19,8 +19,8 @@ na plochu jako aplikace.
 
 *Skyview a Saturn zblízka; České Budějovice 10. 1. 2027 ve 21:00.*
 
-- **Kompas:** kolo azimutu ukazuje, kterým směrem těleso hledat, půlkruh výšky, jak vysoko je. Uvnitř je fáze
-  Měsíce a údaje tělesa, pod nimi večerní pás od poledne do poledne s barvami soumraků a s dobou, kdy jsou planety
+- **Kompas:** kolo azimutu ukazuje, kterým směrem těleso hledat, půlkruh výšky, jak vysoko je. Uvnitř je Měsíc
+  s mapou povrchu ve skutečné fázi a údaje tělesa, pod nimi večerní pás od poledne do poledne s barvami soumraků a s dobou, kdy jsou planety
   vidět. Tahem po pásu se mění čas.
 - **Skyview:** mapa celé oblohy, nebo výřez s obzorem dole, který se posouvá prstem a přibližuje až na hvězdy
   do 7,5 mag pro triedr (od 15° jako v okuláru, podržením prstu bez popisků); méně z předměstí, z města a při svitu Měsíce. Čáry, hranice a názvy souhvězdí, Mléčná dráha, objekty, Měsíc a planety včetně Uranu a Neptunu, kruhy zorného pole triedru (předvolby nebo vlastní pole), na telefonu natáčení podle toho, kam telefon míří, a šipka

@@ -65,11 +65,12 @@ const PRISTANI = [
   ['Blue Ghost 1', 18.5623, 61.8103],
 ];
 const NAZVY_PRISTANI_OD = 2;   // přiblížení, od kterého mají místa přistání názvy
-const nactene = {};
+const nactene = {}, cekaji = {};
 function textura(planeta, hotovo) {
   if (!TEXTURY[planeta]) return null;
-  if (nactene[planeta] !== undefined) return nactene[planeta];
+  if (nactene[planeta] !== undefined) { if (!nactene[planeta]) cekaji[planeta]?.add(hotovo); return nactene[planeta]; }
   nactene[planeta] = null;
+  cekaji[planeta] = new Set([hotovo]);
   const obr = new Image();
   obr.onload = () => {
     const c = document.createElement('canvas');
@@ -78,7 +79,7 @@ function textura(planeta, hotovo) {
     const x = c.getContext('2d');
     x.drawImage(obr, 0, 0);
     nactene[planeta] = { ...TEXTURY[planeta], w: c.width, h: c.height, data: x.getImageData(0, 0, c.width, c.height).data };
-    hotovo();
+    for (const h of cekaji[planeta]) h();
   };
   obr.onerror = () => { delete nactene[planeta]; };
   obr.src = TEXTURY[planeta].src;
@@ -116,6 +117,108 @@ function popisek(c, text, x, y, obsazeno, sirka) {
     c.fillText(text, x0, y + dy);
     return;
   }
+}
+
+
+/** Geometrie kotouče v čase: osy obrazu (nahoru zenit), natočení pólu, směr ke Slunci. Bez dat vyhodí výjimku. */
+function geometrie(planeta, efem, misto, cas, prevraceno) {
+  const l = efem.hvezdnyCas(cas) * 15 * RAD + misto.lon;
+  const v = efem.vektor(misto, planeta, cas, Math.cos(l), Math.sin(l));
+  const slunce = efem.geocentricky('sun', cas);
+  const zenit = [Math.cos(misto.lat) * Math.cos(l), Math.cos(misto.lat) * Math.sin(l), Math.sin(misto.lat)];
+  const f = fyzika(planeta, v, slunce, cas), vzd = Math.hypot(...v), u = v.map((x) => x / vzd);
+  // osy obrazu: nahoru k zenitu, doprava (při pohledu na planetu); převrácený obraz obojí obrátí
+  const nahoru = jednotkovy(zenit.map((x, i) => x - skalar(zenit, u) * u[i])), doprava = vektorovy(u, nahoru);
+  const znam = prevraceno ? -1 : 1;
+  const naObraz = (w) => [znam * skalar(w, doprava), -znam * skalar(w, nahoru)];   // radiány na plátně (y dolů)
+  const r = f.prumer / 2 / 3600 * RAD;   // poloměr kotouče v radiánech
+
+  // natočení: pól na obraze (úhel od „nahoru“ po směru hodin), šířka středu kotouče, Slunce
+  const [px, py] = naObraz(f.pol), uhel = Math.atan2(px, -py), cu = Math.cos(uhel), su = Math.sin(uhel);
+  const otoc = ([x, y]) => [x * cu + y * su, -x * su + y * cu];   // obraz → soustava s pólem nahoru
+  const D = f.sirka * RAD, q = 1 - f.zplosteni, stredDelka = -(f.delka ?? 0) * RAD;   // východní délka středu kotouče
+  const [wx, wy] = otoc(naObraz(jednotkovy(slunce.map((x, i) => x - v[i])))), wn = Math.hypot(wx, wy) || 1;
+  const i = f.fazovyUhel * RAD, vb = [Math.cos(D), 0, Math.sin(D)], eY = [-Math.sin(D), 0, Math.cos(D)];
+  const sb = [0, 1, 2].map((k) => Math.cos(i) * vb[k] + Math.sin(i) * ((wx / wn) * (k === 1 ? 1 : 0) + (-wy / wn) * eY[k]));
+  return { v, slunce, u, vzd, f, naObraz, r, uhel, cu, su, otoc, D, q, stredDelka, vb, sb };
+}
+
+/** Barvy podle režimu; v červeném nočním režimu jen odstíny červené. */
+function barvy() {
+  const s = getComputedStyle(document.documentElement), hlubina = s.getPropertyValue('--hlubina').trim(), popis = s.getPropertyValue('--popis').trim();
+  const cervena = s.getPropertyValue('--hvezdy-barevne').trim() === '0';
+  const rgb = (b) => (cervena ? [Math.round((b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11)), Math.round((b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) * 0.19), 0] : b);
+  const css = (b, a = 1) => `rgb(${rgb(b).join(' ')} / ${a})`;
+  return { hlubina, popis, cervena, rgb, css };
+}
+
+/** Pixely kotouče do ImageData: S je strana plátna, (stx, sty) střed a Rd rovníkový poloměr v pixelech. Vrací jen výřez na plátně. */
+function kotouc(planeta, g, rgb, tex, S, stx, sty, Rd) {
+  const { f, otoc, D, q, stredDelka, vb, sb } = g, mesic = planeta === 'moon';
+  const pul = Math.ceil(Rd) + 2;
+  const x0 = Math.max(0, Math.floor(stx - pul)), x1 = Math.min(S, Math.ceil(stx + pul));
+  const y0 = Math.max(0, Math.floor(sty - pul)), y1 = Math.min(S, Math.ceil(sty + pul));
+  // popelavý svit: neosvětlenou část Měsíce slabě osvětluje Země, nejvíc kolem novu
+  const popelavy = mesic ? 0.16 * (1 - f.osvetleni) ** 2 : 0;
+  if (!(pul > 1 && x1 > x0 && y1 > y0)) return null;
+  const sirkaV = x1 - x0, obr = new ImageData(sirkaV, y1 - y0), data = obr.data;
+  const a2 = vb[0] ** 2 + vb[1] ** 2 + (vb[2] / q) ** 2, zona = ZONA[planeta];
+  const qn = Math.sqrt(1 - (1 - q * q) * Math.cos(D) ** 2);   // zdánlivé zploštění kotouče
+  for (let yy = y0; yy < y1; yy++) {
+    for (let xx = x0; xx < x1; xx++) {
+      const [xr, yr] = otoc([(xx + 0.5 - stx) / Rd, (yy + 0.5 - sty) / Rd]), X = xr, Y = -yr;
+      const okraj = (1 - Math.hypot(X, Y / qn)) * Rd;
+      if (okraj <= -1) continue;
+      const A = [-Math.sin(D) * Y, X, Math.cos(D) * Y];
+      const b = 2 * (A[0] * vb[0] + A[1] * vb[1] + A[2] * vb[2] / (q * q)), cc = A[0] ** 2 + A[1] ** 2 + (A[2] / q) ** 2 - 1;
+      const disk = Math.max(0, b * b - 4 * a2 * cc), t = (-b + Math.sqrt(disk)) / (2 * a2);
+      const P = [A[0] + t * vb[0], A[1] + t * vb[1], A[2] + t * vb[2]];
+      const n = jednotkovy([P[0], P[1], P[2] / (q * q)]);
+      const mu = Math.max(0, skalar(n, vb)), svit = skalar(n, sb);
+      if (svit <= -0.02 && !mesic) continue;
+      // Měsíc bez ztmavení k okraji (Lommelův–Seeligerův zákon): v úplňku je kotouč jasný až k okraji
+      const jas = mesic ? Math.max(popelavy, Math.min(1, svit > 0 ? 2 * svit / (svit + mu + 1e-6) : 0) ** 0.6)
+        : Math.min(1, Math.max(0, svit + 0.02) * 1.6) ** 0.5 * (1 - OKRAJ[planeta] + OKRAJ[planeta] * Math.sqrt(mu));
+      let barvaBodu;
+      if (tex) {   // doprava je na planetě východ
+        const dl = (((stredDelka + Math.atan2(P[1], P[0])) / RAD + 540) % 360) - 180, sir = Math.atan2(P[2], Math.hypot(P[0], P[1]));
+        // dvojlineárně mezi čtyřmi sousedy, ať přiblížená mapa není čtverečkovaná
+        const fx = Math.max(0, Math.min(tex.w - 1.001, (dl - tex.lon0) / (tex.lon1 - tex.lon0) * tex.w - 0.5));
+        const fy = Math.max(0, Math.min(tex.h - 1.001, (0.5 - sir / Math.PI) * tex.h - 0.5));
+        const tx = Math.floor(fx), ty = Math.floor(fy), ax = fx - tx, ay = fy - ty, o = 4 * (ty * tex.w + tx), o2 = o + 4 * tex.w;
+        barvaBodu = [0, 1, 2].map((k) => (tex.data[o + k] * (1 - ax) + tex.data[o + 4 + k] * ax) * (1 - ay)
+          + (tex.data[o2 + k] * (1 - ax) + tex.data[o2 + 4 + k] * ax) * ay);
+      } else barvaBodu = zona(Math.asin(Math.max(-1, Math.min(1, n[2]))) / RAD);
+      const [cr, cg, cb] = rgb(barvaBodu);
+      const k = 4 * ((yy - y0) * sirkaV + xx - x0);
+      data[k] = cr * jas; data[k + 1] = cg * jas; data[k + 2] = cb * jas;
+      data[k + 3] = 255 * Math.min(1, Math.max(0, okraj + 1) / 1.5) * (mesic ? 1 : Math.min(1, (svit + 0.02) * 20));
+    }
+  }
+  return { obr, x0, y0 };
+}
+
+const male = new Map();
+/**
+ * Malý Měsíc s mapou pro kompas jako data URL: stejný výpočet jako zblízka (fáze, librace, nahoře zenit),
+ * průměr v CSS pixelech. Dokud se mapa nenačte, vrátí null a po načtení zavolá hotovo().
+ */
+export function malyMesic({ efem, misto, cas }, prumer, hotovo) {
+  const tex = textura('moon', hotovo);
+  if (!tex) return null;
+  const { rgb, cervena } = barvy(), S = Math.max(8, Math.round(prumer * (devicePixelRatio || 1)));
+  const klic = `${S}|${Math.round(cas / 600)}|${cervena}|${misto.lat}|${misto.lon}`;   // za 10 minut se Měsíc viditelně nezmění
+  if (male.has(klic)) return male.get(klic);
+  let g;
+  try { g = geometrie('moon', efem, misto, cas, false); } catch { return null; }
+  const k = kotouc('moon', g, rgb, tex, S, S / 2, S / 2, S / 2 - 1);
+  if (!k) return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  c.getContext('2d').putImageData(k.obr, k.x0, k.y0);
+  if (male.size > 20) male.clear();
+  male.set(klic, c.toDataURL());
+  return male.get(klic);
 }
 
 /** Okénko nad <dialog id="okno-zblizka">; stav() vrací {efem, pravidla, misto (pozorovatel), cas, tz, nazvy}. */
@@ -200,41 +303,20 @@ export function zblizka(stav) {
     $('zblizka-vetsi').disabled = meritko >= (NEJVIC[planeta] ?? 16);
     $('zblizka-prevratit').setAttribute('aria-pressed', prevraceno);
     $('zblizka-ted').disabled = posun === 0;
-    let v, slunce, zenit;
-    try {
-      const l = efem.hvezdnyCas(cas) * 15 * RAD + misto.lon;
-      v = efem.vektor(misto, planeta, cas, Math.cos(l), Math.sin(l));
-      slunce = efem.geocentricky('sun', cas);
-      zenit = [Math.cos(misto.lat) * Math.cos(l), Math.cos(misto.lat) * Math.sin(l), Math.sin(misto.lat)];
-    } catch {
+    let g;
+    try { g = geometrie(planeta, efem, misto, cas, prevraceno); } catch {
       $('zblizka-udaje').textContent = 'Pro tento čas nejsou data. Vraťte čas zpět.';
       return;
     }
-    const f = fyzika(planeta, v, slunce, cas), vzd = Math.hypot(...v), u = v.map((x) => x / vzd);
-    // osy obrazu: nahoru k zenitu, doprava (při pohledu na planetu); převrácený obraz obojí obrátí
-    const nahoru = jednotkovy(zenit.map((x, i) => x - skalar(zenit, u) * u[i])), doprava = vektorovy(u, nahoru);
-    const znam = prevraceno ? -1 : 1;
-    const naObraz = (w) => [znam * skalar(w, doprava), -znam * skalar(w, nahoru)];   // radiány na plátně (y dolů)
+    const { v, u, vzd, f, naObraz, r, uhel, cu, su, otoc, D, q, stredDelka, vb, sb } = g;
     const mesice = mesicePlanety(planeta, cas, v).map((m) => {
       const d = Math.hypot(...m.v), smer = m.v.map((x, i) => x / d - u[i]);
       return { ...m, xy: naObraz(smer), dal: d > vzd };
     });
 
-    const s = getComputedStyle(document.documentElement), hlubina = s.getPropertyValue('--hlubina').trim(), popis = s.getPropertyValue('--popis').trim();
-    const cervena = s.getPropertyValue('--hvezdy-barevne').trim() === '0';
-    const rgb = (b) => (cervena ? [Math.round((b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11)), Math.round((b[0] * 0.3 + b[1] * 0.59 + b[2] * 0.11) * 0.19), 0] : b);
-    const css = (b, a = 1) => `rgb(${rgb(b).join(' ')} / ${a})`;
+    const { hlubina, popis, cervena, rgb, css } = barvy();
     const d = Math.min(NEJVETSI, okno.clientWidth - 32 || NEJVETSI), dpr = devicePixelRatio || 1;
-    const r = f.prumer / 2 / 3600 * RAD;   // poloměr kotouče v radiánech
     const naPx = d * PODIL[planeta] / 2 / (r * (planeta === 'saturn' ? PRSTENCE.at(-1)[1] / PLANETY.saturn.rov : 1)) * meritko;
-
-    // natočení: pól na obraze (úhel od „nahoru“ po směru hodin), šířka středu kotouče, Slunce
-    const [px, py] = naObraz(f.pol), uhel = Math.atan2(px, -py), cu = Math.cos(uhel), su = Math.sin(uhel);
-    const otoc = ([x, y]) => [x * cu + y * su, -x * su + y * cu];   // obraz → soustava s pólem nahoru
-    const D = f.sirka * RAD, q = 1 - f.zplosteni, stredDelka = -(f.delka ?? 0) * RAD;   // východní délka středu kotouče
-    const [wx, wy] = otoc(naObraz(jednotkovy(slunce.map((x, i) => x - v[i])))), wn = Math.hypot(wx, wy) || 1;
-    const i = f.fazovyUhel * RAD, vb = [Math.cos(D), 0, Math.sin(D)], eY = [-Math.sin(D), 0, Math.cos(D)];
-    const sb = [0, 1, 2].map((k) => Math.cos(i) * vb[k] + Math.sin(i) * ((wx / wn) * (k === 1 ? 1 : 0) + (-wy / wn) * eY[k]));
 
     platno.width = platno.height = Math.round(d * dpr);
     platno.style.width = platno.style.height = `${d}px`;
@@ -270,53 +352,13 @@ export function zblizka(stav) {
 
     // kotouč bod po bodu: průsečík paprsku se zploštělým elipsoidem, barva podle šířky, osvětlení a ztmavení k okraji;
     // počítá se jen ta část kotouče, která je na plátně (přiblížený Měsíc přesahuje)
-    const Rd = R * dpr, pul = Math.ceil(Rd) + 2, S = Math.round(d * dpr), stx = cx * dpr, sty = cy * dpr;
-    const x0 = Math.max(0, Math.floor(stx - pul)), x1 = Math.min(S, Math.ceil(stx + pul));
-    const y0 = Math.max(0, Math.floor(sty - pul)), y1 = Math.min(S, Math.ceil(sty + pul));
-    // popelavý svit: neosvětlenou část Měsíce slabě osvětluje Země, nejvíc kolem novu
-    const popelavy = mesic ? 0.16 * (1 - f.osvetleni) ** 2 : 0;
-    if (pul > 1 && x1 > x0 && y1 > y0) {
+    const S = Math.round(d * dpr), k = kotouc(planeta, g, rgb, textura(planeta, () => okno.open && kresli()), S, cx * dpr, cy * dpr, R * dpr);
+    if (k) {
       const pomocne = document.createElement('canvas');
       pomocne.width = pomocne.height = S;
-      const pc = pomocne.getContext('2d'), sirkaV = x1 - x0, obr = pc.createImageData(sirkaV, y1 - y0), data = obr.data;
-      const a2 = vb[0] ** 2 + vb[1] ** 2 + (vb[2] / q) ** 2, zona = ZONA[planeta], tex = textura(planeta, () => okno.open && kresli());
-      const stred = stredDelka;
-      const qn = Math.sqrt(1 - (1 - q * q) * Math.cos(D) ** 2);   // zdánlivé zploštění kotouče
-      for (let yy = y0; yy < y1; yy++) {
-        for (let xx = x0; xx < x1; xx++) {
-          const [xr, yr] = otoc([(xx + 0.5 - stx) / Rd, (yy + 0.5 - sty) / Rd]), X = xr, Y = -yr;
-          const okraj = (1 - Math.hypot(X, Y / qn)) * Rd;
-          if (okraj <= -1) continue;
-          const A = [-Math.sin(D) * Y, X, Math.cos(D) * Y];
-          const b = 2 * (A[0] * vb[0] + A[1] * vb[1] + A[2] * vb[2] / (q * q)), cc = A[0] ** 2 + A[1] ** 2 + (A[2] / q) ** 2 - 1;
-          const disk = Math.max(0, b * b - 4 * a2 * cc), t = (-b + Math.sqrt(disk)) / (2 * a2);
-          const P = [A[0] + t * vb[0], A[1] + t * vb[1], A[2] + t * vb[2]];
-          const n = jednotkovy([P[0], P[1], P[2] / (q * q)]);
-          const mu = Math.max(0, skalar(n, vb)), svit = skalar(n, sb);
-          if (svit <= -0.02 && !mesic) continue;
-          // Měsíc bez ztmavení k okraji (Lommelův–Seeligerův zákon): v úplňku je kotouč jasný až k okraji
-          const jas = mesic ? Math.max(popelavy, Math.min(1, svit > 0 ? 2 * svit / (svit + mu + 1e-6) : 0) ** 0.6)
-            : Math.min(1, Math.max(0, svit + 0.02) * 1.6) ** 0.5 * (1 - OKRAJ[planeta] + OKRAJ[planeta] * Math.sqrt(mu));
-          let barvaBodu;
-          if (tex) {   // doprava je na planetě východ
-            const dl = (((stred + Math.atan2(P[1], P[0])) / RAD + 540) % 360) - 180, sir = Math.atan2(P[2], Math.hypot(P[0], P[1]));
-            // dvojlineárně mezi čtyřmi sousedy, ať přiblížená mapa není čtverečkovaná
-            const fx = Math.max(0, Math.min(tex.w - 1.001, (dl - tex.lon0) / (tex.lon1 - tex.lon0) * tex.w - 0.5));
-            const fy = Math.max(0, Math.min(tex.h - 1.001, (0.5 - sir / Math.PI) * tex.h - 0.5));
-            const tx = Math.floor(fx), ty = Math.floor(fy), ax = fx - tx, ay = fy - ty, o = 4 * (ty * tex.w + tx), o2 = o + 4 * tex.w;
-            barvaBodu = [0, 1, 2].map((k) => (tex.data[o + k] * (1 - ax) + tex.data[o + 4 + k] * ax) * (1 - ay)
-              + (tex.data[o2 + k] * (1 - ax) + tex.data[o2 + 4 + k] * ax) * ay);
-          } else barvaBodu = zona(Math.asin(Math.max(-1, Math.min(1, n[2]))) / RAD);
-          const [cr, cg, cb] = rgb(barvaBodu);
-          const k = 4 * ((yy - y0) * sirkaV + xx - x0);
-          data[k] = cr * jas; data[k + 1] = cg * jas; data[k + 2] = cb * jas;
-          data[k + 3] = 255 * Math.min(1, Math.max(0, okraj + 1) / 1.5) * (mesic ? 1 : Math.min(1, (svit + 0.02) * 20));
-        }
-      }
-      pc.putImageData(obr, x0, y0);
+      pomocne.getContext('2d').putImageData(k.obr, k.x0, k.y0);
       c.drawImage(pomocne, 0, 0, d, d);
     }
-
     // názvy moří a kráterů na osvětlené části přivrácené strany
     if (mesic && nazvy) {
       c.font = `11px ${getComputedStyle(document.body).fontFamily}`;

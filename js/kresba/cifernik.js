@@ -76,7 +76,7 @@ function znacka(s, r, uhel, zaklad, druh) {
  * vpredu: 'azimut' nebo 'vyska', která část leží nahoře celá,
  * polohy: {těleso: {alt, az}}, den: Slunce je nad obzorem a ostatní tělesa se ztlumí,
  * druhy: {klíč: symbol}, když se symbol nejmenuje jako těleso,
- * mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]],
+ * mesic: {osvetleni, natoceni, popis, obraz?(prumer) → data URL obrázku Měsíce}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]],
  * strelka: null (vypnutá) nebo {jih, vodorovna, zrcadlo} z čidel telefonu, chybějící úhel se nekreslí
  */
 export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druhy = {}, mesic, udaje, sirka, nejvyse = Infinity, strelka = null }) {
@@ -121,7 +121,12 @@ export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druh
     o += text([a[0] + (i ? 1 : -1) * dx, a[1] + smerTextu * dy + (j - 0.5) * 20], t, 'udaj lem-textu');
   }));
   const m = [a[0] + (vpravo ? -1 : 1) * dx, a[1] - smerTextu * dy], rm = Math.max(16, r * 0.16);
-  o += `<g data-zblizka="moon" class="teleso">${diskMesice(m[0], m[1] - 8, rm, mesic.osvetleni, mesic.natoceni)}`
+  // obrázek Měsíce s mapou (když je k dispozici), jinak kreslená fáze
+  const obraz = mesic.obraz?.(2 * rm), R = rm.toFixed(1);
+  const kotouc = obraz
+    ? `<g transform="translate(${m[0].toFixed(1)},${(m[1] - 8).toFixed(1)})"><image href="${obraz}" x="-${R}" y="-${R}" width="${(2 * rm).toFixed(1)}" height="${(2 * rm).toFixed(1)}"/><circle r="${R}" class="mesic-okraj"/></g>`
+    : diskMesice(m[0], m[1] - 8, rm, mesic.osvetleni, mesic.natoceni);
+  o += `<g data-zblizka="moon" class="teleso">${kotouc}`
     + text([m[0], m[1] + rm + 3], mesic.popis, 'popis') + '</g>';
 
   const kolo = `<g data-cast="azimut">${o}${telesa(a, r, { polohy, vybrane, den, druhy }, uhelAzimutu)}</g>`;
