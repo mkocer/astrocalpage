@@ -302,13 +302,14 @@ function kresliUdaje(polohy) {
   const radek = (p) => `<dl>${p.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
   let o = radek(polozky);
   if (vybrane === 'moon' && faze) o += radek(udajeMesice(faze, noc.od, cas, misto.tz));
-  if ((vybrane === 'sun' || vybrane === 'moon') && zatmeni.length) o += radek([['příští zatmění odsud', pristiZatmeni(vybrane)]]);
   if (slunce) {
     const s = soumraky(noc, misto.tz).slice(1);
     const soumrak = (nazev, i) => `<tr><th scope="row">${nazev}</th>${s.map((x) => `<td>${x[i] ?? '–'}</td>`).join('')}</tr>`;
     o += `<table><thead><tr><th scope="col">soumrak</th>${s.map(([n]) => `<th scope="col">${n.replace(' soumrak', '')}</th>`).join('')}</tr></thead>`
       + `<tbody>${soumrak('večer', 1)}${soumrak('ráno', 2)}</tbody></table>`;
   }
+  // zatmění je vzácné, proto až za soumraky (u Slunce) a údaji o fázi (u Měsíce)
+  if ((vybrane === 'sun' || vybrane === 'moon') && zatmeni.length) o += radek([['příští zatmění odsud', pristiZatmeni(vybrane)]]);
   if (!pravidla.names[vybrane]) o += popisObjektu(polohy);
   if (SLABE[vybrane]) o += `<p>${SLABE[vybrane]}</p>`;
   if (ZBLIZKA.includes(vybrane)) o += `<p><button type="button" class="odkaz" data-zblizka="${vybrane}">Zblízka jako v dalekohledu</button></p>`;

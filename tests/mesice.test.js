@@ -48,3 +48,21 @@ test('průměr, fáze, osa a centrální poledník planet sedí s Horizons', () 
     }
   });
 });
+
+test('librace Měsíce podle IAU sedí s Meeusovou optickou librací do 0,15°', () => {
+  for (let k = 0; k < 12; k++) {
+    const cas = Date.UTC(2026, 0, 3 + k * 29, 3) / 1000, e = tabulka(cas);
+    const v = e.geocentricky('moon', cas), f = fyzika('moon', v, e.geocentricky('sun', cas), cas);
+    // Meeus, Astronomical Algorithms, kap. 53: optická librace z ekliptikálních souřadnic data
+    const T = (cas / 86400 + 2440587.5 - 2451545) / 36525, eps = (23.439291 - 0.0130042 * T) * RAD;
+    const [x, y, z] = v, ye = y * Math.cos(eps) + z * Math.sin(eps), ze = -y * Math.sin(eps) + z * Math.cos(eps);
+    const lam = Math.atan2(ye, x), bet = Math.asin(ze / Math.hypot(x, y, z));
+    const F = (93.2720950 + 483202.0175233 * T) * RAD, W = lam - (125.0445479 - 1934.1362891 * T) * RAD, I = 1.54242 * RAD;
+    const A = Math.atan2(Math.sin(W) * Math.cos(bet) * Math.cos(I) - Math.sin(bet) * Math.sin(I), Math.cos(W) * Math.cos(bet));
+    const l = (A - F) / RAD, b = Math.asin(-Math.sin(W) * Math.cos(bet) * Math.sin(I) - Math.sin(bet) * Math.cos(I)) / RAD;
+    const kde = new Date(cas * 1000).toISOString().slice(0, 10);
+    assert.ok(rozdilUhlu(-f.delka, l) < 0.15, `${kde} délka ${-f.delka} proti ${l}`);
+    assert.ok(Math.abs(f.sirka - b) < 0.15, `${kde} šířka ${f.sirka} proti ${b}`);
+    assert.ok(f.prumer > 29 * 60 && f.prumer < 34 * 60, `${kde} průměr ${f.prumer}`);
+  }
+});

@@ -9,7 +9,7 @@ Texty, grafiku a data smíte volně sdílet, upravovat i použít ve výuce, pok
 
 ## Převzatá díla a data
 
-Web nepoužívá cizí písma ani obrázky a jedinou cizí knihovnu:
+Web nepoužívá cizí písma, z cizích obrázků jen mapy povrchu Marsu a Měsíce (viz níže) a jedinou cizí knihovnu:
 
 - **satellite.js** 7.2.0 (`js/vendor/sgp4/`), výpočet drah družic modelem SGP4,
   © 2013 Shashwat Kandadai, UCSC Jack Baskin School of Engineering, a přispěvatelé, licence
@@ -57,6 +57,11 @@ Data ve složkách `data/` a `tests/data/` připravil privátní projekt astroca
 - **Mapa povrchu Marsu** (`textury/mars.jpg`): Mars Viking MDIM 2.1 Colorized Global Mosaic,
   [USGS Astrogeology Science Center](https://astrogeology.usgs.gov/search/map/mars_viking_colorized_global_mosaic_232m)
   (NASA/JPL/USGS), volné dílo. Převzatý náhled 1024 × 512 bodů, jen znovu uložený.
+- **Mapa povrchu Měsíce** (`textury/mesic.jpg`): LROC color map z [CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/),
+  NASA Scientific Visualization Studio, z mozaiky kamery LROC WAC sondy Lunar Reconnaissance Orbiter, volné dílo.
+  Upraveno: z verze 2048 × 1024 bodů výřez přivrácené strany (východní délka −112,5° až +112,5°), vyšší kontrast
+  a slabší barvy.
+- Pól a rotace Měsíce (`js/jadro/planety.js`) podle zprávy IAU WGCCRE (Archinal a kol. 2011).
 - **Obce ČR** (`data/mista-cr.json`): © ČÚZK,
   [otevřená data](https://cuzk.gov.cz/Uvod/Produkty-a-sluzby/Otevrena-data/Otevrena-data-zakladni-informace.aspx)
   RÚIAN a DMR 5G, stav k 30. 11. 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.cs).

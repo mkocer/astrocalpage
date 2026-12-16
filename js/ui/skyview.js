@@ -13,7 +13,7 @@ import { mesicePlanety } from '../jadro/mesice.js';
 import { ZBLIZKA } from './zblizka.js';
 import { nastavJas, jas } from './rezim.js';
 
-const NEJVETSI = 560;       // px, větší mapa by se na počítači nevešla s pásem
+const NEJVETSI = 900;       // px, strana mapy; víc by na velké obrazovce bylo zbytečné
 const DOSAH = 22;           // px, jak daleko od středu klepnutí se těleso ještě vybere
 const DOSAH_HVEZDY = 14;    // px, totéž pro hvězdu z katalogu (je jich hustě)
 const POPSANE = 1.6;        // mag, pojmenované hvězdy jasnější než tohle mají jméno, když se vejde
@@ -91,11 +91,21 @@ export function skyview(obal, vyber, zblizka = () => {}) {
   // Klepání na Velký vůz přepíná dokola: 0 vše, 1 bez čar souhvězdí a drah družic, 2 navíc bez názvů (kromě vybraného);
   // ikona ukazuje stav: čáry plné, tečkované, žádné. Volba zůstane v zařízení.
   const CISTOTA = ['Čáry a názvy: všechno', 'Čáry a názvy: bez čar', 'Čáry a názvy: bez čar a názvů'];
-  const caryB = tlacitko('Čáry', CISTOTA[0], () => {
-    cistota = (cistota + 1) % 3;
+  const caryB = tlacitko('Čáry', CISTOTA[0], () => nastavCistotu((cistota + 1) % 3));
+  // vrstvy, které volba čáry a názvy skrývá; v nastavení jsou ztlumené, ať je vidět, proč na mapě nejsou
+  const SKRYVA = [[], ['cary', 'ekliptika'], ['cary', 'ekliptika', 'nazvySouhvezdi', 'nazvyHvezd']];
+  function nastavCistotu(n) {
+    cistota = n;
     try { localStorage.setItem(KLIC_CAR, cistota ? String(cistota) : ''); } catch { /* platí do zavření */ }
+    ukazCistotu();
     prekresli();
-  });
+  }
+  function ukazCistotu() {
+    const o = document.getElementById('okno-vrstvy');
+    if (!o) return;
+    for (const r of o.querySelectorAll('input[name=cistota]')) r.checked = Number(r.value) === cistota;
+    for (const i of o.querySelectorAll('[data-vrstva]')) i.disabled = SKRYVA[cistota].includes(i.dataset.vrstva);
+  }
   caryB.classList.add('cary');
   const VUZ = [[2, 8], [6, 6.5], [9.5, 7.5], [13, 9.5], [21, 10], [20.5, 16], [13.5, 15], [13, 9.5]];
   const ikonaCar = (stav) => '<svg viewBox="1 4 22 14" width="27" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">'
@@ -161,6 +171,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
       l.innerHTML = `<input type="checkbox" data-vrstva="${k}"${ma(k) ? ' checked' : ''}> ${nazev}`;
       seznam.append(l);
     }
+    ukazCistotu();
     for (const r of oknoV.querySelectorAll('input[name=planety]')) r.checked = r.value === volby.planety;
     for (const r of oknoV.querySelectorAll('input[name=obloha]')) r.checked = r.value === volby.obloha;
     for (const r of oknoV.querySelectorAll('input[name=popisky]')) r.checked = r.value === volby.popisky;
@@ -185,6 +196,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     oknoV.addEventListener('change', (e) => {
       const t = e.target;
       if (t.id === 'jas-cervene') return;
+      if (t.name === 'cistota') { nastavCistotu(Number(t.value)); return; }
       if (t.dataset.vrstva) volby = { ...volby, [t.dataset.vrstva]: t.checked };
       else if (t.name === 'planety') volby = { ...volby, planety: t.value };
       else if (t.name === 'obloha') volby = { ...volby, obloha: t.value };
@@ -312,13 +324,9 @@ export function skyview(obal, vyber, zblizka = () => {}) {
 
   let snimek = 0;
   /** Překreslí nejvýš jednou za snímek obrazovky (tah a dva prsty posílají události častěji). */
-  /** Strana mapy v px: šířka sloupce, na šířku položené obrazovce (počítač) i výška, ať se tlačítka pod mapou vejdou nad lištu. */
+  /** Strana mapy v px: šířka sloupce, nejvýš NEJVETSI; na počítači se k pásu pod mapou klidně roluje. */
   function velikost() {
-    const sirka = Math.min(obal.clientWidth, NEJVETSI);
-    if (!sirka || innerWidth <= innerHeight) return sirka;
-    const lista = document.getElementById('pohledy')?.offsetHeight ?? 0;
-    const volno = innerHeight - (obal.getBoundingClientRect().top + scrollY) - ovladani.offsetHeight - lista - 16;
-    return Math.max(Math.min(sirka, 280), Math.min(sirka, Math.floor(volno)));
+    return Math.min(obal.clientWidth, NEJVETSI);
   }
 
   function prekresli() {
@@ -886,7 +894,7 @@ export function skyview(obal, vyber, zblizka = () => {}) {
     klepnuta = h && !(klepnuta && h.k === klepnuta.k && h.i === klepnuta.i) ? h : null;   // druhé klepnutí popis schová
     prekresli();
   });
-  addEventListener('resize', () => prekresli());   // výška okna mění velikost mapy na počítači
+  addEventListener('resize', () => prekresli());   // šířka okna mění velikost mapy
   // noční režim mění barvy v CSS, plátno je musí nakreslit znovu
   new MutationObserver(() => prekresli()).observe(document.documentElement, { attributes: true, attributeFilter: ['data-rezim'] });
 
