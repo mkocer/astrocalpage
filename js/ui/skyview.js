@@ -23,8 +23,9 @@ const POLE = [5, 180];      // rozsah zorného pole výřezu ve stupních; 180 =
 const KROK = 1.6;           // násobek pole na jedno klepnutí na + nebo −
 const POHYB = 6;            // px, od kolika jde o tah, ne o klepnutí
 // běžné triedry: zorné pole ve stupních (skutečné se mezi modely liší, proto i vlastní hodnota)
-// předvolby zorného pole jsou jen příklady (skutečné pole se liší podle modelu, v nápovědě je to řečeno)
-const TRIEDRY = [['7×50', 7.1], ['8×42', 7], ['10×50', 5], ['15×70', 4.4]];
+// předvolby zorného pole jsou jen příklady (skutečné pole se liší podle modelu, v nápovědě je to řečeno);
+// 10×50 podle triedru autora, Bresser Corvette 10×50 WP: 105 m na 1 000 m, tedy 6°
+const TRIEDRY = [['7×50', 7.1], ['8×42', 7], ['10×50', 6], ['15×70', 4.4]];
 const TRIEDRY_ZAKLAD = ['10×50', '8×42'];
 const TRIEDRU_NEJVYS = 2;   // víc kruhů se popisky překrývá
 const cisloCz = (x) => String(x).replace('.', ',');
