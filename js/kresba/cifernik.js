@@ -68,7 +68,7 @@ function telesa(s, r, { polohy, vybrane, den, druhy }, uhel, meze) {
 function znacka(s, r, uhel, zaklad, druh) {
   if (uhel == null) return '';
   const spicka = bod(s, r + 1, zaklad), l = bod(s, r - 11, zaklad - 3.2 * 90 / r), p = bod(s, r - 11, zaklad + 3.2 * 90 / r);
-  return `<path d="M${xy(spicka)}L${xy(l)}L${xy(p)}Z" class="strelka" data-strelka="${druh}" data-stred="${xy(s)}"`
+  return `<path d="M${xy(spicka)}L${xy(l)}L${xy(p)}Z" class="strelka${druh === 'zrcadlo' ? ' obrys' : ''}" data-strelka="${druh}" data-stred="${xy(s)}"`
     + ` transform="rotate(${uhel.toFixed(1)} ${xy(s)})"/>`;
 }
 
@@ -77,7 +77,7 @@ function znacka(s, r, uhel, zaklad, druh) {
  * polohy: {těleso: {alt, az}}, den: Slunce je nad obzorem a ostatní tělesa se ztlumí,
  * druhy: {klíč: symbol}, když se symbol nejmenuje jako těleso,
  * mesic: {osvetleni, natoceni, popis}, udaje: čtyři krátké texty [[vlevo, vlevo], [vpravo, vpravo]],
- * strelka: null (vypnutá) nebo {jih, vodorovna} z čidel telefonu, chybějící úhel se nekreslí
+ * strelka: null (vypnutá) nebo {jih, vodorovna, zrcadlo} z čidel telefonu, chybějící úhel se nekreslí
  */
 export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druhy = {}, mesic, udaje, sirka, nejvyse = Infinity, strelka = null }) {
   const r = Math.min(NEJVETSI, Math.max(100, nejvyse / 2 - OKRAJ), Math.floor((sirka - 2 * OKRAJ - POPISKY) / (2 + POSUN)));
@@ -96,7 +96,7 @@ export function cifernik({ vpredu = 'azimut', polohy, vybrane, den = false, druh
     h += text(bod(v, r + 7, z * u - 90), `${z < 0 ? '−' : ''}${u}°`, 'popis', 'end');
   }
   // značka skutečné vodorovné: trojúhelník na obvodu vlevo, otočený o výšku vodorovné
-  h += znacka(v, r, strelka?.vodorovna, -90, 'vodorovna');
+  h += znacka(v, r, strelka?.zrcadlo, -90, 'zrcadlo') + znacka(v, r, strelka?.vodorovna, -90, 'vodorovna');
   const castVysky = (obsah) => `<g data-cast="vyska">${obsah}</g>`;
   const telesaVysky = telesa(v, r, { polohy, vybrane, den, druhy }, uhelVysky, [-176, -4]);
 

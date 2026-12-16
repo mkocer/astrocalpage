@@ -23,7 +23,7 @@ export function strelka(misto, zmena) {
       if (e.beta == null || (kurz == null && (e.alpha == null || !(absolutni || e.absolute)))) return;
       const nove = uhlyStrelky(alfaKSeveru({ alfa: e.alpha, kurz }, z.deklinace), e.beta, e.gamma ?? 0);
       // vyhlazení: chvění ruky a šum kompasu
-      for (const k of ['jih', 'vodorovna']) {
+      for (const k of ['jih', 'vodorovna', 'zrcadlo']) {
         if (nove[k] == null || z.uhly[k] == null) continue;
         const d = ((nove[k] - z.uhly[k] + 540) % 360) - 180;
         nove[k] = z.uhly[k] + d * (Math.abs(d) > 20 ? 0.5 : 0.2);

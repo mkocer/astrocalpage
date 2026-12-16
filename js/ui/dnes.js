@@ -660,7 +660,7 @@ function ovladani() {
   // střelky podle čidel telefonu: při změně se jen otočí hotové trojúhelníky, nový nebo zmizelý překreslí ciferník
   strelky = strelka(() => noc && { lat: noc.misto.lat, lon: noc.misto.lon, rok: noc.datum.rok }, (u) => {
     const znacky = [...$('cifernik').querySelectorAll('[data-strelka]')];
-    if (!u || znacky.length !== ['jih', 'vodorovna'].filter((k) => u[k] != null).length
+    if (!u || znacky.length !== ['jih', 'vodorovna', 'zrcadlo'].filter((k) => u[k] != null).length
       || znacky.some((z) => u[z.dataset.strelka] == null)) { kresliCas(); return; }
     for (const z of znacky) z.setAttribute('transform', `rotate(${u[z.dataset.strelka].toFixed(1)} ${z.dataset.stred})`);
   });

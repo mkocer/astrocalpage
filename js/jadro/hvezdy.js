@@ -253,7 +253,11 @@ export function uhlyStrelky(alfaSever, beta, gama) {
     const kurz = ((360 - alfaSever) % 360 + 360) % 360;   // kam míří horní okraj telefonu
     return { jih: ((180 - kurz) % 360 + 360) % 360 };
   }
-  if (Math.abs(nahoru[2]) < 0.6) return { vodorovna: Math.atan2(nahoru[0], nahoru[1]) / RAD };
+  if (Math.abs(nahoru[2]) < 0.6) {
+    const v = Math.atan2(nahoru[0], nahoru[1]) / RAD;
+    // zrcadlo na druhé straně od 0°: kryje-li se s paprskem tělesa, je telefon nakloněný o jeho výšku
+    return { vodorovna: v, zrcadlo: -v };
+  }
   return {};
 }
 

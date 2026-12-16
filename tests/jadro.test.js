@@ -754,4 +754,6 @@ test('střelky v Kompasu: jih podle kurzu naplocho, vodorovná nastojato', async
   assert.ok(Math.abs(uhlyStrelky(0, 90, 0).vodorovna) < 0.01);
   assert.ok(Math.abs(Math.abs(uhlyStrelky(0, 80, 30).vodorovna) - Math.atan2(Math.cos(80 * Math.PI / 180) * Math.sin(30 * Math.PI / 180), Math.sin(80 * Math.PI / 180)) * 180 / Math.PI) < 0.01);
   assert.deepEqual(uhlyStrelky(0, 45, 0), {});
+  const n = uhlyStrelky(0, 80, 30);
+  assert.equal(n.zrcadlo, -n.vodorovna);
 });
